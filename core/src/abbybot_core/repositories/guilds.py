@@ -1,0 +1,70 @@
+from dataclasses import dataclass
+
+from sqlalchemy import Row, func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from abbybot_core.db.models import Guild
+
+
+@dataclass(frozen=True, slots=True)
+class GuildInfo:
+    """Guild data as reported by Discord."""
+
+    id: int
+    name: str
+    owner_id: int
+    member_count: int
+
+
+_SETTINGS_COLUMNS = (Guild.id, Guild.locale, Guild.events_enabled)
+# (id, locale, events_enabled)
+SettingsRow = Row[int, str, bool]
+
+
+class GuildRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_settings(self, guild_id: int) -> SettingsRow | None:
+        """``(id, locale, events_enabled)`` of an active guild, or ``None``."""
+        result = await self._session.execute(
+            select(*_SETTINGS_COLUMNS).where(Guild.id == guild_id, Guild.left_at.is_(None))
+        )
+        return result.one_or_none()
+
+    async def upsert(self, info: GuildInfo) -> SettingsRow:
+        """Insert or refresh a guild, keeping its settings. Re-activates guilds that were left."""
+        values = {
+            "id": info.id,
+            "name": info.name,
+            "owner_id": info.owner_id,
+            "member_count": info.member_count,
+        }
+        insert_stmt = insert(Guild).values(values)
+        stmt = insert_stmt.on_conflict_do_update(
+            index_elements=[Guild.id],
+            set_={
+                "name": insert_stmt.excluded.name,
+                "owner_id": insert_stmt.excluded.owner_id,
+                "member_count": insert_stmt.excluded.member_count,
+                "left_at": None,
+                "updated_at": func.now(),
+            },
+        ).returning(*_SETTINGS_COLUMNS)
+        return (await self._session.execute(stmt)).one()
+
+    async def mark_left(self, guild_id: int) -> None:
+        await self._session.execute(
+            update(Guild).where(Guild.id == guild_id).values(left_at=func.now())
+        )
+
+    async def update_settings(self, guild_id: int, **values: object) -> SettingsRow | None:
+        """Update setting columns of an active guild. Returns the new settings or ``None``."""
+        result = await self._session.execute(
+            update(Guild)
+            .where(Guild.id == guild_id, Guild.left_at.is_(None))
+            .values(**values, updated_at=func.now())
+            .returning(*_SETTINGS_COLUMNS)
+        )
+        return result.one_or_none()

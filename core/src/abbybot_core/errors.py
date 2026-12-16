@@ -1,0 +1,15 @@
+"""Domain errors raised by AbbyBot services.
+
+Applications translate these into user-facing replies (the bot through i18n, the API as HTTP
+errors). Services never build user-facing text for errors themselves.
+"""
+
+
+class AbbyBotError(Exception):
+    """Base class for every expected, domain-level error."""
+
+
+class GuildNotRegisteredError(AbbyBotError):
+    def __init__(self, guild_id: int) -> None:
+        super().__init__(f"Guild {guild_id} is not registered")
+        self.guild_id = guild_id

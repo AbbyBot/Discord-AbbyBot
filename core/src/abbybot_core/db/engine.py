@@ -3,6 +3,7 @@
 Each application creates one :class:`Database` at startup and disposes it on shutdown.
 Code opens one session per unit of work (a command, an event, a job)::
 
+    database = Database.connect(settings.database_url)
     async with database.session() as session:
         ...
 """
@@ -19,14 +20,23 @@ from sqlalchemy.ext.asyncio import (
 
 
 class Database:
-    def __init__(self, url: str, *, echo: bool = False, pool_size: int = 5) -> None:
-        self.engine: AsyncEngine = create_async_engine(
+    def __init__(
+        self,
+        engine: AsyncEngine,
+        session_factory: async_sessionmaker[AsyncSession] | None = None,
+    ) -> None:
+        self.engine = engine
+        self.session_factory = session_factory or async_sessionmaker(engine, expire_on_commit=False)
+
+    @classmethod
+    def connect(cls, url: str, *, echo: bool = False, pool_size: int = 5) -> "Database":
+        engine = create_async_engine(
             url,
             echo=echo,
             pool_size=pool_size,
             pool_pre_ping=True,  # transparently replace connections dropped by the server
         )
-        self.session_factory = async_sessionmaker(self.engine, expire_on_commit=False)
+        return cls(engine)
 
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:

@@ -17,6 +17,14 @@ class EventMessageType(StrEnum):
     MESSAGE_DELETED = "message_deleted"
 
 
+class DialogueTopic(StrEnum):
+    """Built-in ``/tell_history`` categories (slash command choices must be static)."""
+
+    ABOUT_HER = "about_her"
+    LORE = "lore"
+    ADVICE = "advice"
+
+
 class DialogueCategory(Base):
     """A ``/tell_history`` category. Display names come from i18n (``dialogues.category.*``)."""
 

@@ -4,6 +4,7 @@ from abbybot_core.db.models.activity import MentionCounter
 from abbybot_core.db.models.content import (
     Dialogue,
     DialogueCategory,
+    DialogueTopic,
     EventMessage,
     EventMessageType,
 )
@@ -13,6 +14,7 @@ from abbybot_core.db.models.jobs import ImageJob, JobStatus
 __all__ = [
     "Dialogue",
     "DialogueCategory",
+    "DialogueTopic",
     "EventMessage",
     "EventMessageType",
     "Guild",

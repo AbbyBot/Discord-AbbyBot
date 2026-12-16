@@ -122,7 +122,7 @@ async def seed_all(session: AsyncSession) -> SeedReport:
 async def _main() -> None:
     settings = get_core_settings()
     configure_logging(settings.log_level)
-    database = Database(settings.database_url, echo=settings.database_echo)
+    database = Database.connect(settings.database_url, echo=settings.database_echo)
     try:
         async with database.session() as session:
             report = await seed_all(session)
