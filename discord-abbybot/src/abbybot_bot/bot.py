@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from abbybot_bot.config import BotSettings
 from abbybot_bot.ui.context import AbbyInteraction
-from abbybot_bot.ui.errors import handle_command_error
+from abbybot_bot.ui.errors import NotParticipatingError, handle_command_error
 from abbybot_bot.ui.translator import AbbyTranslator
 from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
@@ -21,6 +21,9 @@ log = logging.getLogger(__name__)
 EXTENSIONS = (
     "abbybot_bot.cogs.guild_sync",
     "abbybot_bot.cogs.general",
+    "abbybot_bot.cogs.fun",
+    "abbybot_bot.cogs.admin",
+    "abbybot_bot.cogs.privacy",
     "abbybot_bot.cogs.owner",
 )
 
@@ -34,7 +37,21 @@ def build_intents() -> discord.Intents:
     return intents
 
 
+# Commands that still work for users who opted out (so they can see help and opt back in).
+OPT_OUT_ALLOWED_COMMANDS = frozenset({"privacy", "help"})
+
+
 class AbbyCommandTree(app_commands.CommandTree["AbbyBot"]):
+    async def interaction_check(self, interaction: AbbyInteraction) -> bool:
+        """Runs before every slash command: users who opted out get no effect."""
+        command = interaction.command
+        root = getattr(command, "root_parent", None) or command
+        if root is not None and root.name in OPT_OUT_ALLOWED_COMMANDS:
+            return True
+        if not await interaction.client.services.users.participates(interaction.user.id):
+            raise NotParticipatingError
+        return True
+
     async def on_error(
         self, interaction: AbbyInteraction, error: app_commands.AppCommandError
     ) -> None:

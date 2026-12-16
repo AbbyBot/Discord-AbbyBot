@@ -58,12 +58,6 @@ async def test_translator() -> None:
     assert await translator.translate(plain, discord.Locale.spain_spanish, context) is None
 
 
-def test_every_command_description_has_a_translation_key() -> None:
-    for locale in Locale:
-        for name in ("ping",):
-            assert f"commands.{name}" in messages(locale)
-
-
 @pytest.mark.parametrize("extension", EXTENSIONS)
 def test_extensions_expose_setup(extension: str) -> None:
     module = importlib.import_module(extension)

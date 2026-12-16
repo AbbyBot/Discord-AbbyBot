@@ -4,9 +4,12 @@ from typing import Any
 
 import discord
 import pytest
+from discord import app_commands
 
-from abbybot_bot.bot import AbbyBot
+from abbybot_bot.bot import EXTENSIONS, OPT_OUT_ALLOWED_COMMANDS, AbbyBot
 from abbybot_bot.config import BotSettings
+from abbybot_bot.ui.errors import NotParticipatingError
+from abbybot_core.i18n import Locale, messages
 
 
 def make_bot(**overrides: Any) -> AbbyBot:
@@ -45,3 +48,61 @@ async def test_no_sync_without_configuration(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(bot.tree, "sync", record)
     await bot.sync_commands_on_startup()
     assert calls == []
+
+
+async def _loaded_bot() -> AbbyBot:
+    bot = make_bot()
+    for extension in EXTENSIONS:
+        await bot.load_extension(extension)
+    return bot
+
+
+async def test_every_command_text_has_translations() -> None:
+    bot = await _loaded_bot()
+    keys: set[str] = set()
+    for command in bot.tree.walk_commands():
+        keys.add("commands." + command.qualified_name.replace(" ", "_"))
+        if isinstance(command, app_commands.Command):
+            for parameter in command.parameters:
+                for choice in parameter.choices:
+                    key = choice._locale_name.extras.get("key") if choice._locale_name else None
+                    if key:
+                        keys.add(key)
+    assert "commands.privacy_opt_out" in keys and "rps.choice.rock" in keys
+    for locale in Locale:
+        missing = keys - set(messages(locale))
+        assert not missing, (locale, missing)
+
+
+def _interaction(command_name: str | None, participates: bool) -> Any:
+    async def fake_participates(_: int) -> bool:
+        return participates
+
+    command = None
+    if command_name is not None:
+        command = SimpleNamespace(name=command_name, root_parent=None)
+    services = SimpleNamespace(users=SimpleNamespace(participates=fake_participates))
+    return SimpleNamespace(
+        command=command, user=SimpleNamespace(id=1), client=SimpleNamespace(services=services)
+    )
+
+
+async def test_opted_out_users_cannot_use_commands() -> None:
+    tree = make_bot().tree
+    assert await tree.interaction_check(_interaction("ping", participates=True))
+    with pytest.raises(NotParticipatingError):
+        await tree.interaction_check(_interaction("ping", participates=False))
+
+
+async def test_privacy_and_help_stay_available_after_opting_out() -> None:
+    tree = make_bot().tree
+    for name in OPT_OUT_ALLOWED_COMMANDS:
+        assert await tree.interaction_check(_interaction(name, participates=False))
+
+
+def test_command_descriptions_fit_discord_limits() -> None:
+    # Discord rejects the whole sync if any (localized) description exceeds 100 characters.
+    for locale in Locale:
+        for key, text in messages(locale).items():
+            if key.startswith("commands."):
+                assert len(text) <= 100, (locale, key, len(text))

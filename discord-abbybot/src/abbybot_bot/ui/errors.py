@@ -15,6 +15,10 @@ from abbybot_core.i18n import Locale, t
 log = logging.getLogger(__name__)
 
 
+class NotParticipatingError(app_commands.CheckFailure):
+    """The user opted out of AbbyBot, so commands do nothing for them."""
+
+
 @dataclass(frozen=True, slots=True)
 class ErrorReply:
     key: str
@@ -26,7 +30,7 @@ def classify(error: Exception) -> ErrorReply:
     """Which message a command error should produce (pure, so it is easy to test)."""
     if isinstance(error, app_commands.CommandInvokeError):
         error = error.original  # an exception raised by the command itself
-    if isinstance(error, UserOptedOutError):
+    if isinstance(error, UserOptedOutError | NotParticipatingError):
         return ErrorReply("errors.opted_out")
     if isinstance(error, app_commands.CommandNotFound):
         return ErrorReply("errors.command_not_found")
