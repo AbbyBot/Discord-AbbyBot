@@ -75,14 +75,25 @@ class AbbyBot(commands.AutoShardedBot):
         await self.sync_commands_on_startup()
 
     async def sync_commands_on_startup(self) -> None:
-        if self.settings.dev_guild_id is not None:
-            guild = discord.Object(id=self.settings.dev_guild_id)
-            self.tree.copy_global_to(guild=guild)
-            synced = await self.tree.sync(guild=guild)
-            log.info("Synced %d commands to dev guild %s", len(synced), guild.id)
-        elif self.settings.sync_commands:
-            synced = await self.tree.sync()
-            log.info("Synced %d commands globally", len(synced))
+        """Sync slash commands if configured. A failed sync is logged, never fatal."""
+        try:
+            if self.settings.dev_guild_id is not None:
+                guild = discord.Object(id=self.settings.dev_guild_id)
+                self.tree.copy_global_to(guild=guild)
+                synced = await self.tree.sync(guild=guild)
+                log.info("Synced %d commands to dev guild %s", len(synced), guild.id)
+            elif self.settings.sync_commands:
+                synced = await self.tree.sync()
+                log.info("Synced %d commands globally", len(synced))
+        except discord.Forbidden:
+            log.error(
+                "Could not sync commands to DEV_GUILD_ID=%s (403 Missing Access). Check that it "
+                "is a server ID (not a channel ID), that AbbyBot is in that server, and that it "
+                "was invited with the 'applications.commands' scope.",
+                self.settings.dev_guild_id,
+            )
+        except discord.HTTPException:
+            log.exception("Could not sync slash commands")
 
     async def on_ready(self) -> None:
         # May fire several times (reconnects): never do one-time setup here.
