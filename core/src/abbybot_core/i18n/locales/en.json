@@ -18,7 +18,8 @@
     "privacy": "Manage what AbbyBot stores about you.",
     "privacy_status": "See whether you participate in AbbyBot.",
     "privacy_opt_out": "Stop participating: AbbyBot erases your data and ignores you.",
-    "privacy_opt_in": "Participate in AbbyBot again."
+    "privacy_opt_in": "Participate in AbbyBot again.",
+    "image": "Apply an effect to an image."
   },
   "help": {
     "title": "Help",
@@ -93,5 +94,19 @@
   "ui": {
     "confirm": "Confirm",
     "cancel": "Cancel"
+  },
+  "image": {
+    "effect": {
+      "grayscale": "Grayscale",
+      "invert": "Invert",
+      "sepia": "Sepia",
+      "blur": "Blur",
+      "pixelate": "Pixelate"
+    },
+    "too_large": "That image is too big. The limit is {max_mb} MB.",
+    "unsupported": "I can only work with PNG, JPEG, GIF or WebP images.",
+    "invalid": "I couldn't read that image. Is the file damaged?",
+    "failed": "Something went wrong while processing the image. Please try again.",
+    "timeout": "The image is taking too long. Please try again in a moment."
   }
 }

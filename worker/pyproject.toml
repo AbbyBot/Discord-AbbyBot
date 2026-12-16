@@ -5,7 +5,12 @@ description = "AbbyBot background worker (image processing and other heavy jobs)
 requires-python = ">=3.12"
 dependencies = [
     "abbybot-core",
+    "arq>=0.26",
+    "pillow>=11",
 ]
+
+[project.scripts]
+abbybot-worker = "abbybot_worker.main:main"
 
 [tool.uv.sources]
 abbybot-core = { workspace = true }

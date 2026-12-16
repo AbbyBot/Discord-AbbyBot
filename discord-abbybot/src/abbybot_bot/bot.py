@@ -13,7 +13,9 @@ from abbybot_bot.ui.errors import NotParticipatingError, handle_command_error
 from abbybot_bot.ui.translator import AbbyTranslator
 from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
+from abbybot_core.queue import ArqQueue
 from abbybot_core.services import Services
+from abbybot_core.storage import S3Storage
 
 log = logging.getLogger(__name__)
 
@@ -27,6 +29,8 @@ EXTENSIONS = (
     "abbybot_bot.cogs.events",
     "abbybot_bot.cogs.owner",
 )
+# Loaded only when object storage and the job queue are reachable.
+IMAGE_EXTENSION = "abbybot_bot.cogs.images"
 
 
 def build_intents() -> discord.Intents:
@@ -64,6 +68,8 @@ class AbbyBot(commands.AutoShardedBot):
 
     database: Database
     services: Services
+    storage: S3Storage | None = None
+    queue: ArqQueue | None = None
 
     def __init__(self, settings: BotSettings) -> None:
         super().__init__(
@@ -84,14 +90,31 @@ class AbbyBot(commands.AutoShardedBot):
         )
         async with self.database.engine.connect() as connection:
             await connection.execute(text("SELECT 1"))  # fail fast if the database is down
-        self.services = Services.build(self.database, MemoryCache())
+        await self.connect_image_backends()
+        self.services = Services.build(
+            self.database, MemoryCache(), storage=self.storage, queue=self.queue
+        )
 
         await self.tree.set_translator(AbbyTranslator())
-        for extension in EXTENSIONS:
+        extensions = [*EXTENSIONS, IMAGE_EXTENSION] if self.services.images else list(EXTENSIONS)
+        for extension in extensions:
             await self.load_extension(extension)
-        log.info("Loaded %d extensions", len(EXTENSIONS))
+        log.info("Loaded %d extensions", len(extensions))
 
         await self.sync_commands_on_startup()
+
+    async def connect_image_backends(self) -> None:
+        """Object storage + job queue for image commands. Optional: the bot runs without them."""
+        storage = S3Storage.from_settings(self.settings)
+        try:
+            await storage.open()
+            await storage.ensure_bucket()
+            queue = await ArqQueue.connect(self.settings.redis_url)
+        except Exception as error:
+            await storage.close()
+            log.warning("Image commands disabled: storage or queue unavailable (%s)", error)
+            return
+        self.storage, self.queue = storage, queue
 
     async def sync_commands_on_startup(self) -> None:
         """Sync slash commands if configured. A failed sync is logged, never fatal."""
@@ -121,6 +144,10 @@ class AbbyBot(commands.AutoShardedBot):
 
     async def close(self) -> None:
         await super().close()
+        if self.queue is not None:
+            await self.queue.close()
+        if self.storage is not None:
+            await self.storage.close()
         if hasattr(self, "database"):
             await self.database.dispose()
             log.info("Database connections closed")

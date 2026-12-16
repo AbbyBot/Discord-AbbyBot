@@ -104,7 +104,10 @@ async def test_member_join_leave_and_rename(services: Services, database: Databa
     await services.members.member_joined(GUILD.id, MemberInfo(1, "abby", "Abigail"))
     assert await _active_member_ids(database) == {1}
     async with database.session() as session:
-        assert await session.scalar(select(Member.display_name)) == "Abigail"
+        name = await session.scalar(
+            select(Member.display_name).where(Member.guild_id == GUILD.id, Member.user_id == 1)
+        )
+        assert name == "Abigail"
 
 
 # --- mentions ----------------------------------------------------------------------------------

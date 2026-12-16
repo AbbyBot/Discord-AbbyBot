@@ -6,7 +6,7 @@ import discord
 import pytest
 from discord import app_commands
 
-from abbybot_bot.bot import EXTENSIONS, OPT_OUT_ALLOWED_COMMANDS, AbbyBot
+from abbybot_bot.bot import EXTENSIONS, IMAGE_EXTENSION, OPT_OUT_ALLOWED_COMMANDS, AbbyBot
 from abbybot_bot.config import BotSettings
 from abbybot_bot.ui.errors import NotParticipatingError
 from abbybot_core.i18n import Locale, messages
@@ -52,7 +52,7 @@ async def test_no_sync_without_configuration(monkeypatch: pytest.MonkeyPatch) ->
 
 async def _loaded_bot() -> AbbyBot:
     bot = make_bot()
-    for extension in EXTENSIONS:
+    for extension in (*EXTENSIONS, IMAGE_EXTENSION):
         await bot.load_extension(extension)
     return bot
 
@@ -68,7 +68,7 @@ async def test_every_command_text_has_translations() -> None:
                     key = choice._locale_name.extras.get("key") if choice._locale_name else None
                     if key:
                         keys.add(key)
-    assert "commands.privacy_opt_out" in keys and "rps.choice.rock" in keys
+    assert {"commands.privacy_opt_out", "rps.choice.rock", "image.effect.sepia"} <= keys
     for locale in Locale:
         missing = keys - set(messages(locale))
         assert not missing, (locale, missing)

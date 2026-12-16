@@ -9,7 +9,12 @@ from discord import app_commands
 
 from abbybot_bot.ui.context import AbbyInteraction, resolve_locale
 from abbybot_bot.ui.convert import locale_from_discord
-from abbybot_core.errors import UserOptedOutError
+from abbybot_core.errors import (
+    ImageTooLargeError,
+    RateLimitedError,
+    UnsupportedImageError,
+    UserOptedOutError,
+)
 from abbybot_core.i18n import Locale, t
 
 log = logging.getLogger(__name__)
@@ -32,6 +37,12 @@ def classify(error: Exception) -> ErrorReply:
         error = error.original  # an exception raised by the command itself
     if isinstance(error, UserOptedOutError | NotParticipatingError):
         return ErrorReply("errors.opted_out")
+    if isinstance(error, ImageTooLargeError):
+        return ErrorReply("image.too_large", {"max_mb": error.limit // (1024 * 1024)})
+    if isinstance(error, UnsupportedImageError):
+        return ErrorReply("image.unsupported")
+    if isinstance(error, RateLimitedError):
+        return ErrorReply("errors.cooldown", {"seconds": math.ceil(error.retry_after)})
     if isinstance(error, app_commands.CommandNotFound):
         return ErrorReply("errors.command_not_found")
     if isinstance(error, app_commands.NoPrivateMessage):

@@ -19,12 +19,12 @@
 | Migrations | **Alembic** | Replaces the hand-run `.sql` files and the destructive `DROP TABLE` script |
 | Seed data | Idempotent seed command in `core` | Running it twice must not duplicate rows |
 | Heavy work (image processing) | **Background worker** fed by a Redis queue (`arq`) | CPU-bound work must never block the bot's event loop. Workers scale independently |
-| Files | `Storage` interface: S3-compatible (MinIO locally, S3/R2 in production) | Local disk does not work with more than one node |
+| Files | `Storage` interface: S3-compatible (SeaweedFS locally, since MinIO stopped publishing community images; S3/R2 in production) | Local disk does not work with more than one node |
 | Cache | `Cache` interface: in-memory first, Redis when running more than one node | Bot processes stay stateless |
 | i18n | JSON files per locale (`en.json`, `es.json`) + `t(key, locale, **kwargs)` with English fallback | Adding a language means adding a file and a DB row, with no code changes |
 | Discord client | `commands.AutoShardedBot` | Discord requires sharding past 2,500 guilds. This handles it with no code changes |
 | Python tooling | Python 3.12, **uv workspace**, `ruff`, `pytest`, `mypy` (gradually) | A single lockfile shared by all packages, with fast installs |
-| Local environment | `docker-compose.yml`: postgres, redis, minio, bot, worker | One command to run the whole stack |
+| Local environment | `docker-compose.yml`: postgres, redis, s3 (SeaweedFS), bot, worker | One command to run the whole stack |
 | Prefix commands | Removed (slash commands only) | They are unused. The `prefix` column and `intents.all()` go away |
 
 ---

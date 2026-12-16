@@ -47,3 +47,8 @@ python_version = "3.12"
 packages = ["abbybot_core", "abbybot_bot", "abbybot_worker"]
 mypy_path = ["core/src", "discord-abbybot/src", "worker/src"]
 strict = true
+
+[[tool.mypy.overrides]]
+# No type information published for these.
+module = ["aiobotocore.*", "botocore.*", "arq.*"]
+ignore_missing_imports = true
