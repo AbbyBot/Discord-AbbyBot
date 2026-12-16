@@ -25,12 +25,6 @@ abbybot-worker = { workspace = true }
 line-length = 100
 target-version = "py312"
 src = ["core/src", "discord-abbybot/src", "worker/src"]
-extend-exclude = [
-    # Legacy code, kept only as reference until it is ported (see docs/refactor-plan.md).
-    "discord-abbybot/chat_commands",
-    "discord-abbybot/event_codes",
-    "discord-abbybot/Abby-bot.py",
-]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
