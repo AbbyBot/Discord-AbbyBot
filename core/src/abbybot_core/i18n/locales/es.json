@@ -4,7 +4,8 @@
     "guild_only": "Este comando solo se puede usar dentro de un servidor.",
     "admin_only": "Necesitas el permiso de Administrador para usar este comando.",
     "cooldown": "¡Calma! Vuelve a intentarlo en {seconds} segundos.",
-    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde."
+    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde.",
+    "opted_out": "No estás participando en AbbyBot, así que esto no hace nada. Usa /privacy opt_in para volver a participar."
   },
   "commands": {
     "help": "Muestra la lista de comandos disponibles.",
@@ -13,11 +14,16 @@
     "rockpaperscissors": "Juega piedra, papel o tijera contra Abby.",
     "tell_history": "Deja que Abby te cuente algo sobre ella, su mundo o algún consejo.",
     "set_language": "Cambia el idioma de AbbyBot en este servidor (solo administradores).",
-    "events_control": "Activa o desactiva las reacciones automáticas de AbbyBot (solo administradores)."
+    "events_control": "Activa o desactiva las reacciones automáticas de AbbyBot (solo administradores).",
+    "privacy": "Gestiona lo que AbbyBot guarda sobre ti.",
+    "privacy_status": "Revisa si participas en AbbyBot.",
+    "privacy_opt_out": "Deja de participar: AbbyBot borra tus datos y te ignora.",
+    "privacy_opt_in": "Vuelve a participar en AbbyBot."
   },
   "help": {
     "title": "Ayuda",
-    "description": "Estos son los comandos disponibles:"
+    "description": "Estos son los comandos disponibles:",
+    "footer": "Los comandos solo para administradores requieren el permiso de Administrador."
   },
   "ping": {
     "pinging": "Haciendo ping... {emoji}",
@@ -30,7 +36,12 @@
     }
   },
   "code": {
-    "too_long": "Ese fragmento es demasiado largo para enviarlo ({length}/{max} caracteres)."
+    "too_long": "Ese fragmento es demasiado largo para enviarlo ({length}/{max} caracteres).",
+    "modal_title": "Enviar código",
+    "language_label": "Lenguaje (opcional)",
+    "language_placeholder": "python, js, sql...",
+    "code_label": "Código",
+    "invalid_language": "\"{language}\" no es un nombre de lenguaje válido. Usa solo letras, números, +, # o -."
   },
   "rps": {
     "choice": {
@@ -56,7 +67,11 @@
   "admin": {
     "language_set": "Mi idioma ha sido cambiado a Español.",
     "events_enabled": "Se han activado los eventos de AbbyBot.",
-    "events_disabled": "Se han desactivado los eventos de AbbyBot."
+    "events_disabled": "Se han desactivado los eventos de AbbyBot.",
+    "choice": {
+      "enable": "Activar",
+      "disable": "Desactivar"
+    }
   },
   "mentions": {
     "fallback": {
@@ -64,5 +79,19 @@
       "mention_angry": "¡Me estás molestando demasiado, {user_mention}!",
       "mention_forgive": "Está bien, {user_mention}. Esta vez te perdono."
     }
+  },
+  "privacy": {
+    "status_in": "Estás participando en AbbyBot. Usa /privacy opt_out para dejar de hacerlo cuando quieras.",
+    "status_out": "No estás participando en AbbyBot: no se guarda nada sobre ti. Usa /privacy opt_in para volver a participar.",
+    "confirm_opt_out": "Si dejas de participar, borraré todo lo que sé de ti (membresías en servidores, cumpleaños, historial de menciones) y te ignoraré en todas las funciones. ¿Continuar?",
+    "opted_out": "Listo. Tus datos fueron borrados y te dejaré en paz.",
+    "opted_in": "¡Qué bueno tenerte de vuelta! Vuelves a participar en AbbyBot.",
+    "already_out": "Ya no estás participando.",
+    "already_in": "Ya estás participando.",
+    "cancelled": "Cancelado. No cambió nada."
+  },
+  "ui": {
+    "confirm": "Confirmar",
+    "cancel": "Cancelar"
   }
 }

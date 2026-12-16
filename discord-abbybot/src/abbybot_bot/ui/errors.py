@@ -9,6 +9,7 @@ from discord import app_commands
 
 from abbybot_bot.ui.context import AbbyInteraction, resolve_locale
 from abbybot_bot.ui.convert import locale_from_discord
+from abbybot_core.errors import UserOptedOutError
 from abbybot_core.i18n import Locale, t
 
 log = logging.getLogger(__name__)
@@ -21,8 +22,12 @@ class ErrorReply:
     expected: bool = True  # expected errors are user mistakes, not bugs: no traceback logged
 
 
-def classify(error: app_commands.AppCommandError) -> ErrorReply:
+def classify(error: Exception) -> ErrorReply:
     """Which message a command error should produce (pure, so it is easy to test)."""
+    if isinstance(error, app_commands.CommandInvokeError):
+        error = error.original  # an exception raised by the command itself
+    if isinstance(error, UserOptedOutError):
+        return ErrorReply("errors.opted_out")
     if isinstance(error, app_commands.CommandNotFound):
         return ErrorReply("errors.command_not_found")
     if isinstance(error, app_commands.NoPrivateMessage):
@@ -41,9 +46,8 @@ async def _locale_for_error(interaction: AbbyInteraction) -> Locale:
         return locale_from_discord(interaction.locale)
 
 
-async def handle_command_error(
-    interaction: AbbyInteraction, error: app_commands.AppCommandError
-) -> None:
+async def handle_command_error(interaction: AbbyInteraction, error: Exception) -> None:
+    """Reply to a failed command, modal or button with a translated, ephemeral message."""
     reply = classify(error)
     if isinstance(error, app_commands.CommandNotFound):
         command = " ".join([*error.parents, error.name])

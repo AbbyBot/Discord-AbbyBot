@@ -19,6 +19,7 @@ log = logging.getLogger(__name__)
 
 # Loaded in this order by setup_hook.
 EXTENSIONS = (
+    "abbybot_bot.cogs.guild_sync",
     "abbybot_bot.cogs.general",
     "abbybot_bot.cogs.owner",
 )
