@@ -1,9 +1,9 @@
-# Entornos virtuales
+# Environments
 venv/
-
+.venv/
 .env
 
-#Visual Studio Code
+# Visual Studio Code
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
@@ -11,17 +11,23 @@ venv/
 !.vscode/extensions.json
 .history/*
 
-
-#System files
+# System files
 .DS_Store
 Thumbs.db
 
-#Python
+# Python
 *.pyc
 *.pyo
 __pycache__/
+*.egg-info/
+build/
+dist/
 
+# Tooling caches
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
 
-#Backups
+# Backups
 *~
 *.bak
