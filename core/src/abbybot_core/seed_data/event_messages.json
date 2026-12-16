@@ -112,5 +112,21 @@
       "No puedo estar enfadada para siempre. Lo superaremos.",
       "He lidiado con cosas peores que esto. Estás perdonado."
     ]
+  },
+  "message_deleted": {
+    "en": [
+      "I saw that, {user_mention}. Deleting it won't erase it from my memory.",
+      "Covering your tracks, {user_mention}? Smart. I'd do the same.",
+      "A deleted message... Out there, mistakes don't get an undo button.",
+      "Hmm, something just vanished. I'll pretend I didn't notice. This time.",
+      "Second thoughts, {user_mention}? That's how survivors stay alive."
+    ],
+    "es": [
+      "Lo vi, {user_mention}. Borrarlo no lo saca de mi memoria.",
+      "¿Borrando tus huellas, {user_mention}? Inteligente. Yo haría lo mismo.",
+      "Un mensaje borrado... Allá afuera, los errores no tienen botón de deshacer.",
+      "Mmm, algo acaba de desaparecer. Fingiré que no lo noté. Esta vez.",
+      "¿Lo pensaste mejor, {user_mention}? Así es como sobreviven los supervivientes."
+    ]
   }
 }

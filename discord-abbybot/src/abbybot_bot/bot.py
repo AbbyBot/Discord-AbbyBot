@@ -24,6 +24,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.fun",
     "abbybot_bot.cogs.admin",
     "abbybot_bot.cogs.privacy",
+    "abbybot_bot.cogs.events",
     "abbybot_bot.cogs.owner",
 )
 

@@ -11,6 +11,7 @@ from abbybot_core.db.models import (
     Dialogue,
     DialogueCategory,
     DialogueTopic,
+    EventMessage,
     EventMessageType,
     Member,
     MentionCounter,
@@ -20,6 +21,7 @@ from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
 from abbybot_core.i18n import Locale
 from abbybot_core.repositories import GuildInfo, MemberInfo
 from abbybot_core.services import MentionReply, Services
+from abbybot_core.services.reactions import ReactionService
 
 GUILD = GuildInfo(id=111, name="Test guild", owner_id=999, member_count=3)
 
@@ -207,3 +209,43 @@ async def test_opt_in_restores_participation(services: Services, database: Datab
 
 async def test_unknown_users_participate_by_default(services: Services) -> None:
     assert await services.users.participates(424242) is True
+
+
+# --- reactions ---------------------------------------------------------------------------------
+
+
+class _AlwaysReact:
+    def random(self) -> float:
+        return 0.0
+
+
+async def test_deleted_message_reactions_respect_participation(database: Database) -> None:
+    async with database.session() as session:
+        session.add(
+            EventMessage(
+                type=EventMessageType.MESSAGE_DELETED,
+                locale="en",
+                message="Saw it, {user_mention}.",
+            )
+        )
+        await session.execute(
+            delete(EventMessage).where(
+                EventMessage.type == EventMessageType.MESSAGE_DELETED,
+                EventMessage.message != "Saw it, {user_mention}.",
+            )
+        )
+    reactions = ReactionService(database, rng=_AlwaysReact())  # type: ignore[arg-type]
+    assert await reactions.deleted_message(3, Locale.EN, user_mention="<@3>") == "Saw it, <@3>."
+
+    services = Services.build(database, MemoryCache())
+    await services.users.opt_out(3)
+    assert await reactions.deleted_message(3, Locale.EN, user_mention="<@3>") is None
+
+
+async def test_deleted_message_reactions_are_occasional(database: Database) -> None:
+    class _NeverReact:
+        def random(self) -> float:
+            return 0.99
+
+    reactions = ReactionService(database, rng=_NeverReact())  # type: ignore[arg-type]
+    assert await reactions.deleted_message(3, Locale.EN, user_mention="<@3>") is None

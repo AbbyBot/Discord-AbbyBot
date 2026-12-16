@@ -12,6 +12,7 @@ from abbybot_core.services.dialogues import DialogueService
 from abbybot_core.services.guilds import GuildService, GuildSettings
 from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
+from abbybot_core.services.reactions import ReactionService
 from abbybot_core.services.users import UserService
 
 
@@ -22,6 +23,7 @@ class Services:
     mentions: MentionService
     dialogues: DialogueService
     users: UserService
+    reactions: ReactionService
 
     @classmethod
     def build(cls, database: Database, cache: Cache) -> "Services":
@@ -31,6 +33,7 @@ class Services:
             mentions=MentionService(database),
             dialogues=DialogueService(database),
             users=UserService(database, cache),
+            reactions=ReactionService(database),
         )
 
 
@@ -41,6 +44,7 @@ __all__ = [
     "MemberService",
     "MentionReply",
     "MentionService",
+    "ReactionService",
     "Services",
     "SyncResult",
     "UserService",
