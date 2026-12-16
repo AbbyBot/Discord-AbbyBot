@@ -1,0 +1,96 @@
+"""The AbbyBot Discord client."""
+
+import logging
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+from sqlalchemy import text
+
+from abbybot_bot.config import BotSettings
+from abbybot_bot.ui.context import AbbyInteraction
+from abbybot_bot.ui.errors import handle_command_error
+from abbybot_bot.ui.translator import AbbyTranslator
+from abbybot_core.cache import MemoryCache
+from abbybot_core.db import Database
+from abbybot_core.services import Services
+
+log = logging.getLogger(__name__)
+
+# Loaded in this order by setup_hook.
+EXTENSIONS = (
+    "abbybot_bot.cogs.general",
+    "abbybot_bot.cogs.owner",
+)
+
+
+def build_intents() -> discord.Intents:
+    """Only what AbbyBot uses. ``members`` is privileged: enable it in the Developer Portal."""
+    intents = discord.Intents.none()
+    intents.guilds = True
+    intents.members = True  # member sync, joins and leaves
+    intents.guild_messages = True  # mentions and deleted-message reactions
+    return intents
+
+
+class AbbyCommandTree(app_commands.CommandTree["AbbyBot"]):
+    async def on_error(
+        self, interaction: AbbyInteraction, error: app_commands.AppCommandError
+    ) -> None:
+        await handle_command_error(interaction, error)
+
+
+class AbbyBot(commands.AutoShardedBot):
+    """Sharded from day one: Discord requires sharding past 2,500 guilds."""
+
+    database: Database
+    services: Services
+
+    def __init__(self, settings: BotSettings) -> None:
+        super().__init__(
+            # Slash commands only. Text commands are reserved for the owner, via mention.
+            command_prefix=commands.when_mentioned,
+            help_command=None,
+            intents=build_intents(),
+            tree_cls=AbbyCommandTree,
+            allowed_mentions=discord.AllowedMentions(everyone=False, roles=False),
+            activity=discord.Activity(type=discord.ActivityType.watching, name="Bocchi the Rock!"),
+        )
+        self.settings = settings
+
+    async def setup_hook(self) -> None:
+        """Runs once per process, before connecting to the gateway (unlike ``on_ready``)."""
+        self.database = Database.connect(
+            self.settings.database_url, echo=self.settings.database_echo
+        )
+        async with self.database.engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))  # fail fast if the database is down
+        self.services = Services.build(self.database, MemoryCache())
+
+        await self.tree.set_translator(AbbyTranslator())
+        for extension in EXTENSIONS:
+            await self.load_extension(extension)
+        log.info("Loaded %d extensions", len(EXTENSIONS))
+
+        await self.sync_commands_on_startup()
+
+    async def sync_commands_on_startup(self) -> None:
+        if self.settings.dev_guild_id is not None:
+            guild = discord.Object(id=self.settings.dev_guild_id)
+            self.tree.copy_global_to(guild=guild)
+            synced = await self.tree.sync(guild=guild)
+            log.info("Synced %d commands to dev guild %s", len(synced), guild.id)
+        elif self.settings.sync_commands:
+            synced = await self.tree.sync()
+            log.info("Synced %d commands globally", len(synced))
+
+    async def on_ready(self) -> None:
+        # May fire several times (reconnects): never do one-time setup here.
+        assert self.user is not None
+        log.info("Ready as %s (%s) in %d guilds", self.user, self.user.id, len(self.guilds))
+
+    async def close(self) -> None:
+        await super().close()
+        if hasattr(self, "database"):
+            await self.database.dispose()
+            log.info("Database connections closed")
