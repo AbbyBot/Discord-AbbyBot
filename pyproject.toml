@@ -43,6 +43,10 @@ testpaths = ["core/tests", "discord-abbybot/tests", "worker/tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "--import-mode=importlib"
+filterwarnings = [
+    # Raised inside discord.py on Python 3.14+, not by our code.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:discord",
+]
 
 [tool.mypy]
 python_version = "3.12"

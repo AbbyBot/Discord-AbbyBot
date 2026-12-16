@@ -1,21 +1,18 @@
-from collections.abc import Collection, Iterator, Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import datetime
-from itertools import islice
 
 from sqlalchemy import BigInteger, any_, bindparam, func, not_, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from abbybot_core.db.models import Member
-
-# asyncpg allows 32767 bind parameters per statement; a member row uses 6.
-_UPSERT_CHUNK = 2000
+from abbybot_core.repositories._util import chunks
 
 
 @dataclass(frozen=True, slots=True)
 class MemberInfo:
-    """Member data as reported by Discord."""
+    """Member data as reported by Discord (``username`` is stored on the user, not here)."""
 
     user_id: int
     username: str
@@ -23,27 +20,32 @@ class MemberInfo:
     joined_at: datetime | None = None
 
 
-def _chunks[T](items: Sequence[T], size: int) -> Iterator[Sequence[T]]:
-    iterator = iter(items)
-    while chunk := list(islice(iterator, size)):
-        yield chunk
-
-
 class MemberRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
     async def upsert_many(self, guild_id: int, members: Sequence[MemberInfo]) -> int:
-        """Insert or refresh members (marking them active). Returns the number of rows."""
-        for chunk in _chunks(members, _UPSERT_CHUNK):
+        """Insert or refresh memberships (marking them active). Returns the number of rows.
+
+        The users must already exist (see ``UserRepository.ensure``).
+        """
+        for chunk in chunks(members):
             stmt = insert(Member).values(
-                [{"guild_id": guild_id, "is_active": True, **asdict(m)} for m in chunk]
+                [
+                    {
+                        "guild_id": guild_id,
+                        "user_id": m.user_id,
+                        "display_name": m.display_name,
+                        "joined_at": m.joined_at,
+                        "is_active": True,
+                    }
+                    for m in chunk
+                ]
             )
             await self._session.execute(
                 stmt.on_conflict_do_update(
                     index_elements=[Member.guild_id, Member.user_id],
                     set_={
-                        "username": stmt.excluded.username,
                         "display_name": stmt.excluded.display_name,
                         "joined_at": func.coalesce(stmt.excluded.joined_at, Member.joined_at),
                         "is_active": True,

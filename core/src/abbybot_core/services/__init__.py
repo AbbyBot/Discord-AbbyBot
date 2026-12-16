@@ -12,6 +12,7 @@ from abbybot_core.services.dialogues import DialogueService
 from abbybot_core.services.guilds import GuildService, GuildSettings
 from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
+from abbybot_core.services.users import UserService
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class Services:
     members: MemberService
     mentions: MentionService
     dialogues: DialogueService
+    users: UserService
 
     @classmethod
     def build(cls, database: Database, cache: Cache) -> "Services":
@@ -28,6 +30,7 @@ class Services:
             members=MemberService(database),
             mentions=MentionService(database),
             dialogues=DialogueService(database),
+            users=UserService(database, cache),
         )
 
 
@@ -40,4 +43,5 @@ __all__ = [
     "MentionService",
     "Services",
     "SyncResult",
+    "UserService",
 ]

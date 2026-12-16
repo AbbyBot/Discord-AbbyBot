@@ -6,7 +6,12 @@ from datetime import timedelta
 from abbybot_core.db import Database
 from abbybot_core.db.models import EventMessageType
 from abbybot_core.i18n import Locale, t
-from abbybot_core.repositories import ContentRepository, MentionCounterRepository
+from abbybot_core.repositories import (
+    ContentRepository,
+    MentionCounterRepository,
+    UserInfo,
+    UserRepository,
+)
 
 # She gets angry from the 4th mention in a row and forgives (starting over) at the 8th.
 ANGRY_AFTER = 3
@@ -41,9 +46,16 @@ class MentionService:
 
     async def handle_mention(
         self, guild_id: int, user_id: int, locale: Locale, *, user_mention: str
-    ) -> MentionReply:
-        """Count the mention and pick Abby's reply in the guild's language."""
+    ) -> MentionReply | None:
+        """Count the mention and pick Abby's reply in the guild's language.
+
+        Returns ``None`` (Abby ignores them) when the user does not participate.
+        """
         async with self._database.session() as session:
+            users = UserRepository(session)
+            if not await users.participates(user_id):
+                return None
+            await users.ensure([UserInfo(id=user_id)])
             counters = MentionCounterRepository(session)
             count = await counters.increment(guild_id, user_id, decay_after=MENTION_DECAY)
             mood = mood_for(count)

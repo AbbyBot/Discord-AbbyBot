@@ -1,6 +1,6 @@
 """Service tests against a real PostgreSQL (see conftest.py: skipped without TEST_DATABASE_URL)."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import delete, func, select, update
@@ -14,11 +14,12 @@ from abbybot_core.db.models import (
     EventMessageType,
     Member,
     MentionCounter,
+    User,
 )
-from abbybot_core.errors import GuildNotRegisteredError
+from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
 from abbybot_core.i18n import Locale
 from abbybot_core.repositories import GuildInfo, MemberInfo
-from abbybot_core.services import Services
+from abbybot_core.services import MentionReply, Services
 
 GUILD = GuildInfo(id=111, name="Test guild", owner_id=999, member_count=3)
 
@@ -107,12 +108,19 @@ async def test_member_join_leave_and_rename(services: Services, database: Databa
 # --- mentions ----------------------------------------------------------------------------------
 
 
+async def _mention(
+    services: Services, user_id: int = 7, locale: Locale = Locale.EN
+) -> MentionReply:
+    reply = await services.mentions.handle_mention(
+        GUILD.id, user_id, locale, user_mention=f"<@{user_id}>"
+    )
+    assert reply is not None
+    return reply
+
+
 async def test_mood_escalates_then_forgives(services: Services) -> None:
     await services.guilds.register(GUILD)
-    moods = [
-        (await services.mentions.handle_mention(GUILD.id, 7, Locale.EN, user_mention="<@7>")).mood
-        for _ in range(9)
-    ]
+    moods = [(await _mention(services)).mood for _ in range(9)]
     assert moods == [
         *[EventMessageType.MENTION_NORMAL] * 3,
         *[EventMessageType.MENTION_ANGRY] * 4,
@@ -124,13 +132,13 @@ async def test_mood_escalates_then_forgives(services: Services) -> None:
 async def test_mentions_decay_over_time(services: Services, database: Database) -> None:
     await services.guilds.register(GUILD)
     for _ in range(5):
-        await services.mentions.handle_mention(GUILD.id, 7, Locale.EN, user_mention="<@7>")
+        await _mention(services)
 
     async with database.session() as session:
         await session.execute(
             update(MentionCounter).values(last_mention_at=func.now() - timedelta(hours=1))
         )
-    reply = await services.mentions.handle_mention(GUILD.id, 7, Locale.ES, user_mention="<@7>")
+    reply = await _mention(services, locale=Locale.ES)
     assert reply.mood is EventMessageType.MENTION_NORMAL
     assert reply.text
 
@@ -150,3 +158,52 @@ async def test_dialogue_falls_back_to_english(services: Services, database: Data
         session.add(Dialogue(category=topic.value, locale="en", message="I build my own gear."))
 
     assert await services.dialogues.random_dialogue(topic, Locale.ES) == "I build my own gear."
+
+
+# --- users and participation -----------------------------------------------------------------
+
+
+async def test_sync_stores_the_username_on_the_user(services: Services, database: Database) -> None:
+    await services.members.sync_guild(GUILD, [MemberInfo(1, "abby", "Abby")])
+    async with database.session() as session:
+        assert await session.scalar(select(User.username).where(User.id == 1)) == "abby"
+
+
+async def test_opt_out_erases_data_and_is_respected(services: Services, database: Database) -> None:
+    members = [MemberInfo(1, "abby", "Abby"), MemberInfo(2, "kai", "Kai")]
+    await services.members.sync_guild(GUILD, members)
+    await services.users.set_birthday(1, date(2000, 5, 17))
+    await _mention(services, user_id=1)
+
+    await services.users.opt_out(1)
+    assert await services.users.participates(1) is False
+    async with database.session() as session:
+        user = await session.get(User, 1)
+        assert user is not None
+        assert (user.participates, user.username, user.birthday) == (False, None, None)
+        assert user.opted_out_at is not None
+        assert await session.scalar(select(func.count()).where(Member.user_id == 1)) == 0
+        assert await session.scalar(select(func.count()).where(MentionCounter.user_id == 1)) == 0
+
+    # Nothing is stored or done for them anymore.
+    result = await services.members.sync_guild(GUILD, members)
+    assert (result.upserted, result.skipped) == (1, 1)
+    assert await services.members.member_joined(GUILD.id, members[0]) is False
+    assert await services.mentions.handle_mention(GUILD.id, 1, Locale.EN, user_mention="x") is None
+    with pytest.raises(UserOptedOutError):
+        await services.users.set_birthday(1, date(2000, 5, 17))
+    assert await services.users.get_birthday(1) is None
+    async with database.session() as session:
+        assert await session.scalar(select(User.username).where(User.id == 1)) is None
+
+
+async def test_opt_in_restores_participation(services: Services, database: Database) -> None:
+    await services.users.opt_out(5)
+    await services.users.opt_in(5)
+    assert await services.users.participates(5) is True
+    await services.users.set_birthday(5, date(1999, 1, 2))
+    assert await services.users.get_birthday(5) == date(1999, 1, 2)
+
+
+async def test_unknown_users_participate_by_default(services: Services) -> None:
+    assert await services.users.participates(424242) is True

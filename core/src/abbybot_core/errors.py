@@ -13,3 +13,11 @@ class GuildNotRegisteredError(AbbyBotError):
     def __init__(self, guild_id: int) -> None:
         super().__init__(f"Guild {guild_id} is not registered")
         self.guild_id = guild_id
+
+
+class UserOptedOutError(AbbyBotError):
+    """The user chose not to participate: nothing may be stored or done about them."""
+
+    def __init__(self, user_id: int) -> None:
+        super().__init__(f"User {user_id} does not participate")
+        self.user_id = user_id

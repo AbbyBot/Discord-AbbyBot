@@ -1,6 +1,6 @@
-"""Languages, guilds (Discord servers) and their members."""
+"""Languages, guilds (Discord servers) and guild memberships."""
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import ForeignKey, String, false, text, true
@@ -43,16 +43,20 @@ class Guild(TimestampMixin, Base):
 
 
 class Member(TimestampMixin, Base):
-    """A user's membership in a guild. Replaces the legacy ``dashboard`` table."""
+    """A user's membership in a guild: the many-to-many link between ``users`` and ``guilds``.
+
+    Holds only guild-specific data; user-level data (username, birthday) lives in ``users``.
+    Only users who participate have memberships.
+    """
 
     __tablename__ = "members"
 
     guild_id: Mapped[int] = mapped_column(
         ForeignKey("guilds.id", ondelete="CASCADE"), primary_key=True
     )
-    user_id: Mapped[int] = mapped_column(Snowflake, primary_key=True, autoincrement=False)
-    username: Mapped[str] = mapped_column(String(100))
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
     display_name: Mapped[str] = mapped_column(String(100))
     joined_at: Mapped[datetime | None]
-    birthday: Mapped[date | None]
     is_active: Mapped[bool] = mapped_column(server_default=true())

@@ -172,8 +172,9 @@ The data model is redesigned from scratch, since no production data needs to be 
 |-------|------------|-------|
 | `Language` | `code` (PK, `"en"`, `"es"`), `name` | Natural key instead of an auto-increment ID: no more magic `1`/`2` |
 | `Guild` | `id` (Discord ID, PK), `name`, `owner_id`, `member_count`, `locale` → `Language.code`, `events_enabled`, `logs_enabled`, `logs_channel_id`, `settings` (JSONB), `joined_at`, `left_at` | Replaces `server_settings`. `left_at` replaces deleting the row |
-| `Member` | PK (`guild_id`, `user_id`), `username`, `display_name`, `joined_at`, `birthday`, `is_active` | Replaces `dashboard`. The composite PK prevents duplicates |
-| `MentionCounter` | PK (`guild_id`, `user_id`), `count`, `last_mention_at` | Decay: reset when `last_mention_at` is older than N minutes |
+| `User` | `id` (Discord ID, PK), `username`, `birthday`, `participates`, `opted_out_at` | Global, guild-independent. Participation is **opt-out**: when a user opts out, everything about them is erased except this row (ID + flag), and every feature ignores them |
+| `Member` | PK (`guild_id` → `guilds`, `user_id` → `users`), `display_name`, `joined_at`, `is_active` | Many-to-many link between users and guilds; replaces `dashboard`. Only guild-specific data. Only participating users have memberships |
+| `MentionCounter` | PK (`guild_id` → `guilds`, `user_id` → `users`), `count`, `last_mention_at` | Decay: reset when `last_mention_at` is older than N minutes |
 | `DialogueCategory` | `slug` (`about_her`, `lore`, `advice`) | Display names come from i18n |
 | `Dialogue` | `id`, `category`, `locale`, `message` | `CHECK (message <> '')` |
 | `EventMessage` | `id`, `type` (enum: `mention_normal`, `mention_angry`, `mention_forgive`, `message_deleted`), `locale`, `message` | The enum replaces the `type_event_message` table |

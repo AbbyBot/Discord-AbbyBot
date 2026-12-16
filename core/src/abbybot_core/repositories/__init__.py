@@ -4,6 +4,7 @@ from abbybot_core.repositories.content import ContentRepository
 from abbybot_core.repositories.guilds import GuildInfo, GuildRepository
 from abbybot_core.repositories.members import MemberInfo, MemberRepository
 from abbybot_core.repositories.mentions import MentionCounterRepository
+from abbybot_core.repositories.users import UserInfo, UserRepository
 
 __all__ = [
     "ContentRepository",
@@ -12,4 +13,6 @@ __all__ = [
     "MemberInfo",
     "MemberRepository",
     "MentionCounterRepository",
+    "UserInfo",
+    "UserRepository",
 ]
