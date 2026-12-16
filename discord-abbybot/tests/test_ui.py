@@ -36,6 +36,11 @@ def test_classify_known_errors() -> None:
     assert (reply.key, reply.params, reply.expected) == ("errors.cooldown", {"seconds": 3}, True)
 
 
+def test_classify_command_not_found_as_expected() -> None:
+    reply = classify(app_commands.CommandNotFound("userinfo", []))
+    assert (reply.key, reply.expected) == ("errors.command_not_found", True)
+
+
 def test_classify_unknown_errors_as_unexpected() -> None:
     reply = classify(app_commands.AppCommandError("boom"))
     assert reply.key == "errors.unexpected"

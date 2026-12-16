@@ -20,10 +20,22 @@ class Owner(commands.Cog):
 
     @commands.command(name="sync")
     async def sync(
-        self, ctx: commands.Context[AbbyBot], scope: Literal["global", "here", "clear"] = "global"
+        self,
+        ctx: commands.Context[AbbyBot],
+        scope: Literal["global", "here", "clear", "clear-global"] = "global",
     ) -> None:
-        """Sync slash commands: globally, to this guild only, or clear this guild's copies."""
+        """Sync slash commands.
+
+        - ``global``: register the current commands everywhere (takes a while to propagate).
+        - ``here``: copy them to this guild only (instant; for testing).
+        - ``clear``: remove this guild's copies.
+        - ``clear-global``: remove every global command, including stale ones from old
+          versions. Guild copies keep working; restart before syncing globally again.
+        """
         if scope == "global":
+            synced = await self.bot.tree.sync()
+        elif scope == "clear-global":
+            self.bot.tree.clear_commands(guild=None)
             synced = await self.bot.tree.sync()
         elif ctx.guild is None:
             await ctx.reply("`here` and `clear` only work inside a server.")

@@ -1,5 +1,6 @@
 {
   "errors": {
+    "command_not_found": "That command is no longer available. Discord may take a moment to refresh the command list.",
     "guild_only": "This command can only be used inside a server.",
     "admin_only": "You need the Administrator permission to use this command.",
     "cooldown": "Easy there! Try again in {seconds} seconds.",

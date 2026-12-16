@@ -23,6 +23,8 @@ class ErrorReply:
 
 def classify(error: app_commands.AppCommandError) -> ErrorReply:
     """Which message a command error should produce (pure, so it is easy to test)."""
+    if isinstance(error, app_commands.CommandNotFound):
+        return ErrorReply("errors.command_not_found")
     if isinstance(error, app_commands.NoPrivateMessage):
         return ErrorReply("errors.guild_only")
     if isinstance(error, app_commands.MissingPermissions):
@@ -43,11 +45,21 @@ async def handle_command_error(
     interaction: AbbyInteraction, error: app_commands.AppCommandError
 ) -> None:
     reply = classify(error)
-    command = interaction.command.qualified_name if interaction.command else "?"
-    if reply.expected:
-        log.info("/%s rejected for user %s: %s", command, interaction.user.id, error)
+    if isinstance(error, app_commands.CommandNotFound):
+        command = " ".join([*error.parents, error.name])
+        # Discord still lists a command this code no longer has (an old registration).
+        log.warning(
+            "Unknown command /%s used in guild %s: stale registration? "
+            "Run '@AbbyBot sync clear-global' (or 'sync clear' in that guild) to remove it.",
+            command,
+            interaction.guild_id,
+        )
     else:
-        log.error("Unhandled error in /%s", command, exc_info=error)
+        command = interaction.command.qualified_name if interaction.command else "?"
+        if reply.expected:
+            log.info("/%s rejected for user %s: %s", command, interaction.user.id, error)
+        else:
+            log.error("Unhandled error in /%s", command, exc_info=error)
 
     text = t(reply.key, await _locale_for_error(interaction), **reply.params)
     try:
