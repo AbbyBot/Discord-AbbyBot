@@ -1,0 +1,67 @@
+{
+  "errors": {
+    "guild_only": "This command can only be used inside a server.",
+    "admin_only": "You need the Administrator permission to use this command.",
+    "cooldown": "Easy there! Try again in {seconds} seconds.",
+    "unexpected": "Something went wrong on my side. Please try again later."
+  },
+  "commands": {
+    "help": "Show the list of available commands.",
+    "ping": "Check AbbyBot's latency.",
+    "code": "Send a code snippet nicely formatted.",
+    "rockpaperscissors": "Play rock, paper, scissors against Abby.",
+    "tell_history": "Let Abby tell you something about herself, her world, or some advice.",
+    "set_language": "Change AbbyBot's language for this server (administrators only).",
+    "events_control": "Enable or disable AbbyBot's automatic reactions (administrators only)."
+  },
+  "help": {
+    "title": "Help",
+    "description": "Here are the available commands:"
+  },
+  "ping": {
+    "pinging": "Pinging... {emoji}",
+    "result": "Pong! 🏓\nBot latency: **{latency} ms**\n{comment}",
+    "comment": {
+      "fast": "Awesome! Faster than lightning.",
+      "decent": "Decent connection, but it could be better.",
+      "slow": "Are we back in the dial-up era? A little slow, right?",
+      "very_slow": "Houston, we have a problem! This connection belongs in the age of the dinosaurs."
+    }
+  },
+  "code": {
+    "too_long": "That snippet is too long to send ({length}/{max} characters)."
+  },
+  "rps": {
+    "choice": {
+      "rock": "Rock",
+      "paper": "Paper",
+      "scissors": "Scissors"
+    },
+    "you_chose": "You chose **{choice}**.",
+    "thinking": "Hmm... I'll choose...",
+    "bot_choice": "**{choice}**!",
+    "win": "Congratulations! You chose {user_choice} and I chose {bot_choice}. You won this time.",
+    "lose": "You lose! You chose {user_choice} and I chose {bot_choice}. I won this time.",
+    "tie": "It's a tie! We both chose {user_choice}."
+  },
+  "dialogues": {
+    "category": {
+      "about_her": "About Her",
+      "lore": "Lore",
+      "advice": "Advice"
+    },
+    "empty": "Sorry, I don't have anything to say about \"{category}\" yet."
+  },
+  "admin": {
+    "language_set": "My language has been set to English.",
+    "events_enabled": "AbbyBot events have been enabled.",
+    "events_disabled": "AbbyBot events have been disabled."
+  },
+  "mentions": {
+    "fallback": {
+      "mention_normal": "Right now I don't know how to answer you, {user_mention} :/",
+      "mention_angry": "You're bothering me too much, {user_mention}!",
+      "mention_forgive": "Fine, {user_mention}. I forgive you this time."
+    }
+  }
+}

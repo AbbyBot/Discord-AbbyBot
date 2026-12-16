@@ -1,0 +1,67 @@
+{
+  "errors": {
+    "guild_only": "Este comando solo se puede usar dentro de un servidor.",
+    "admin_only": "Necesitas el permiso de Administrador para usar este comando.",
+    "cooldown": "¡Calma! Vuelve a intentarlo en {seconds} segundos.",
+    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde."
+  },
+  "commands": {
+    "help": "Muestra la lista de comandos disponibles.",
+    "ping": "Revisa la latencia de AbbyBot.",
+    "code": "Envía un fragmento de código bien formateado.",
+    "rockpaperscissors": "Juega piedra, papel o tijera contra Abby.",
+    "tell_history": "Deja que Abby te cuente algo sobre ella, su mundo o algún consejo.",
+    "set_language": "Cambia el idioma de AbbyBot en este servidor (solo administradores).",
+    "events_control": "Activa o desactiva las reacciones automáticas de AbbyBot (solo administradores)."
+  },
+  "help": {
+    "title": "Ayuda",
+    "description": "Estos son los comandos disponibles:"
+  },
+  "ping": {
+    "pinging": "Haciendo ping... {emoji}",
+    "result": "¡Pong! 🏓\nLatencia del bot: **{latency} ms**\n{comment}",
+    "comment": {
+      "fast": "¡Impresionante! Más rápido que un rayo.",
+      "decent": "Conexión decente, pero podría ser mejor.",
+      "slow": "¿Volvimos a la era del acceso telefónico? Un poco lento, ¿no?",
+      "very_slow": "¡Houston, tenemos un problema! Esta conexión es de la era de los dinosaurios."
+    }
+  },
+  "code": {
+    "too_long": "Ese fragmento es demasiado largo para enviarlo ({length}/{max} caracteres)."
+  },
+  "rps": {
+    "choice": {
+      "rock": "Piedra",
+      "paper": "Papel",
+      "scissors": "Tijera"
+    },
+    "you_chose": "Elegiste **{choice}**.",
+    "thinking": "Mmm... yo elijo...",
+    "bot_choice": "¡**{choice}**!",
+    "win": "¡Felicidades! Elegiste {user_choice} y yo {bot_choice}. Esta vez ganaste tú.",
+    "lose": "¡Perdiste! Elegiste {user_choice} y yo {bot_choice}. Esta vez gané yo.",
+    "tie": "¡Empate! Elegimos lo mismo: {user_choice}."
+  },
+  "dialogues": {
+    "category": {
+      "about_her": "Sobre ella",
+      "lore": "Historia",
+      "advice": "Consejos"
+    },
+    "empty": "Lo siento, todavía no tengo nada que decir sobre \"{category}\"."
+  },
+  "admin": {
+    "language_set": "Mi idioma ha sido cambiado a Español.",
+    "events_enabled": "Se han activado los eventos de AbbyBot.",
+    "events_disabled": "Se han desactivado los eventos de AbbyBot."
+  },
+  "mentions": {
+    "fallback": {
+      "mention_normal": "Ahora mismo no sé cómo responderte, {user_mention} :/",
+      "mention_angry": "¡Me estás molestando demasiado, {user_mention}!",
+      "mention_forgive": "Está bien, {user_mention}. Esta vez te perdono."
+    }
+  }
+}
