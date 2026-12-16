@@ -188,58 +188,58 @@ The data model is redesigned from scratch, since no production data needs to be 
 Every phase leaves the bot runnable and ends in its own commit or PR.
 
 ### Phase 0: Tooling and monorepo skeleton
-- [ ] Root `pyproject.toml` as a uv workspace with members `core`, `discord-abbybot`, `worker`.
-- [ ] Each package gets its own `pyproject.toml` with a `src/` layout. Drop the old `requirements.txt` (keep only `discord.py`, not `discord`).
-- [ ] `ruff` (lint + format), `pytest` and `mypy` configured at the root.
-- [ ] `docker-compose.yml` with postgres, redis and minio (bot and worker are added later).
-- [ ] Root `.env.example` covering every service.
+- [x] Root `pyproject.toml` as a uv workspace with members `core`, `discord-abbybot`, `worker`.
+- [x] Each package gets its own `pyproject.toml` with a `src/` layout. Drop the old `requirements.txt` (keep only `discord.py`, not `discord`).
+- [x] `ruff` (lint + format), `pytest` and `mypy` configured at the root.
+- [x] `docker-compose.yml` with postgres, redis and S3 storage (bot and worker are added later).
+- [x] Root `.env.example` covering every service.
 
 ### Phase 1: Core foundations
-- [ ] `config.py` with `pydantic-settings`: fails fast with a clear message when a variable is missing.
-- [ ] `logging.py`: structured logging, configured once.
-- [ ] `db/engine.py` and `db/base.py`: async engine, session factory, timestamp mixin.
-- [ ] Models from section 4.
-- [ ] Alembic setup in `database/migrations/` and the first migration.
-- [ ] `seed.py`: idempotent seeding of languages, dialogues and event messages, ported from the old SQL with B14 and B15 fixed.
-- [ ] `i18n/`: `t()`, the `Locale` enum, English fallback, `en.json` and `es.json`.
-- [ ] `cache.py` (`MemoryCache`) and `storage.py` (`S3Storage`) protocols.
+- [x] `config.py` with `pydantic-settings`: fails fast with a clear message when a variable is missing.
+- [x] `logging.py`: structured logging, configured once.
+- [x] `db/engine.py` and `db/base.py`: async engine, session factory, timestamp mixin.
+- [x] Models from section 4.
+- [x] Alembic setup in `database/migrations/` and the first migration.
+- [x] `seed.py`: idempotent seeding of languages, dialogues and event messages, ported from the old SQL with B14 and B15 fixed.
+- [x] `i18n/`: `t()`, the `Locale` enum, English fallback, `en.json` and `es.json`.
+- [x] `cache.py` (`MemoryCache`) and `storage.py` (`S3Storage`) protocols.
 
 ### Phase 2: Repositories and services
-- [ ] Repositories for every model.
-- [ ] Services: `guilds`, `members` (bulk upsert with `ON CONFLICT`), `mentions` (mood + decay), `dialogues`, `games`.
-- [ ] Unit tests for the pure services (`games`, `mentions`) and an i18n key-coverage test.
+- [x] Repositories for every model.
+- [x] Services: `guilds`, `members` (bulk upsert with `ON CONFLICT`), `mentions` (mood + decay), `dialogues`, `games`.
+- [x] Unit tests for the pure services (`games`, `mentions`) and an i18n key-coverage test.
 
 ### Phase 3: Bot shell
-- [ ] `AbbyBot(AutoShardedBot)`: creates the services in `setup_hook`, loads cogs as extensions, disposes the engine in `close()` (fixes B3, B4, B16).
-- [ ] Minimal intents: `guilds`, `members`, `guild_messages` (`message_content` only if needed).
-- [ ] Command sync policy: sync to a `DEV_GUILD_ID` during development, global sync only behind a flag or owner command.
-- [ ] `ui/`: `abby_embed`, `@admin_only`, `@guild_only`, guild context resolver, global error handler (fixes B5, B6).
-- [ ] Remove `schedule` and the restart hack.
+- [x] `AbbyBot(AutoShardedBot)`: creates the services in `setup_hook`, loads cogs as extensions, disposes the engine in `close()` (fixes B3, B4, B16).
+- [x] Minimal intents: `guilds`, `members`, `guild_messages` (`message_content` only if needed).
+- [x] Command sync policy: sync to a `DEV_GUILD_ID` during development, global sync only behind a flag or owner command.
+- [x] `ui/`: `abby_embed`, `@admin_only`, `@guild_only`, guild context resolver, global error handler (fixes B5, B6).
+- [x] Remove `schedule` and the restart hack.
 
 ### Phase 4: Port the features (one cog per commit)
-- [ ] `guild_sync`: initial sync once per process, plus `on_guild_join`, `on_guild_remove`, `on_member_join`, `on_member_remove` and `on_member_update`. Use `guild.owner_id` (fixes B10).
-- [ ] `/code`: escape backticks in the input and respect the 2,000-character limit.
-- [ ] `/ping`: pick the emoji per call (B7), reply through `followup`. Decide whether to keep the fake "estimated ping" or show only the real latency.
-- [ ] `/help`: generated from the command tree and i18n.
-- [ ] `/rockpaperscissors`: win table in `services/games.py` instead of nine branches. Translated.
-- [ ] `/tell_history`: service + empty-result handling.
-- [ ] `/set_language`, `/events_control`: `@admin_only` (fixes B1, B12).
-- [ ] Mentions listener: `guild_only` (B9), mood and decay from the service.
-- [ ] Deleted messages: drop the debug output (B2). Replies come from `EventMessage` of type `message_deleted`, gated by `events_enabled`.
-- [ ] Delete `chat_commands/`, `event_codes/`, `Abby-bot.py` and the old `database/schema` and `database/seed`.
+- [x] `guild_sync`: initial sync once per process, plus `on_guild_join`, `on_guild_remove`, `on_member_join`, `on_member_remove` and `on_member_update`. Use `guild.owner_id` (fixes B10).
+- [x] `/code`: escape backticks in the input and respect the 2,000-character limit.
+- [x] `/ping`: pick the emoji per call (B7), reply through `followup`. Decide whether to keep the fake "estimated ping" or show only the real latency.
+- [x] `/help`: generated from the command tree and i18n.
+- [x] `/rockpaperscissors`: win table in `services/games.py` instead of nine branches. Translated.
+- [x] `/tell_history`: service + empty-result handling.
+- [x] `/set_language`, `/events_control`: `@admin_only` (fixes B1, B12).
+- [x] Mentions listener: `guild_only` (B9), mood and decay from the service.
+- [x] Deleted messages: drop the debug output (B2). Replies come from `EventMessage` of type `message_deleted`, gated by `events_enabled`.
+- [x] Delete `chat_commands/`, `event_codes/`, `Abby-bot.py` and the old `database/schema` and `database/seed`.
 
 ### Phase 5: Worker and image processing
-- [ ] `worker/` with `arq` and Pillow. Jobs read their input from `Storage`, write their output to `Storage` and update `ImageJob`.
-- [ ] `services/images.py`: validate the input (type, size), upload it, enqueue the job, return the job ID.
-- [ ] Bot `images` cog: accepts an attachment, enqueues the job and edits the reply when the job finishes (by polling the job status or through Redis pub/sub).
-- [ ] Limits: max file size, per-user cooldown, job timeout.
-- [ ] Add `bot` and `worker` services to `docker-compose.yml`.
+- [x] `worker/` with `arq` and Pillow. Jobs read their input from `Storage`, write their output to `Storage` and update `ImageJob`.
+- [x] `services/images.py`: validate the input (type, size), upload it, enqueue the job, return the job ID.
+- [x] Bot `images` cog: accepts an attachment, enqueues the job and edits the reply when the job finishes (by polling the job status or through Redis pub/sub).
+- [x] Limits: max file size, per-user cooldown, job timeout.
+- [x] Add `bot` and `worker` services to `docker-compose.yml`.
 
 ### Phase 6: Quality and delivery
-- [ ] Repository tests against a real Postgres (testcontainers or the compose service).
-- [ ] GitHub Actions: `ruff`, `mypy`, `pytest`.
-- [ ] Dockerfiles for the bot and the worker.
-- [ ] Rewrite `docs/installation.md` and the README for the new stack.
+- [x] Repository tests against a real Postgres (a Postgres service in CI, rolled-back transactions locally).
+- [x] GitHub Actions: `ruff`, `mypy`, `pytest`.
+- [x] Dockerfiles for the bot and the worker.
+- [x] Rewrite `docs/installation.md` and the README for the new stack.
 
 ### Phase 7: Later
 - [ ] `api/` (FastAPI) on top of `abbybot_core` for the new web dashboard, with Discord OAuth2 login.

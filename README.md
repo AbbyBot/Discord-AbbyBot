@@ -5,52 +5,71 @@
 
 powered by
 
-![image]( https://img.shields.io/badge/Discord.py-7289DA?style=for-the-badge&logo=discord&logoColor=white)
-![image]( https://img.shields.io/badge/Python-3.10.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![image]( https://img.shields.io/badge/MySQL-brown?style=for-the-badge&logo=mysql&logoColor=white)
-![image]( https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
-![image]( https://img.shields.io/badge/Krita-203759?style=for-the-badge&logo=krita&logoColor=red)
-![image]( https://img.shields.io/badge/dotenv-darkgreen?style=for-the-badge&logo=dotenv&logoColor=EEF37B)
+![image](https://img.shields.io/badge/Discord.py-7289DA?style=for-the-badge&logo=discord&logoColor=white)
+![image](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![image](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![image](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)
+![image](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![image](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![image](https://img.shields.io/badge/Krita-203759?style=for-the-badge&logo=krita&logoColor=red)
 </div>
 
-AbbyBot is a multi-purpose discord application, mainly dedicated to the entertainment and administrative sector.
+AbbyBot is a multi-purpose Discord application, mainly dedicated to entertainment and server administration.
 
-
-<p align="center">AbbyBot plays Abigail "Abby" Monroe  as a character, a character designed by 'AstronautMarkus', every action she takes will try to imitate the personality of this fictional character.</p>
-
-
+<p align="center">AbbyBot plays Abigail "Abby" Monroe as a character, a character designed by 'AstronautMarkus', every action she takes will try to imitate the personality of this fictional character.</p>
 
 ## Overview
 
-AbbyBot is an application for Discord (BOT) designed by <a href="https://reyesandfriends.cl/">reyesandfriends.cl</a>, a project that seeks to create a self-sufficient application for the management and entertainment of servers, through the use of `slash_commands`, it also has a multilingual system to switch languages ​​from `English` to `Spanish` and vice versa.
+AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl/">reyesandfriends.cl</a>, a project that seeks to create a self-sufficient application for the management and entertainment of servers through slash commands. Every text she shows is available in **English** and **Spanish**, per server.
 
+## Features
 
-## Bot Features
+- **Slash commands** for everything, with names and descriptions translated to the user's Discord language.
+- **Events:** Abby reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted. Server admins can turn this off.
+- **Stories:** `/tell_history` tells pieces of Abby's lore and advice.
+- **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
+- **Administration:** server language and events switch, restricted to server administrators.
+- **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in.
 
-- **Slash commands:** AbbyBot owns all its commands using `slash_commands` to make it easier for the user to use.
-- **Events system:** AbbyBot has an event system where it will respond to the user in different ways if they do a specific thing, such as mentioning it or deleting messages. This system can be disabled by the administrator.
-- **Administration system:** `(W.I.P)` is currently still considered a work in development, but will be implemented very soon in its initial phase.
-- **Random dialogues:** AbbyBot speaks different words in different languages, has different dialogues in order to attract the user's attention. 
-- **'Abigail':** One of AbbyBot's objectives is to present "her" character, each dialogue she has has some story to tell.
+| Command | Who | What it does |
+|---|---|---|
+| `/help` | everyone | Lists the commands. |
+| `/ping` | everyone | Shows the bot latency. |
+| `/code` | everyone | Posts a formatted code block from a form. |
+| `/rockpaperscissors` | everyone | Plays rock, paper, scissors with Abby. |
+| `/tell_history` | everyone | Tells a story by topic. |
+| `/image` | everyone | Applies an effect to an attached picture. |
+| `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
+| `/set_language` | admins | Sets the server language. |
+| `/events_control` | admins | Turns Abby's reactions on or off. |
+| `@AbbyBot sync [global\|here\|clear\|clear-global]` | bot owner | Syncs slash commands. |
 
-## Repository structure
+## Architecture
+
+A modular monolith in a [uv](https://docs.astral.sh/uv/) workspace. The Discord bot is a thin client on top of a shared core; heavy work runs in a separate worker.
+
+```plaintext
+Discord ──▶ bot (discord.py) ──▶ abbybot_core services ──▶ PostgreSQL
+                    │                                   └─▶ S3 storage (images)
+                    └── enqueue job ──▶ Redis ──▶ worker (Pillow)
+```
 
 ```plaintext
 .
-├── discord-abbybot/     # Bot source code (entry point: Abby-bot.py)
-│   ├── chat_commands/   # Slash commands
-│   ├── event_codes/     # Event listeners
-│   ├── images/          # Images used by the bot
-│   ├── requirements.txt
-│   └── .env.example
+├── core/              # abbybot-core: models, repositories, services, i18n, seed data
+├── discord-abbybot/   # abbybot-bot: Discord client (cogs, UI helpers, assets)
+├── worker/            # abbybot-worker: background jobs (image processing)
 ├── database/
-│   ├── schema/          # Table creation scripts
-│   └── seed/            # Initial data
-├── docs/                # Documentation
-├── CONTRIBUTING.md
-└── LICENSE
+│   └── migrations/    # Alembic migrations
+├── docs/              # Installation guide and refactor plan
+├── Dockerfile         # Images for the bot and the worker (build targets)
+└── docker-compose.yml # Local infrastructure and the full stack
 ```
 
 ## Installation
 
 See [docs/installation.md](docs/installation.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).

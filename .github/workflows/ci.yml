@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: abbybot
+          POSTGRES_PASSWORD: abbybot
+          POSTGRES_DB: abbybot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U abbybot -d abbybot"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://abbybot:abbybot@localhost:5432/abbybot
+      TEST_DATABASE_URL: postgresql+asyncpg://abbybot:abbybot@localhost:5432/abbybot
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Migrations apply and match the models
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Seed is idempotent
+        run: |
+          uv run python -m abbybot_core.seed
+          uv run python -m abbybot_core.seed
+      - run: uv run pytest -q
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --target bot -t abbybot-bot .
+      - run: docker build --target worker -t abbybot-worker .
