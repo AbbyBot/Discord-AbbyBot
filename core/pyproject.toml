@@ -9,6 +9,7 @@ dependencies = [
     "arq>=0.26",
     "asyncpg>=0.30",
     "pydantic-settings>=2.7",
+    "redis>=5",
     "sqlalchemy[asyncio]>=2.0.36",
 ]
 

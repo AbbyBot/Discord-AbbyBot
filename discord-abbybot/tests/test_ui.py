@@ -29,7 +29,6 @@ def test_locale_from_discord(discord_locale: discord.Locale | None, expected: Lo
 
 def test_classify_known_errors() -> None:
     assert classify(app_commands.NoPrivateMessage()).key == "errors.guild_only"
-    assert classify(app_commands.MissingPermissions(["administrator"])).key == "errors.admin_only"
 
     cooldown = app_commands.CommandOnCooldown(app_commands.Cooldown(1, 10), retry_after=2.1)
     reply = classify(cooldown)
@@ -67,5 +66,6 @@ def test_extensions_expose_setup(extension: str) -> None:
 def test_intents_are_minimal() -> None:
     intents = build_intents()
     assert intents.members and intents.guilds and intents.guild_messages
+    assert intents.moderation and intents.voice_states
     assert not intents.message_content
     assert not intents.presences

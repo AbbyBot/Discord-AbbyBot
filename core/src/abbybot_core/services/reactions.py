@@ -1,4 +1,4 @@
-"""Abby's spontaneous reactions to what happens in a server (besides mentions)."""
+"""AbbyBot's spontaneous reactions to what happens in a server (besides mentions)."""
 
 import random
 
@@ -8,7 +8,7 @@ from abbybot_core.i18n import Locale
 from abbybot_core.repositories import ContentRepository, UserRepository
 from abbybot_core.services.mentions import fill_mention
 
-# Abby notices roughly one deleted message out of five.
+# AbbyBot notices roughly one deleted message out of five.
 DELETED_MESSAGE_CHANCE = 0.2
 
 
@@ -20,7 +20,7 @@ class ReactionService:
     async def deleted_message(
         self, user_id: int, locale: Locale, *, user_mention: str
     ) -> str | None:
-        """A line about a deleted message, or ``None`` when Abby lets it pass.
+        """A line about a deleted message, or ``None`` when AbbyBot lets it pass.
 
         Users who do not participate never get a reaction.
         """

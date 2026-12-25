@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, String, false, text, true
+from sqlalchemy import ForeignKey, String, text, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,9 +33,7 @@ class Guild(TimestampMixin, Base):
         ForeignKey("languages.code"), server_default=DEFAULT_LOCALE.value
     )
     events_enabled: Mapped[bool] = mapped_column(server_default=true())
-    logs_enabled: Mapped[bool] = mapped_column(server_default=false())
-    logs_channel_id: Mapped[int | None] = mapped_column(Snowflake)
-    # Free-form per-guild options, so new toggles do not need a migration each.
+    # Event modules (welcome, autorole, logs...). See abbybot_core.guild_config.GuildConfig.
     settings: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     joined_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
     # Set when AbbyBot is removed from the guild; cleared if it is added back.

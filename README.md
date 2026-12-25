@@ -25,21 +25,19 @@ AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl
 ## Features
 
 - **Slash commands** for everything, with names and descriptions translated to the user's Discord language.
-- **Events:** Abby reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted. Server admins can turn this off.
+- **Events:** AbbyBot reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted.
+- **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions.
 - **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
-- **Administration:** server language and events switch, restricted to server administrators.
-- **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in.
+- **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in. The only exception is a server's moderation log (bans, kicks, timeouts). Message logs never include the text of a message.
 
 | Command | Who | What it does |
 |---|---|---|
 | `/help` | everyone | Lists the commands. |
 | `/ping` | everyone | Shows the bot latency. |
 | `/code` | everyone | Posts a formatted code block from a form. |
-| `/rockpaperscissors` | everyone | Plays rock, paper, scissors with Abby. |
+| `/rockpaperscissors` | everyone | Plays rock, paper, scissors with AbbyBot. |
 | `/image` | everyone | Applies an effect to an attached picture. |
 | `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
-| `/set_language` | admins | Sets the server language. |
-| `/events_control` | admins | Turns Abby's reactions on or off. |
 | `@AbbyBot sync [global\|here\|clear\|clear-global]` | bot owner | Syncs slash commands. |
 
 ## Architecture
@@ -50,6 +48,9 @@ A modular monolith in a [uv](https://docs.astral.sh/uv/) workspace. The Discord 
 Discord ──▶ bot (discord.py) ──▶ abbybot_core services ──▶ PostgreSQL
                     │                                   └─▶ S3 storage (images)
                     └── enqueue job ──▶ Redis ──▶ worker (Pillow)
+
+Browser ──▶ api (FastAPI) + web (React) ──▶ abbybot_core services ──▶ PostgreSQL
+                    └── "settings changed" ──▶ Redis ──▶ bot
 ```
 
 ```plaintext
@@ -57,10 +58,12 @@ Discord ──▶ bot (discord.py) ──▶ abbybot_core services ──▶ Pos
 ├── core/              # abbybot-core: models, repositories, services, i18n, seed data
 ├── discord-abbybot/   # abbybot-bot: Discord client (cogs, UI helpers, assets)
 ├── worker/            # abbybot-worker: background jobs (image processing)
+├── api/               # abbybot-api: dashboard API (Discord login, server settings)
+├── web/               # Dashboard interface (React + Vite + TypeScript)
 ├── database/
 │   └── migrations/    # Alembic migrations
 ├── docs/              # Installation guide and refactor plan
-├── Dockerfile         # Images for the bot and the worker (build targets)
+├── Dockerfile         # Images for the bot, the worker and the dashboard (build targets)
 └── docker-compose.yml # Local infrastructure and the full stack
 ```
 

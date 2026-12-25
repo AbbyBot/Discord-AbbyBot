@@ -1,0 +1,611 @@
+/* Colours come from Abby herself: rust background, blonde hair, green jacket. */
+:root {
+  --rust: #913d21;
+  --hair: #ffee99;
+  --ground: #171c17;
+  --surface: #202720;
+  --raised: #2b342b;
+  --line: #3b473b;
+  --text: #eef1e8;
+  --muted: #a9b5a6;
+  --danger: #ffb39c;
+  --radius: 8px;
+  color-scheme: dark;
+  accent-color: var(--hair);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 1rem/1.5 "Figtree Variable", system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hair);
+  outline-offset: 2px;
+}
+
+.muted,
+.hint {
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.stack {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--rust);
+  color: #fff;
+}
+
+/* --- controls --- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.button.primary {
+  border-color: var(--hair);
+  background: var(--hair);
+  color: #2b2208;
+}
+
+.button.primary:hover {
+  background: #fff5bf;
+}
+
+.button.quiet {
+  border-color: transparent;
+  background: none;
+}
+
+.button.quiet:hover {
+  background: var(--raised);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+select,
+textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: var(--muted);
+}
+
+select.compact {
+  width: auto;
+  padding-block: 0.25rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field > label,
+.label,
+.toggle label {
+  font-weight: 600;
+}
+
+.problem {
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.toggle input {
+  flex: none;
+  position: relative;
+  width: 2.75rem;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.toggle input::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem auto auto 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+
+.toggle input:checked {
+  background: var(--hair);
+}
+
+.toggle input:checked::before {
+  background: #2b2208;
+  transform: translateX(1.25rem);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+}
+
+.check[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.role-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  padding-left: 0.7rem;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.chips button {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chips button:hover {
+  color: var(--text);
+}
+
+/* --- top bar --- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-end,
+.user,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand {
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand img,
+.user img {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* --- login --- */
+
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--rust);
+}
+
+.login-body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 1.5rem clamp(1.25rem, 5vw, 4rem);
+  background: var(--ground);
+}
+
+.login-body header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-body .stack {
+  align-self: center;
+  max-width: 30rem;
+  gap: 1.25rem;
+}
+
+.login h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.login-art {
+  align-self: end;
+  width: 100%;
+  max-height: 100dvh;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+/* --- servers --- */
+
+.guilds {
+  margin: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.guilds li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.guilds li[data-inactive] .guild-icon {
+  opacity: 0.5;
+}
+
+.guild-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.guild-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 28%;
+  background: var(--rust);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* --- one server --- */
+
+.guild {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 42rem);
+  gap: 3rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.guild nav {
+  position: sticky;
+  top: 2rem;
+  align-self: start;
+}
+
+.back {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text);
+}
+
+.guild-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+}
+
+.guild nav li a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.guild nav li a:hover {
+  color: var(--text);
+}
+
+.guild nav li a.active {
+  background: var(--raised);
+  color: var(--hair);
+  font-weight: 600;
+}
+
+.section-heading {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.5rem;
+}
+
+.guild main .notice {
+  margin-bottom: 1rem;
+}
+
+.panel {
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.panel-body {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.inserts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.inserts button {
+  min-height: 1.75rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.inserts button:hover {
+  border-color: var(--hair);
+}
+
+.preview {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+.preview > img {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.preview > div {
+  min-width: 0;
+}
+
+.preview-text,
+.preview-embed {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.preview-embed {
+  margin-top: 0.35rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rust);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.savebar {
+  position: sticky;
+  z-index: 1;
+  bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.savebar[data-problem] {
+  border-color: var(--danger);
+}
+
+.savebar[data-problem] > span {
+  color: var(--danger);
+}
+
+@media (max-width: 760px) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+
+  .login-body {
+    gap: 2rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .login-art {
+    max-height: 38dvh;
+  }
+
+  .topbar .user {
+    display: none;
+  }
+
+  .topbar .button {
+    padding-inline: 0.5rem;
+  }
+
+  .guild {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-top: 1.25rem;
+  }
+
+  .guild nav {
+    position: static;
+    min-width: 0;
+  }
+
+  .guild nav ul {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .guild nav li a {
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

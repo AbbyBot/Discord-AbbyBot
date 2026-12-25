@@ -1,8 +1,10 @@
 # syntax=docker/dockerfile:1
-# One Dockerfile, two images (built from the repository root):
+# One Dockerfile, three images (built from the repository root):
 #   docker build --target bot    -t abbybot-bot .
 #   docker build --target worker -t abbybot-worker .
-# Each image only holds its own package, abbybot-core and their dependencies.
+#   docker build --target api    -t abbybot-api .
+# Each image only holds its own package, abbybot-core and their dependencies. The api image also
+# serves the built dashboard.
 
 ARG PYTHON_VERSION=3.14
 
@@ -20,6 +22,7 @@ COPY pyproject.toml uv.lock ./
 COPY core core
 COPY discord-abbybot discord-abbybot
 COPY worker worker
+COPY api api
 
 FROM build-base AS build-bot
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -28,6 +31,17 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM build-base AS build-worker
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable --package abbybot-worker
+
+FROM build-base AS build-api
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-editable --package abbybot-api
+
+FROM node:22-slim AS build-web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY web .
+RUN npm run build
 
 # --- Runtime -------------------------------------------------------------------
 FROM python:${PYTHON_VERSION}-slim-trixie AS runtime
@@ -41,6 +55,16 @@ FROM runtime AS worker
 COPY --from=build-worker /app/.venv /app/.venv
 USER abby
 CMD ["abbybot-worker"]
+
+FROM runtime AS api
+COPY --from=build-api /app/.venv /app/.venv
+COPY --from=build-web /web/dist /app/web
+ENV WEB_DIST_DIR=/app/web \
+    API_HOST=0.0.0.0 \
+    API_PORT=8000
+EXPOSE 8000
+USER abby
+CMD ["abbybot-api"]
 
 # The bot image also carries the migrations, so it can run `alembic upgrade head`.
 FROM runtime AS bot

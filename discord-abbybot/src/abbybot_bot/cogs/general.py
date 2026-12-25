@@ -19,18 +19,12 @@ from abbybot_core.services.latency import rate_latency
 MESSAGE_LIMIT = 2000
 CODE_INPUT_LIMIT = 1900
 LANGUAGE_PATTERN = re.compile(r"[A-Za-z0-9+#-]{0,20}")
-ADMIN_MARK = " 🔒"
 
 
 def format_code_block(code: str, language: str = "") -> str:
     """Wrap ``code`` in a Markdown code block, neutralizing fences inside it."""
     safe = code.replace("```", "`​``")
     return f"```{language}\n{safe}\n```"
-
-
-def is_admin_only(command: app_commands.Command | app_commands.Group) -> bool:  # type: ignore[type-arg]
-    permissions = command.default_permissions
-    return permissions is not None and permissions.administrator
 
 
 class CodeModal(discord.ui.Modal):
@@ -98,21 +92,23 @@ class General(commands.Cog):
         for command in sorted(self.bot.tree.get_commands(), key=lambda c: c.name):
             if not isinstance(command, app_commands.Command | app_commands.Group):
                 continue  # context menus
-            mark = ADMIN_MARK if is_admin_only(command) else ""
             if isinstance(command, app_commands.Group):
                 for sub in command.commands:
                     embed.add_field(
-                        name=f"/{sub.qualified_name}{mark}",
+                        name=f"/{sub.qualified_name}",
                         value=describe_command(sub, locale),
                         inline=False,
                     )
             else:
                 embed.add_field(
-                    name=f"/{command.name}{mark}",
+                    name=f"/{command.name}",
                     value=describe_command(command, locale),
                     inline=False,
                 )
-        embed.set_footer(text=t("help.footer", locale))
+        if self.bot.settings.web_url:
+            embed.add_field(
+                name=t("help.dashboard", locale), value=self.bot.settings.web_url, inline=False
+            )
 
         image_name = f"abbybot-help_{locale.value}.png"
         if not asset_exists("images", "help", image_name):

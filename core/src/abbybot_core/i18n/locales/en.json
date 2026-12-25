@@ -2,7 +2,6 @@
   "errors": {
     "command_not_found": "That command is no longer available. Discord may take a moment to refresh the command list.",
     "guild_only": "This command can only be used inside a server.",
-    "admin_only": "You need the Administrator permission to use this command.",
     "cooldown": "Easy there! Try again in {seconds} seconds.",
     "unexpected": "Something went wrong on my side. Please try again later.",
     "opted_out": "You are not participating in AbbyBot, so this does nothing. Use /privacy opt_in to take part again."
@@ -11,9 +10,7 @@
     "help": "Show the list of available commands.",
     "ping": "Check AbbyBot's latency.",
     "code": "Send a code snippet nicely formatted.",
-    "rockpaperscissors": "Play rock, paper, scissors against Abby.",
-    "set_language": "Change AbbyBot's language for this server (administrators only).",
-    "events_control": "Enable or disable AbbyBot's automatic reactions (administrators only).",
+    "rockpaperscissors": "Play rock, paper, scissors against AbbyBot.",
     "privacy": "Manage what AbbyBot stores about you.",
     "privacy_status": "See whether you participate in AbbyBot.",
     "privacy_opt_out": "Stop participating: AbbyBot erases your data and ignores you.",
@@ -23,7 +20,7 @@
   "help": {
     "title": "Help",
     "description": "Here are the available commands:",
-    "footer": "Commands marked as admin-only need the Administrator permission."
+    "dashboard": "Configure AbbyBot in this server"
   },
   "ping": {
     "pinging": "Pinging... {emoji}",
@@ -56,15 +53,6 @@
     "lose": "You lose! You chose {user_choice} and I chose {bot_choice}. I won this time.",
     "tie": "It's a tie! We both chose {user_choice}."
   },
-  "admin": {
-    "language_set": "My language has been set to English.",
-    "events_enabled": "AbbyBot events have been enabled.",
-    "events_disabled": "AbbyBot events have been disabled.",
-    "choice": {
-      "enable": "Enable",
-      "disable": "Disable"
-    }
-  },
   "mentions": {
     "fallback": {
       "mention_normal": "Right now I don't know how to answer you, {user_mention} :/",
@@ -74,8 +62,8 @@
   },
   "privacy": {
     "status_in": "You are participating in AbbyBot. Use /privacy opt_out to stop at any time.",
-    "status_out": "You are not participating in AbbyBot: nothing about you is stored. Use /privacy opt_in to take part again.",
-    "confirm_opt_out": "If you stop participating, I will erase everything I know about you (server memberships, birthday, mention history) and ignore you in every feature. Continue?",
+    "status_out": "You are not participating in AbbyBot: nothing about you is stored, and only moderation logs may mention you. Use /privacy opt_in to take part again.",
+    "confirm_opt_out": "If you stop participating, I will erase everything I know about you (server memberships, birthday, mention history) and ignore you in every feature, including welcome messages and automatic roles. The one exception: bans, kicks and timeouts still appear in a server's moderation log. Continue?",
     "opted_out": "Done. Your data has been erased and I will leave you alone.",
     "opted_in": "Welcome back! You are participating in AbbyBot again.",
     "already_out": "You are already not participating.",
@@ -99,5 +87,66 @@
     "invalid": "I couldn't read that image. Is the file damaged?",
     "failed": "Something went wrong while processing the image. Please try again.",
     "timeout": "The image is taking too long. Please try again in a moment."
+  },
+  "greetings": {
+    "welcome": "Welcome to **{server}**, {user_mention}! You are member number {member_count}.",
+    "goodbye": "**{user_name}** has left {server}. Safe travels.",
+    "dm": "Hi {user_name}! Welcome to **{server}**."
+  },
+  "logs": {
+    "title": {
+      "moderation_ban": "Member banned",
+      "moderation_unban": "Member unbanned",
+      "moderation_kick": "Member kicked",
+      "moderation_timeout": "Member timed out",
+      "moderation_timeout_removed": "Timeout removed",
+      "members_join": "Member joined",
+      "members_leave": "Member left",
+      "members_nickname": "Nickname changed",
+      "members_roles": "Member roles changed",
+      "members_boost": "Server boosted",
+      "messages_edit": "Message edited",
+      "messages_delete": "Message deleted",
+      "messages_bulk_delete": "Messages bulk deleted",
+      "voice_join": "Joined a voice channel",
+      "voice_leave": "Left a voice channel",
+      "voice_move": "Moved to another voice channel",
+      "channel_create": "Channel created",
+      "channel_update": "Channel updated",
+      "channel_delete": "Channel deleted",
+      "channel_permissions": "Channel permissions changed",
+      "role_create": "Role created",
+      "role_update": "Role updated",
+      "role_delete": "Role deleted",
+      "emoji_create": "Emoji added",
+      "emoji_update": "Emoji updated",
+      "emoji_delete": "Emoji deleted",
+      "sticker_create": "Sticker added",
+      "sticker_update": "Sticker updated",
+      "sticker_delete": "Sticker deleted",
+      "invite_create": "Invite created",
+      "invite_delete": "Invite deleted",
+      "server_update": "Server settings changed"
+    },
+    "field": {
+      "user": "User",
+      "moderator": "Moderator",
+      "author": "Changed by",
+      "reason": "Reason",
+      "until": "Until",
+      "account_created": "Account created",
+      "joined": "Joined",
+      "roles": "Roles",
+      "roles_added": "Roles added",
+      "roles_removed": "Roles removed",
+      "before": "Before",
+      "after": "After",
+      "channel": "Channel",
+      "message": "Message",
+      "sent": "Sent",
+      "count": "Messages",
+      "target": "Item",
+      "changes": "Changes"
+    }
   }
 }

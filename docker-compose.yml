@@ -2,8 +2,8 @@
 #   docker compose up -d                  -> redis + s3 (SeaweedFS), for running the bot with uv
 #   docker compose --profile db up -d     -> also postgres (skip it if PostgreSQL runs locally)
 #   docker compose --profile app up -d    -> everything in containers: postgres, redis, s3,
-#                                            migrations + seed, bot and worker
-# Host ports can be moved with POSTGRES_PORT / REDIS_PORT / S3_PORT when they are already
+#                                            migrations + seed, bot, worker and dashboard
+# Host ports can be moved with POSTGRES_PORT / REDIS_PORT / S3_PORT / WEB_PORT when they are already
 # taken (e.g. by a local PostgreSQL or Redis).
 
 x-app: &app
@@ -15,6 +15,8 @@ x-app: &app
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-abbybot}:${POSTGRES_PASSWORD:-abbybot}@postgres:5432/${POSTGRES_DB:-abbybot}
     REDIS_URL: redis://redis:6379/0
     S3_ENDPOINT_URL: http://s3:8333
+    # Public address of the dashboard. WEB_URL in .env is the one used without containers.
+    WEB_URL: ${DOCKER_WEB_URL:-http://localhost:8080}
   profiles: ["app"]
 
 services:
@@ -99,6 +101,23 @@ services:
       redis:
         condition: service_healthy
       s3:
+        condition: service_healthy
+
+  # Dashboard: API and web interface on the same port.
+  api:
+    <<: *app
+    build:
+      context: .
+      target: api
+    image: abbybot-api
+    restart: unless-stopped
+    command: ["sh", "-c", "API_HOST=0.0.0.0 API_PORT=8000 WEB_DIST_DIR=/app/web exec abbybot-api"]
+    ports:
+      - "${WEB_PORT:-8080}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
         condition: service_healthy
 
 volumes:

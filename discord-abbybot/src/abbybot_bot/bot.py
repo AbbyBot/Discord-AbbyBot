@@ -1,10 +1,12 @@
 """The AbbyBot Discord client."""
 
+import asyncio
 import logging
 
 import discord
 from discord import app_commands
 from discord.ext import commands
+from redis.asyncio import Redis
 from sqlalchemy import text
 
 from abbybot_bot.config import BotSettings
@@ -15,6 +17,7 @@ from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
 from abbybot_core.queue import ArqQueue
 from abbybot_core.services import Services
+from abbybot_core.signals import RedisGuildSignals
 from abbybot_core.storage import S3Storage
 
 log = logging.getLogger(__name__)
@@ -24,13 +27,16 @@ EXTENSIONS = (
     "abbybot_bot.cogs.guild_sync",
     "abbybot_bot.cogs.general",
     "abbybot_bot.cogs.fun",
-    "abbybot_bot.cogs.admin",
     "abbybot_bot.cogs.privacy",
     "abbybot_bot.cogs.events",
+    "abbybot_bot.cogs.greetings",
+    "abbybot_bot.cogs.logs",
     "abbybot_bot.cogs.owner",
 )
 # Loaded only when object storage and the job queue are reachable.
 IMAGE_EXTENSION = "abbybot_bot.cogs.images"
+# Wait between attempts to reconnect to Redis, in seconds.
+SIGNALS_RETRY_DELAY = 15.0
 
 
 def build_intents() -> discord.Intents:
@@ -38,7 +44,9 @@ def build_intents() -> discord.Intents:
     intents = discord.Intents.none()
     intents.guilds = True
     intents.members = True  # member sync, joins and leaves
-    intents.guild_messages = True  # mentions and deleted-message reactions
+    intents.guild_messages = True  # mentions, deleted-message reactions, message logs
+    intents.moderation = True  # audit log entries: bans, kicks, server changes
+    intents.voice_states = True  # voice logs
     return intents
 
 
@@ -70,6 +78,7 @@ class AbbyBot(commands.AutoShardedBot):
     services: Services
     storage: S3Storage | None = None
     queue: ArqQueue | None = None
+    signals_task: asyncio.Task[None] | None = None
 
     def __init__(self, settings: BotSettings) -> None:
         super().__init__(
@@ -82,6 +91,7 @@ class AbbyBot(commands.AutoShardedBot):
             activity=discord.Activity(type=discord.ActivityType.watching, name="Bocchi the Rock!"),
         )
         self.settings = settings
+        self.cache = MemoryCache()
 
     async def setup_hook(self) -> None:
         """Runs once per process, before connecting to the gateway (unlike ``on_ready``)."""
@@ -92,8 +102,9 @@ class AbbyBot(commands.AutoShardedBot):
             await connection.execute(text("SELECT 1"))  # fail fast if the database is down
         await self.connect_image_backends()
         self.services = Services.build(
-            self.database, MemoryCache(), storage=self.storage, queue=self.queue
+            self.database, self.cache, storage=self.storage, queue=self.queue
         )
+        self.signals_task = asyncio.create_task(self.watch_guild_changes())
 
         await self.tree.set_translator(AbbyTranslator())
         extensions = [*EXTENSIONS, IMAGE_EXTENSION] if self.services.images else list(EXTENSIONS)
@@ -115,6 +126,24 @@ class AbbyBot(commands.AutoShardedBot):
             log.warning("Image commands disabled: storage or queue unavailable (%s)", error)
             return
         self.storage, self.queue = storage, queue
+
+    async def watch_guild_changes(self) -> None:
+        """Apply dashboard changes immediately, by dropping the cached settings they affect.
+
+        Without Redis the bot keeps working: changes then apply when the cache expires.
+        """
+        while True:
+            try:
+                async with Redis.from_url(self.settings.redis_url) as redis:
+                    async for guild_id in RedisGuildSignals(redis).listen():
+                        if guild_id is None:  # (re)connected: changes may have been missed
+                            await self.cache.clear()
+                            log.info("Listening for dashboard changes")
+                        else:
+                            await self.services.guilds.forget(guild_id)
+            except Exception as error:
+                log.warning("Not listening for dashboard changes (%s), retrying", error)
+            await asyncio.sleep(SIGNALS_RETRY_DELAY)
 
     async def sync_commands_on_startup(self) -> None:
         """Sync slash commands if configured. A failed sync is logged, never fatal."""
@@ -143,6 +172,8 @@ class AbbyBot(commands.AutoShardedBot):
         log.info("Ready as %s (%s) in %d guilds", self.user, self.user.id, len(self.guilds))
 
     async def close(self) -> None:
+        if self.signals_task is not None:
+            self.signals_task.cancel()
         await super().close()
         if self.queue is not None:
             await self.queue.close()

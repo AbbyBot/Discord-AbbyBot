@@ -1,6 +1,6 @@
-"""Abby's automatic reactions: being mentioned and deleted messages.
+"""AbbyBot's automatic reactions: being mentioned and deleted messages.
 
-Both respect the guild's ``events_enabled`` toggle (/events_control) and the author's
+Both respect the guild's ``events_enabled`` toggle (set in the dashboard) and the author's
 participation choice (/privacy).
 """
 

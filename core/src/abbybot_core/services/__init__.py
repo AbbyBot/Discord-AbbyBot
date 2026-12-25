@@ -15,6 +15,7 @@ from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
 from abbybot_core.services.reactions import ReactionService
 from abbybot_core.services.users import UserService
+from abbybot_core.signals import GuildSignals
 from abbybot_core.storage import Storage
 
 
@@ -36,10 +37,11 @@ class Services:
         *,
         storage: Storage | None = None,
         queue: JobQueue | None = None,
+        signals: GuildSignals | None = None,
     ) -> "Services":
         images = ImageService(database, storage, queue) if storage and queue else None
         return cls(
-            guilds=GuildService(database, cache),
+            guilds=GuildService(database, cache, signals),
             members=MemberService(database),
             mentions=MentionService(database),
             users=UserService(database, cache),

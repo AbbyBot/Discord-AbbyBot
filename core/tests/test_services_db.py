@@ -15,6 +15,7 @@ from abbybot_core.db.models import (
     User,
 )
 from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
+from abbybot_core.guild_config import AutoroleConfig, WelcomeConfig
 from abbybot_core.i18n import Locale
 from abbybot_core.repositories import GuildInfo, MemberInfo
 from abbybot_core.services import MentionReply, Services
@@ -40,8 +41,8 @@ async def test_register_uses_default_settings(services: Services) -> None:
 
 async def test_settings_survive_re_registration(services: Services, cache: MemoryCache) -> None:
     await services.guilds.register(GUILD)
-    await services.guilds.set_locale(GUILD.id, Locale.ES)
-    await services.guilds.set_events_enabled(GUILD.id, False)
+    await services.guilds.update(GUILD.id, locale=Locale.ES)
+    await services.guilds.update(GUILD.id, events_enabled=False)
 
     await cache.delete(f"guild:{GUILD.id}:settings")
     settings = await services.guilds.register(GUILD)
@@ -52,7 +53,7 @@ async def test_settings_survive_re_registration(services: Services, cache: Memor
 async def test_get_settings_is_cached(services: Services, cache: MemoryCache) -> None:
     assert await services.guilds.get_settings(GUILD.id) is None
     await services.guilds.register(GUILD)
-    await services.guilds.set_locale(GUILD.id, Locale.ES)
+    await services.guilds.update(GUILD.id, locale=Locale.ES)
     cached = await cache.get(f"guild:{GUILD.id}:settings")
     assert cached is not None and cached.locale is Locale.ES
     assert await services.guilds.get_settings(GUILD.id) == cached
@@ -63,9 +64,44 @@ async def test_left_guilds_are_not_active_until_they_return(services: Services) 
     await services.guilds.mark_left(GUILD.id)
     assert await services.guilds.get_settings(GUILD.id) is None
     with pytest.raises(GuildNotRegisteredError):
-        await services.guilds.set_locale(GUILD.id, Locale.ES)
+        await services.guilds.update(GUILD.id, locale=Locale.ES)
 
     assert (await services.guilds.get_or_register(GUILD)).guild_id == GUILD.id
+
+
+async def test_modules_are_saved_independently(services: Services, cache: MemoryCache) -> None:
+    await services.guilds.register(GUILD)
+    await services.guilds.update(
+        GUILD.id, modules={"welcome": WelcomeConfig(enabled=True, channel_id=2**62)}
+    )
+    await services.guilds.update(GUILD.id, modules={"autorole": AutoroleConfig(role_ids=[5])})
+
+    await cache.delete(f"guild:{GUILD.id}:settings")
+    settings = await services.guilds.register(GUILD)  # re-registering keeps the modules
+    assert settings.config.welcome.channel_id == 2**62
+    assert settings.config.autorole.role_ids == [5]
+    assert settings.config.goodbye.enabled is False
+
+
+async def test_updates_are_announced(database: Database, cache: MemoryCache) -> None:
+    changed: list[int] = []
+
+    class Signals:
+        async def guild_changed(self, guild_id: int) -> None:
+            changed.append(guild_id)
+
+    services = Services.build(database, cache, signals=Signals())
+    await services.guilds.register(GUILD)
+    assert changed == []
+    await services.guilds.update(GUILD.id, locale=Locale.ES)
+    assert changed == [GUILD.id]
+
+
+async def test_active_ids(services: Services) -> None:
+    await services.guilds.register(GUILD)
+    assert await services.guilds.active_ids([GUILD.id, 222]) == {GUILD.id}
+    await services.guilds.mark_left(GUILD.id)
+    assert await services.guilds.active_ids([GUILD.id, 222]) == set()
 
 
 # --- members -----------------------------------------------------------------------------------

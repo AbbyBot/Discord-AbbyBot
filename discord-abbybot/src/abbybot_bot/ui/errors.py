@@ -47,8 +47,6 @@ def classify(error: Exception) -> ErrorReply:
         return ErrorReply("errors.command_not_found")
     if isinstance(error, app_commands.NoPrivateMessage):
         return ErrorReply("errors.guild_only")
-    if isinstance(error, app_commands.MissingPermissions):
-        return ErrorReply("errors.admin_only")
     if isinstance(error, app_commands.CommandOnCooldown):
         return ErrorReply("errors.cooldown", {"seconds": math.ceil(error.retry_after)})
     return ErrorReply("errors.unexpected", expected=False)

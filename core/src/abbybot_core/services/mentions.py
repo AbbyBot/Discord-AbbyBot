@@ -1,4 +1,4 @@
-"""Abby's reaction when someone mentions her: the more she is pinged, the grumpier she gets."""
+"""AbbyBot's reaction when someone mentions her: the more she is pinged, the grumpier she gets."""
 
 from dataclasses import dataclass
 from datetime import timedelta
@@ -47,9 +47,9 @@ class MentionService:
     async def handle_mention(
         self, guild_id: int, user_id: int, locale: Locale, *, user_mention: str
     ) -> MentionReply | None:
-        """Count the mention and pick Abby's reply in the guild's language.
+        """Count the mention and pick AbbyBot's reply in the guild's language.
 
-        Returns ``None`` (Abby ignores them) when the user does not participate.
+        Returns ``None`` (AbbyBot ignores them) when the user does not participate.
         """
         async with self._database.session() as session:
             users = UserRepository(session)

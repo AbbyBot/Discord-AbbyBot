@@ -1,0 +1,59 @@
+"""Discord permission math, for what AbbyBot can do in a guild."""
+
+from collections.abc import Iterable
+from typing import Any
+
+ADMINISTRATOR = 1 << 3
+VIEW_AUDIT_LOG = 1 << 7
+VIEW_CHANNEL = 1 << 10
+SEND_MESSAGES = 1 << 11
+EMBED_LINKS = 1 << 14
+ATTACH_FILES = 1 << 15
+READ_MESSAGE_HISTORY = 1 << 16
+USE_EXTERNAL_EMOJIS = 1 << 18
+MANAGE_ROLES = 1 << 28
+
+ALL = ~0
+POST_EMBEDS = VIEW_CHANNEL | SEND_MESSAGES | EMBED_LINKS
+# Requested when adding AbbyBot to a server.
+INVITE_PERMISSIONS = (
+    POST_EMBEDS
+    | ATTACH_FILES
+    | READ_MESSAGE_HISTORY
+    | USE_EXTERNAL_EMOJIS
+    | VIEW_AUDIT_LOG
+    | MANAGE_ROLES
+)
+
+
+def can_configure(user_guild: dict[str, Any]) -> bool:
+    """Whether the logged-in user owns or administers a guild (from ``/users/@me/guilds``)."""
+    return bool(user_guild.get("owner")) or bool(int(user_guild["permissions"]) & ADMINISTRATOR)
+
+
+def guild_permissions(guild_id: int, role_ids: Iterable[str], roles: list[dict[str, Any]]) -> int:
+    """Combined permissions of a member. The @everyone role shares the guild's ID."""
+    owned = {str(guild_id), *role_ids}
+    total = 0
+    for role in roles:
+        if role["id"] in owned:
+            total |= int(role["permissions"])
+    return ALL if total & ADMINISTRATOR else total
+
+
+def channel_permissions(
+    base: int, guild_id: int, member_id: str, role_ids: Iterable[str], channel: dict[str, Any]
+) -> int:
+    """Apply a channel's overwrites, in Discord's order: @everyone, roles, member."""
+    if base == ALL:
+        return ALL
+    overwrites = {o["id"]: o for o in channel.get("permission_overwrites") or []}
+    everyone = str(guild_id)
+    for group in ([everyone], [r for r in role_ids if r != everyone], [member_id]):
+        matching = [overwrites[id_] for id_ in group if id_ in overwrites]
+        deny = allow = 0
+        for overwrite in matching:
+            deny |= int(overwrite["deny"])
+            allow |= int(overwrite["allow"])
+        base = (base & ~deny) | allow
+    return base

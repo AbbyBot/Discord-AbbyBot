@@ -32,7 +32,7 @@ class Fun(commands.Cog):
     @app_commands.command(
         name="rockpaperscissors",
         description=command_description(
-            "Play rock, paper, scissors against Abby.", "rockpaperscissors"
+            "Play rock, paper, scissors against AbbyBot.", "rockpaperscissors"
         ),
     )
     @app_commands.choices(choice=HAND_CHOICES)

@@ -1,4 +1,6 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import Row, func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -17,9 +19,9 @@ class GuildInfo:
     member_count: int
 
 
-_SETTINGS_COLUMNS = (Guild.id, Guild.locale, Guild.events_enabled)
-# (id, locale, events_enabled)
-SettingsRow = Row[int, str, bool]
+_SETTINGS_COLUMNS = (Guild.id, Guild.locale, Guild.events_enabled, Guild.settings)
+# (id, locale, events_enabled, settings)
+SettingsRow = Row[int, str, bool, dict[str, Any]]
 
 
 class GuildRepository:
@@ -27,7 +29,7 @@ class GuildRepository:
         self._session = session
 
     async def get_settings(self, guild_id: int) -> SettingsRow | None:
-        """``(id, locale, events_enabled)`` of an active guild, or ``None``."""
+        """``(id, locale, events_enabled, settings)`` of an active guild, or ``None``."""
         result = await self._session.execute(
             select(*_SETTINGS_COLUMNS).where(Guild.id == guild_id, Guild.left_at.is_(None))
         )
@@ -59,8 +61,23 @@ class GuildRepository:
             update(Guild).where(Guild.id == guild_id).values(left_at=func.now())
         )
 
-    async def update_settings(self, guild_id: int, **values: object) -> SettingsRow | None:
-        """Update setting columns of an active guild. Returns the new settings or ``None``."""
+    async def active_ids(self, guild_ids: Iterable[int]) -> set[int]:
+        """Which of these guilds AbbyBot is currently in."""
+        result = await self._session.scalars(
+            select(Guild.id).where(Guild.id.in_(list(guild_ids)), Guild.left_at.is_(None))
+        )
+        return set(result)
+
+    async def update_settings(
+        self, guild_id: int, *, modules: dict[str, Any] | None = None, **values: object
+    ) -> SettingsRow | None:
+        """Update an active guild. Returns the new settings or ``None``.
+
+        ``values`` are columns. ``modules`` are merged into the ``settings`` JSON by the database,
+        so concurrent updates of different modules do not overwrite each other.
+        """
+        if modules:
+            values["settings"] = Guild.settings.concat(modules)
         result = await self._session.execute(
             update(Guild)
             .where(Guild.id == guild_id, Guild.left_at.is_(None))

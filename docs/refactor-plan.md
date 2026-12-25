@@ -170,7 +170,7 @@ The data model is redesigned from scratch, since no production data needs to be 
 | Model | Key fields | Notes |
 |-------|------------|-------|
 | `Language` | `code` (PK, `"en"`, `"es"`), `name` | Natural key instead of an auto-increment ID: no more magic `1`/`2` |
-| `Guild` | `id` (Discord ID, PK), `name`, `owner_id`, `member_count`, `locale` → `Language.code`, `events_enabled`, `logs_enabled`, `logs_channel_id`, `settings` (JSONB), `joined_at`, `left_at` | Replaces `server_settings`. `left_at` replaces deleting the row |
+| `Guild` | `id` (Discord ID, PK), `name`, `owner_id`, `member_count`, `locale` → `Language.code`, `events_enabled`, `settings` (JSONB), `joined_at`, `left_at` | Replaces `server_settings`. `left_at` replaces deleting the row |
 | `User` | `id` (Discord ID, PK), `username`, `birthday`, `participates`, `opted_out_at` | Global, guild-independent. Participation is **opt-out**: when a user opts out, everything about them is erased except this row (ID + flag), and every feature ignores them |
 | `Member` | PK (`guild_id` → `guilds`, `user_id` → `users`), `display_name`, `joined_at`, `is_active` | Many-to-many link between users and guilds; replaces `dashboard`. Only guild-specific data. Only participating users have memberships |
 | `MentionCounter` | PK (`guild_id` → `guilds`, `user_id` → `users`), `count`, `last_mention_at` | Decay: reset when `last_mention_at` is older than N minutes |
@@ -239,10 +239,11 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] Rewrite `docs/installation.md` and the README for the new stack.
 
 ### Phase 7: Later
-- [ ] `api/` (FastAPI) on top of `abbybot_core` for the new web dashboard, with Discord OAuth2 login.
+- [x] `api/` (FastAPI) and `web/` (React) dashboard on top of `abbybot_core`, with Discord OAuth2 login. It replaces `/set_language` and `/events_control`.
 - [ ] Swap `MemoryCache` for `RedisCache` when running more than one bot process.
 - [ ] Multi-process sharding (clustering) only if the bot gets near ~100k guilds.
-- [ ] Server log channel (`logs_enabled` / `logs_channel_id`).
+- [x] Event modules: welcome, goodbye, automatic roles and logs, one channel per category (`guilds.settings`, see `abbybot_core.guild_config`).
+- [ ] Public website.
 
 ---
 

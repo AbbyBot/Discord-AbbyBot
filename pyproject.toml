@@ -2,14 +2,16 @@
 #   core/            -> abbybot-core   (domain, data access, i18n)
 #   discord-abbybot/ -> abbybot-bot    (Discord client)
 #   worker/          -> abbybot-worker (background jobs)
+#   api/             -> abbybot-api    (dashboard API; the UI itself is in web/)
 [tool.uv.workspace]
-members = ["core", "discord-abbybot", "worker"]
+members = ["core", "discord-abbybot", "worker", "api"]
 
 [dependency-groups]
 dev = [
     "abbybot-core",
     "abbybot-bot",
     "abbybot-worker",
+    "abbybot-api",
     "mypy>=1.15",
     "pytest>=8.3",
     "pytest-asyncio>=0.25",
@@ -20,20 +22,21 @@ dev = [
 abbybot-core = { workspace = true }
 abbybot-bot = { workspace = true }
 abbybot-worker = { workspace = true }
+abbybot-api = { workspace = true }
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["core/src", "discord-abbybot/src", "worker/src"]
+src = ["core/src", "discord-abbybot/src", "worker/src", "api/src"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["abbybot_core", "abbybot_bot", "abbybot_worker"]
+known-first-party = ["abbybot_core", "abbybot_bot", "abbybot_worker", "abbybot_api"]
 
 [tool.pytest.ini_options]
-testpaths = ["core/tests", "discord-abbybot/tests", "worker/tests"]
+testpaths = ["core/tests", "discord-abbybot/tests", "worker/tests", "api/tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "--import-mode=importlib"
@@ -44,8 +47,8 @@ filterwarnings = [
 
 [tool.mypy]
 python_version = "3.12"
-packages = ["abbybot_core", "abbybot_bot", "abbybot_worker"]
-mypy_path = ["core/src", "discord-abbybot/src", "worker/src"]
+packages = ["abbybot_core", "abbybot_bot", "abbybot_worker", "abbybot_api"]
+mypy_path = ["core/src", "discord-abbybot/src", "worker/src", "api/src"]
 strict = true
 
 [[tool.mypy.overrides]]

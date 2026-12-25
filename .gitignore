@@ -23,6 +23,9 @@ __pycache__/
 build/
 dist/
 
+# Node
+node_modules/
+
 # Tooling caches
 .ruff_cache/
 .mypy_cache/

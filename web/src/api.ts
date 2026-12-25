@@ -1,0 +1,144 @@
+// Types mirror api/src/abbybot_api/guilds.py. Discord IDs are strings (64-bit integers).
+
+export type Locale = "en" | "es";
+export type LogCategory = "moderation" | "members" | "messages" | "server" | "voice";
+
+export interface User {
+  id: string;
+  name: string;
+  avatar: string | null;
+}
+
+export interface Guild {
+  id: string;
+  name: string;
+  icon: string | null;
+  has_bot: boolean;
+}
+
+export interface Channel {
+  id: string;
+  name: string;
+  type: number;
+  parent_id: string | null;
+  position: number;
+  postable: boolean;
+  writable: boolean;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  color: number;
+  position: number;
+  assignable: boolean;
+}
+
+export interface GoodbyeConfig {
+  enabled: boolean;
+  channel_id: string | null;
+  message: string | null;
+  embed: boolean;
+}
+
+export interface WelcomeConfig extends GoodbyeConfig {
+  dm_enabled: boolean;
+  dm_message: string | null;
+}
+
+export interface AutoroleConfig {
+  enabled: boolean;
+  role_ids: string[];
+}
+
+export interface LogConfig {
+  enabled: boolean;
+  channel_id: string | null;
+  /** null = every event of the category */
+  events: string[] | null;
+  ignored_channel_ids: string[];
+}
+
+export type Modules = {
+  welcome: WelcomeConfig;
+  goodbye: GoodbyeConfig;
+  autorole: AutoroleConfig;
+} & Record<`log_${LogCategory}`, LogConfig>;
+
+export interface Settings {
+  locale: Locale;
+  events_enabled: boolean;
+  modules: Modules;
+}
+
+export interface GuildDetail {
+  guild: Guild;
+  settings: Settings;
+  channels: Channel[];
+  roles: Role[];
+  missing_permissions: string[];
+}
+
+export interface Meta {
+  invite_url: string;
+  locales: Record<Locale, string>;
+  log_categories: { id: LogCategory; events: string[] }[];
+  default_messages: Record<Locale, { welcome: string; goodbye: string; dm: string }>;
+  max_message_length: number;
+  max_autoroles: number;
+}
+
+export type SettingsPatch = Partial<Omit<Settings, "modules"> & Modules>;
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, init);
+  } catch {
+    throw new ApiError(0, "network");
+  }
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    throw new ApiError(response.status, typeof detail === "string" ? detail : "unexpected");
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export const api = {
+  loginUrl: "/api/auth/login",
+  meta: () => request<Meta>("/meta"),
+  me: () => request<User>("/me"),
+  guilds: () => request<Guild[]>("/guilds"),
+  guild: (id: string) => request<GuildDetail>(`/guilds/${id}`),
+  save: (id: string, patch: SettingsPatch) =>
+    request<Settings>(`/guilds/${id}/settings`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+};
+
+export function avatarUrl(user: User): string | null {
+  return user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=64`
+    : null;
+}
+
+export function iconUrl(guild: Guild): string | null {
+  return guild.icon
+    ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.webp?size=128`
+    : null;
+}

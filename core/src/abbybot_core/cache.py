@@ -44,3 +44,19 @@ class MemoryCache:
 
     async def delete(self, key: str) -> None:
         self._entries.pop(key, None)
+
+    async def clear(self) -> None:
+        self._entries.clear()
+
+
+class NullCache:
+    """Never remembers anything, for processes that must always see the current data (the API)."""
+
+    async def get(self, key: str) -> Any | None:
+        return None
+
+    async def set(self, key: str, value: Any, *, ttl: float | None = None) -> None:
+        return None
+
+    async def delete(self, key: str) -> None:
+        return None

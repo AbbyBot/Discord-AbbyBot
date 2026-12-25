@@ -16,6 +16,8 @@ class BotSettings(CoreSettings):
     # Sync slash commands globally at startup. Off by default: global syncs are rate limited
     # and only needed when commands change (the owner `sync` command does it on demand too).
     sync_commands: bool = False
+    # Public address of the dashboard, shown in /help. Empty hides it.
+    web_url: str | None = None
     # Custom emojis AbbyBot sprinkles into some replies, e.g. "<:a:123>,<:b:456>".
     emojis: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
@@ -26,7 +28,7 @@ class BotSettings(CoreSettings):
             raise ValueError("DISCORD_TOKEN is empty")
         return value
 
-    @field_validator("dev_guild_id", mode="before")
+    @field_validator("dev_guild_id", "web_url", mode="before")
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
