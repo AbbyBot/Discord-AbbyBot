@@ -44,13 +44,12 @@ Discord-AbbyBot/
 │       ├── db/
 │       │   ├── engine.py          # async engine + session factory
 │       │   ├── base.py            # DeclarativeBase, common mixins (timestamps)
-│       │   └── models/            # Guild, Member, Language, Dialogue, EventMessage, HelpEntry, MentionCounter
+│       │   └── models/            # Guild, Member, Language, EventMessage, HelpEntry, MentionCounter
 │       ├── repositories/          # The only layer that touches the session/ORM
 │       ├── services/              # Business rules, pure and testable, with no Discord imports
 │       │   ├── guilds.py          # registration, settings, language, events toggle
 │       │   ├── members.py         # bulk sync, join/leave
 │       │   ├── mentions.py        # mood (normal/angry/forgive) + counter decay
-│       │   ├── dialogues.py       # tell_history
 │       │   ├── games.py           # rock-paper-scissors rules
 │       │   └── images.py          # enqueue image jobs, fetch results
 │       ├── i18n/
@@ -72,7 +71,7 @@ Discord-AbbyBot/
 │       │   └── errors.py          # global app-command error handler
 │       ├── cogs/
 │       │   ├── general.py         # /ping, /help, /code
-│       │   ├── fun.py             # /rockpaperscissors, /tell_history
+│       │   ├── fun.py             # /rockpaperscissors
 │       │   ├── admin.py           # /set_language, /events_control
 │       │   ├── images.py          # image commands (enqueue + reply)
 │       │   ├── mentions.py        # on_message listener
@@ -175,8 +174,6 @@ The data model is redesigned from scratch, since no production data needs to be 
 | `User` | `id` (Discord ID, PK), `username`, `birthday`, `participates`, `opted_out_at` | Global, guild-independent. Participation is **opt-out**: when a user opts out, everything about them is erased except this row (ID + flag), and every feature ignores them |
 | `Member` | PK (`guild_id` → `guilds`, `user_id` → `users`), `display_name`, `joined_at`, `is_active` | Many-to-many link between users and guilds; replaces `dashboard`. Only guild-specific data. Only participating users have memberships |
 | `MentionCounter` | PK (`guild_id` → `guilds`, `user_id` → `users`), `count`, `last_mention_at` | Decay: reset when `last_mention_at` is older than N minutes |
-| `DialogueCategory` | `slug` (`about_her`, `lore`, `advice`) | Display names come from i18n |
-| `Dialogue` | `id`, `category`, `locale`, `message` | `CHECK (message <> '')` |
 | `EventMessage` | `id`, `type` (enum: `mention_normal`, `mention_angry`, `mention_forgive`, `message_deleted`), `locale`, `message` | The enum replaces the `type_event_message` table |
 | `HelpEntry` | — | **Dropped**: `/help` is generated from the registered app commands plus i18n descriptions, so it can never get out of date (fixes B13) |
 | `ImageJob` | `id` (UUID), `guild_id`, `user_id`, `kind`, `status`, `input_key`, `output_key`, `error`, timestamps | Tracks worker jobs |
@@ -222,7 +219,7 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] `/ping`: pick the emoji per call (B7), reply through `followup`. Decide whether to keep the fake "estimated ping" or show only the real latency.
 - [x] `/help`: generated from the command tree and i18n.
 - [x] `/rockpaperscissors`: win table in `services/games.py` instead of nine branches. Translated.
-- [x] `/tell_history`: service + empty-result handling.
+- [x] `/tell_history`: service + empty-result handling. Later removed, together with its dialogue tables and content.
 - [x] `/set_language`, `/events_control`: `@admin_only` (fixes B1, B12).
 - [x] Mentions listener: `guild_only` (B9), mood and decay from the service.
 - [x] Deleted messages: drop the debug output (B2). Replies come from `EventMessage` of type `message_deleted`, gated by `events_enabled`.

@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from abbybot_core.cache import Cache
 from abbybot_core.db import Database
 from abbybot_core.queue import JobQueue
-from abbybot_core.services.dialogues import DialogueService
 from abbybot_core.services.guilds import GuildService, GuildSettings
 from abbybot_core.services.images import ImageJobState, ImageService
 from abbybot_core.services.members import MemberService, SyncResult
@@ -24,7 +23,6 @@ class Services:
     guilds: GuildService
     members: MemberService
     mentions: MentionService
-    dialogues: DialogueService
     users: UserService
     reactions: ReactionService
     # Only when object storage and the job queue are available.
@@ -44,7 +42,6 @@ class Services:
             guilds=GuildService(database, cache),
             members=MemberService(database),
             mentions=MentionService(database),
-            dialogues=DialogueService(database),
             users=UserService(database, cache),
             reactions=ReactionService(database),
             images=images,
@@ -52,7 +49,6 @@ class Services:
 
 
 __all__ = [
-    "DialogueService",
     "GuildService",
     "GuildSettings",
     "ImageJobState",

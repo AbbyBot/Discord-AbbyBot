@@ -12,7 +12,6 @@
     "ping": "Check AbbyBot's latency.",
     "code": "Send a code snippet nicely formatted.",
     "rockpaperscissors": "Play rock, paper, scissors against Abby.",
-    "tell_history": "Let Abby tell you something about herself, her world, or some advice.",
     "set_language": "Change AbbyBot's language for this server (administrators only).",
     "events_control": "Enable or disable AbbyBot's automatic reactions (administrators only).",
     "privacy": "Manage what AbbyBot stores about you.",
@@ -56,14 +55,6 @@
     "win": "Congratulations! You chose {user_choice} and I chose {bot_choice}. You won this time.",
     "lose": "You lose! You chose {user_choice} and I chose {bot_choice}. I won this time.",
     "tie": "It's a tie! We both chose {user_choice}."
-  },
-  "dialogues": {
-    "category": {
-      "about_her": "About Her",
-      "lore": "Lore",
-      "advice": "Advice"
-    },
-    "empty": "Sorry, I don't have anything to say about \"{category}\" yet."
   },
   "admin": {
     "language_set": "My language has been set to English.",

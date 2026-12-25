@@ -26,7 +26,6 @@ AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl
 
 - **Slash commands** for everything, with names and descriptions translated to the user's Discord language.
 - **Events:** Abby reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted. Server admins can turn this off.
-- **Stories:** `/tell_history` tells pieces of Abby's lore and advice.
 - **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
 - **Administration:** server language and events switch, restricted to server administrators.
 - **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in.
@@ -37,7 +36,6 @@ AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl
 | `/ping` | everyone | Shows the bot latency. |
 | `/code` | everyone | Posts a formatted code block from a form. |
 | `/rockpaperscissors` | everyone | Plays rock, paper, scissors with Abby. |
-| `/tell_history` | everyone | Tells a story by topic. |
 | `/image` | everyone | Applies an effect to an attached picture. |
 | `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
 | `/set_language` | admins | Sets the server language. |

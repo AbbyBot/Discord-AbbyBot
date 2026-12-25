@@ -1,4 +1,4 @@
-"""Fun commands: /rockpaperscissors and /tell_history."""
+"""Fun commands: /rockpaperscissors."""
 
 import asyncio
 
@@ -6,9 +6,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from abbybot_bot.bot import AbbyBot
-from abbybot_bot.ui import AbbyInteraction, abby_embed, command_description, resolve_locale
+from abbybot_bot.ui import AbbyInteraction, command_description, resolve_locale
 from abbybot_bot.ui.translator import translated_text
-from abbybot_core.db.models import DialogueTopic
 from abbybot_core.i18n import Locale, t
 from abbybot_core.services.games import Hand, random_hand, resolve
 
@@ -17,18 +16,6 @@ HAND_CHOICES = [
         name=translated_text(hand.value.capitalize(), f"rps.choice.{hand.value}"), value=hand.value
     )
     for hand in Hand
-]
-TOPIC_NAMES = {
-    DialogueTopic.ABOUT_HER: "About Her",
-    DialogueTopic.LORE: "Lore",
-    DialogueTopic.ADVICE: "Advice",
-}
-TOPIC_CHOICES = [
-    app_commands.Choice(
-        name=translated_text(TOPIC_NAMES[topic], f"dialogues.category.{topic.value}"),
-        value=topic.value,
-    )
-    for topic in DialogueTopic
 ]
 # Pauses that give the game some suspense, in seconds.
 SUSPENSE = (1.0, 1.5)
@@ -72,28 +59,6 @@ class Fun(commands.Cog):
             t(f"rps.{outcome.value}", locale, user_choice=player_name, bot_choice=abby_name)
         )
         await interaction.edit_original_response(content="\n".join(lines))
-
-    @app_commands.command(
-        name="tell_history",
-        description=command_description(
-            "Let Abby tell you something about herself, her world, or some advice.",
-            "tell_history",
-        ),
-    )
-    @app_commands.choices(category=TOPIC_CHOICES)
-    async def tell_history(
-        self, interaction: AbbyInteraction, category: app_commands.Choice[str]
-    ) -> None:
-        locale = await resolve_locale(interaction)
-        topic = DialogueTopic(category.value)
-        topic_name = t(f"dialogues.category.{topic.value}", locale)
-        dialogue = await self.bot.services.dialogues.random_dialogue(topic, locale)
-        if dialogue is None:
-            await interaction.response.send_message(
-                t("dialogues.empty", locale, category=topic_name), ephemeral=True
-            )
-            return
-        await interaction.response.send_message(embed=abby_embed(topic_name, dialogue))
 
 
 async def setup(bot: AbbyBot) -> None:

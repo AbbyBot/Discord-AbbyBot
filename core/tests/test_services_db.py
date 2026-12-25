@@ -8,9 +8,6 @@ from sqlalchemy import delete, func, select, update
 from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
 from abbybot_core.db.models import (
-    Dialogue,
-    DialogueCategory,
-    DialogueTopic,
     EventMessage,
     EventMessageType,
     Member,
@@ -146,23 +143,6 @@ async def test_mentions_decay_over_time(services: Services, database: Database) 
     reply = await _mention(services, locale=Locale.ES)
     assert reply.mood is EventMessageType.MENTION_NORMAL
     assert reply.text
-
-
-# --- dialogues ---------------------------------------------------------------------------------
-
-
-async def test_dialogue_falls_back_to_english(services: Services, database: Database) -> None:
-    topic = DialogueTopic.ABOUT_HER
-    async with database.session() as session:
-        await session.merge(DialogueCategory(slug=topic.value))
-        await session.execute(delete(Dialogue).where(Dialogue.category == topic.value))
-
-    assert await services.dialogues.random_dialogue(topic, Locale.ES) is None
-
-    async with database.session() as session:
-        session.add(Dialogue(category=topic.value, locale="en", message="I build my own gear."))
-
-    assert await services.dialogues.random_dialogue(topic, Locale.ES) == "I build my own gear."
 
 
 # --- users and participation -----------------------------------------------------------------

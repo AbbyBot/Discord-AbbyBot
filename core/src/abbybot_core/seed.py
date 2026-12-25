@@ -21,13 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from abbybot_core.config import get_core_settings
 from abbybot_core.db import Database
-from abbybot_core.db.models import (
-    Dialogue,
-    DialogueCategory,
-    EventMessage,
-    EventMessageType,
-    Language,
-)
+from abbybot_core.db.models import EventMessage, EventMessageType, Language
 from abbybot_core.i18n import Locale
 from abbybot_core.log import configure_logging
 
@@ -67,30 +61,6 @@ async def seed_languages(session: AsyncSession, report: SeedReport) -> None:
     report.add("languages", result.rowcount)  # type: ignore[attr-defined]
 
 
-async def seed_dialogues(session: AsyncSession, report: SeedReport) -> None:
-    content = load_seed_file("dialogues.json")
-    if content:
-        result = await session.execute(
-            insert(DialogueCategory)
-            .values([{"slug": slug} for slug in content])
-            .on_conflict_do_nothing()
-        )
-        report.add("dialogue_categories", result.rowcount)  # type: ignore[attr-defined]
-
-    for category, per_locale in content.items():
-        for locale, entries in per_locale.items():
-            existing = set(
-                await session.scalars(
-                    select(Dialogue.message).where(
-                        Dialogue.category == category, Dialogue.locale == locale
-                    )
-                )
-            )
-            missing = [m for m in dict.fromkeys(entries) if m not in existing]
-            session.add_all(Dialogue(category=category, locale=locale, message=m) for m in missing)
-            report.add("dialogues", len(missing))
-
-
 async def seed_event_messages(session: AsyncSession, report: SeedReport) -> None:
     content = load_seed_file("event_messages.json")
     for type_value, per_locale in content.items():
@@ -113,7 +83,6 @@ async def seed_event_messages(session: AsyncSession, report: SeedReport) -> None
 async def seed_all(session: AsyncSession) -> SeedReport:
     report = SeedReport()
     await seed_languages(session, report)
-    await seed_dialogues(session, report)
     await seed_event_messages(session, report)
     await session.flush()
     return report

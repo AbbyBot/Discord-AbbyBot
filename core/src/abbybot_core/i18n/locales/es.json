@@ -12,7 +12,6 @@
     "ping": "Revisa la latencia de AbbyBot.",
     "code": "Envía un fragmento de código bien formateado.",
     "rockpaperscissors": "Juega piedra, papel o tijera contra Abby.",
-    "tell_history": "Deja que Abby te cuente algo sobre ella, su mundo o algún consejo.",
     "set_language": "Cambia el idioma de AbbyBot en este servidor (solo administradores).",
     "events_control": "Activa o desactiva las reacciones automáticas de AbbyBot (solo administradores).",
     "privacy": "Gestiona lo que AbbyBot guarda sobre ti.",
@@ -56,14 +55,6 @@
     "win": "¡Felicidades! Elegiste {user_choice} y yo {bot_choice}. Esta vez ganaste tú.",
     "lose": "¡Perdiste! Elegiste {user_choice} y yo {bot_choice}. Esta vez gané yo.",
     "tie": "¡Empate! Elegimos lo mismo: {user_choice}."
-  },
-  "dialogues": {
-    "category": {
-      "about_her": "Sobre ella",
-      "lore": "Historia",
-      "advice": "Consejos"
-    },
-    "empty": "Lo siento, todavía no tengo nada que decir sobre \"{category}\"."
   },
   "admin": {
     "language_set": "Mi idioma ha sido cambiado a Español.",
