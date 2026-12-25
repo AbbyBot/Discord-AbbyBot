@@ -15,6 +15,7 @@ from abbybot_api.permissions import (
     channel_permissions,
     guild_permissions,
 )
+from abbybot_api.profiles import BotOut, ProfileOut, bot_from_member, profile_from_user
 from abbybot_core.guild_config import (
     MAX_AUTOROLES,
     MAX_MESSAGE_LENGTH,
@@ -37,16 +38,13 @@ POSTABLE = {TEXT_CHANNEL, ANNOUNCEMENTS}
 LISTED = {TEXT_CHANNEL, VOICE_CHANNEL, CATEGORY, ANNOUNCEMENTS, STAGE, FORUM}
 
 
-class UserOut(BaseModel):
-    id: str
-    name: str
-    avatar: str | None
-
-
 class GuildOut(BaseModel):
     id: str
     name: str
     icon: str | None
+    banner: str | None = None
+    members: int | None = None
+    online: int | None = None
     has_bot: bool
 
 
@@ -63,7 +61,10 @@ class ChannelOut(BaseModel):
 class RoleOut(BaseModel):
     id: str
     name: str
-    color: int
+    # One colour, two for a gradient or three for a holographic role. Empty: no colour.
+    colors: list[int]
+    icon: str | None
+    emoji: str | None
     position: int
     assignable: bool
 
@@ -89,6 +90,7 @@ class SettingsOut(BaseModel):
 
 class GuildDetail(BaseModel):
     guild: GuildOut
+    bot: BotOut
     settings: SettingsOut
     channels: list[ChannelOut]
     roles: list[RoleOut]
@@ -151,9 +153,13 @@ async def meta(context: ContextDep) -> MetaOut:
 
 
 @router.get("/me")
-async def me(login: LoginDep) -> UserOut:
-    session = login.session
-    return UserOut(id=session.user_id, name=session.username, avatar=session.avatar)
+async def me(context: ContextDep, login: LoginDep) -> ProfileOut:
+    cached = await context.sessions.get_profile(login.id)
+    if cached is not None:
+        return ProfileOut(**cached)
+    profile = profile_from_user(await context.discord.current_user(login.session.access_token))
+    await context.sessions.set_profile(login.id, profile.model_dump())
+    return profile
 
 
 @router.get("/guilds")
@@ -171,10 +177,16 @@ async def _active_settings(context: Context, guild_id: int) -> GuildSettings:
     return settings
 
 
+def _role_colors(role: dict[str, Any]) -> list[int]:
+    colors = role.get("colors") or {"primary_color": role.get("color", 0)}
+    names = ("primary_color", "secondary_color", "tertiary_color")
+    return [colors[name] for name in names if colors.get(name)]
+
+
 async def _discord_side(
     context: Context, guild_id: int
-) -> tuple[list[ChannelOut], list[RoleOut], list[str]]:
-    """Channels, roles and missing permissions, seen as AbbyBot."""
+) -> tuple[list[ChannelOut], list[RoleOut], list[str], BotOut]:
+    """Channels, roles, missing permissions and AbbyBot herself, seen as AbbyBot."""
     channels = await context.discord.guild_channels(guild_id)
     roles = await context.discord.guild_roles(guild_id)
     bot = await context.discord.bot_member(guild_id)
@@ -204,7 +216,9 @@ async def _discord_side(
         RoleOut(
             id=r["id"],
             name=r["name"],
-            color=r.get("color", 0),
+            colors=_role_colors(r),
+            icon=r.get("icon"),
+            emoji=r.get("unicode_emoji"),
             position=r["position"],
             assignable=not r["managed"] and r["position"] < top,
         )
@@ -213,15 +227,16 @@ async def _discord_side(
     ]
     needed = {"view_audit_log": VIEW_AUDIT_LOG, "manage_roles": MANAGE_ROLES}
     missing = [name for name, bit in needed.items() if not base & bit]
-    return channels_out, roles_out, missing
+    return channels_out, roles_out, missing, bot_from_member(bot)
 
 
 @router.get("/guilds/{guild_id}")
 async def guild_detail(context: ContextDep, guild: GuildDep, guild_id: int) -> GuildDetail:
     settings = await _active_settings(context, guild_id)
-    channels, roles, missing = await _discord_side(context, guild_id)
+    channels, roles, missing, bot = await _discord_side(context, guild_id)
     return GuildDetail(
         guild=GuildOut(**guild, has_bot=True),
+        bot=bot,
         settings=SettingsOut.of(settings),
         channels=channels,
         roles=roles,
@@ -251,7 +266,7 @@ async def _check_targets(context: Context, guild_id: int, modules: dict[str, Bas
 
     Without this, someone could make AbbyBot post into a server they do not administer.
     """
-    channels, roles, _ = await _discord_side(context, guild_id)
+    channels, roles, *_ = await _discord_side(context, guild_id)
     postable = {int(c.id) for c in channels if c.postable}
     assignable = {int(r.id) for r in roles if r.assignable}
     for name, module in modules.items():

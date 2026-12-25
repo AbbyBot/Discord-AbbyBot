@@ -77,7 +77,10 @@ class DiscordClient:
 
     async def user_guilds(self, access_token: str) -> list[dict[str, Any]]:
         guilds: list[dict[str, Any]] = await self._request(
-            "GET", "/users/@me/guilds", headers={"Authorization": f"Bearer {access_token}"}
+            "GET",
+            "/users/@me/guilds",
+            params={"with_counts": "true"},
+            headers={"Authorization": f"Bearer {access_token}"},
         )
         return guilds
 

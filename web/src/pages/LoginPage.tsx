@@ -1,7 +1,8 @@
+import { LogIn, Plus } from "lucide-react";
 import { useSearchParams } from "react-router";
 
 import { api } from "../api";
-import { LanguageSwitch } from "../components/LanguageSwitch";
+import { LanguagePicker } from "../components/LanguagePicker";
 import { useI18n } from "../i18n";
 import { useLoad } from "../useLoad";
 
@@ -13,33 +14,36 @@ export function LoginPage() {
 
   return (
     <main className="login">
+      <header>
+        <span className="brand">
+          <img src="/abby.png" alt="" />
+          AbbyBot
+        </span>
+        <LanguagePicker hideLabel />
+      </header>
       <div className="login-body">
-        <header>
-          <span className="brand">AbbyBot</span>
-          <LanguageSwitch />
-        </header>
-        <div className="stack">
-          <h1>{t("login.title")}</h1>
-          <p>{t("login.text")}</p>
-          {error && (
-            <p className="notice" role="alert">
-              {errorText(error)}
-            </p>
-          )}
-          <div className="actions">
-            <a className="button primary" href={api.loginUrl}>
-              {t("login.button")}
+        <h1>{t("login.title")}</h1>
+        <p>{t("login.text")}</p>
+        {error && (
+          <p className="notice" role="alert">
+            {errorText(error)}
+          </p>
+        )}
+        <div className="actions">
+          <a className="button primary" href={api.loginUrl}>
+            <LogIn size={18} />
+            {t("login.button")}
+          </a>
+          {meta && (
+            <a className="button" href={meta.invite_url} target="_blank" rel="noreferrer">
+              <Plus size={18} />
+              {t("login.invite")}
             </a>
-            {meta && (
-              <a className="button" href={meta.invite_url} target="_blank" rel="noreferrer">
-                {t("login.invite")}
-              </a>
-            )}
-          </div>
-          <p className="hint">{t("login.scopes")}</p>
+          )}
         </div>
+        <p className="hint">{t("login.scopes")}</p>
       </div>
-      <img className="login-art" src="/abby.png" alt="" />
+      <img className="login-art" src="/abby-cutout.webp" alt="" />
     </main>
   );
 }

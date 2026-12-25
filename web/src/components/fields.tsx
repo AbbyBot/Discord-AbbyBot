@@ -1,24 +1,37 @@
+import {
+  Folder,
+  Hash,
+  type LucideIcon,
+  Megaphone,
+  MessagesSquare,
+  Radio,
+  TriangleAlert,
+  Volume2,
+} from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import type { Channel } from "../api";
+import type { Channel, Role } from "../api";
+import { hex, roleIconUrl } from "../cdn";
 import { useI18n } from "../i18n";
-
-const CATEGORY = 4;
+import { type Option, Picker } from "./Picker";
 
 export function Toggle({
   label,
   hint,
+  icon: Icon,
   checked,
   onChange,
 }: {
   label: string;
   hint?: string;
+  icon?: LucideIcon;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
   return (
     <div className="toggle">
+      {Icon && <Icon size={22} className="toggle-icon" data-on={checked || undefined} />}
       <div>
         <label htmlFor={id}>{label}</label>
         {hint && (
@@ -42,22 +55,17 @@ export function Toggle({
 export function Check({
   label,
   checked,
-  disabled,
-  title,
   onChange,
 }: {
   label: ReactNode;
   checked: boolean;
-  disabled?: boolean;
-  title?: string;
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="check" title={title} data-disabled={disabled || undefined}>
+    <label className="check">
       <input
         type="checkbox"
         checked={checked}
-        disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
       {label}
@@ -65,20 +73,58 @@ export function Check({
   );
 }
 
-/** Channels grouped under their category, in the order Discord shows them. */
-function grouped(channels: Channel[]): { category: Channel | null; children: Channel[] }[] {
-  const byPosition = (a: Channel, b: Channel) => a.position - b.position;
-  const categories = channels.filter((c) => c.type === CATEGORY).sort(byPosition);
-  const rest = channels.filter((c) => c.type !== CATEGORY).sort(byPosition);
-  return [null, ...categories]
-    .map((category) => ({
-      category,
-      children: rest.filter((c) => c.parent_id === (category?.id ?? null)),
-    }))
-    .filter((group) => group.children.length > 0);
+// --- channels ---
+
+const CATEGORY = 4;
+const CHANNEL_ICONS: Record<number, LucideIcon> = {
+  0: Hash,
+  2: Volume2,
+  4: Folder,
+  5: Megaphone,
+  13: Radio,
+  15: MessagesSquare,
+};
+
+function ChannelIcon({ type }: { type: number }) {
+  const Icon = CHANNEL_ICONS[type] ?? Hash;
+  return <Icon size={18} className="option-icon" />;
 }
 
-export function ChannelSelect({
+const isVoice = (channel: Channel) => channel.type === 2 || channel.type === 13;
+
+/** In Discord's order: loose channels, then each category; text channels before voice ones. */
+function useChannelOptions(
+  channels: Channel[],
+  describe: (channel: Channel) => Partial<Option> | null,
+): Option[] {
+  const { t } = useI18n();
+  const byPosition = (a: Channel, b: Channel) =>
+    Number(isVoice(a)) - Number(isVoice(b)) || a.position - b.position;
+  const categories = channels.filter((c) => c.type === CATEGORY).sort(byPosition);
+  return [null, ...categories].flatMap((category) => {
+    const children = channels
+      .filter((c) => c.type !== CATEGORY && c.parent_id === (category?.id ?? null))
+      .sort(byPosition);
+    const group = category?.name ?? t("channel.uncategorized");
+    return (category ? [category, ...children] : children).flatMap((channel) => {
+      const extra = describe(channel);
+      if (extra === null) return [];
+      const icon = <ChannelIcon type={channel.type} />;
+      return [{ id: channel.id, label: channel.name, icon, group, ...extra }];
+    });
+  });
+}
+
+function useGoneChannel() {
+  const { t } = useI18n();
+  return {
+    label: t("channel.gone"),
+    icon: <TriangleAlert size={18} className="option-icon warning" />,
+  };
+}
+
+/** The channel a module posts in. */
+export function ChannelPicker({
   channels,
   value,
   onChange,
@@ -88,81 +134,110 @@ export function ChannelSelect({
   onChange: (id: string | null) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
-  const postable = channels.filter((c) => c.postable || c.type === CATEGORY);
-  const chosen = channels.find((c) => c.id === value);
-  const problem =
-    value === null ? null : !chosen ? null : chosen.writable ? null : t("channel.not_writable");
+  const missing = useGoneChannel();
+  const options = useChannelOptions(channels, (channel) =>
+    channel.postable ? { note: channel.writable ? undefined : t("picker.no_access") } : null,
+  );
+  const chosen = channels.find((channel) => channel.id === value);
   return (
-    <div className="field">
-      <label htmlFor={id}>{t("message.channel")}</label>
-      <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">{t("channel.choose")}</option>
-        {value !== null && !chosen && <option value={value}>{t("channel.gone")}</option>}
-        {grouped(postable).map(({ category, children }) => (
-          <optgroup key={category?.id ?? "none"} label={category?.name ?? t("channel.uncategorized")}>
-            {children.map((channel) => (
-              <option key={channel.id} value={channel.id}>
-                # {channel.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-      {problem && <p className="problem">{problem}</p>}
+    <div>
+      <Picker
+        label={t("message.channel")}
+        options={options}
+        value={value === null ? [] : [value]}
+        placeholder={t("channel.choose")}
+        searchLabel={t("picker.search_channels")}
+        missing={missing}
+        onChange={([id]) => onChange(id ?? null)}
+      />
+      {chosen && !chosen.writable && (
+        <p className="problem">
+          <TriangleAlert size={16} />
+          {t("channel.not_writable")}
+        </p>
+      )}
     </div>
   );
 }
 
-/** Pick several channels or whole categories, shown as removable chips. */
-export function ChannelList({
-  label,
+/** Several channels or whole categories. */
+export function IgnoredChannelsPicker({
   channels,
   value,
   onChange,
 }: {
-  label: string;
   channels: Channel[];
   value: string[];
   onChange: (ids: string[]) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
-  const nameOf = (channelId: string) =>
-    channels.find((c) => c.id === channelId)?.name ?? t("channel.gone");
-  const free = (channel: Channel) => !value.includes(channel.id);
+  const missing = useGoneChannel();
+  const options = useChannelOptions(channels, (channel) =>
+    channel.type === CATEGORY ? { note: t("picker.whole_category") } : {},
+  );
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {value.length > 0 && (
-        <ul className="chips">
-          {value.map((channelId) => (
-            <li key={channelId}>
-              {nameOf(channelId)}
-              <button
-                type="button"
-                aria-label={t("common.remove", { name: nameOf(channelId) })}
-                onClick={() => onChange(value.filter((other) => other !== channelId))}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <select id={id} value="" onChange={(e) => onChange([...value, e.target.value])}>
-        <option value="">{t("logs.ignored_add")}</option>
-        {grouped(channels).map(({ category, children }) => (
-          <optgroup key={category?.id ?? "none"} label={category?.name ?? t("channel.uncategorized")}>
-            {category && free(category) && <option value={category.id}>{category.name} (*)</option>}
-            {children.filter(free).map((channel) => (
-              <option key={channel.id} value={channel.id}>
-                # {channel.name}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </div>
+    <Picker
+      multiple
+      label={t("logs.ignored")}
+      options={options}
+      value={value}
+      placeholder={t("logs.ignored_add")}
+      searchLabel={t("picker.search_channels")}
+      missing={missing}
+      onChange={onChange}
+    />
+  );
+}
+
+// --- roles ---
+
+function RoleMark({ role }: { role: Role }) {
+  const icon = roleIconUrl(role);
+  if (icon) return <img className="role-icon" src={icon} alt="" />;
+  if (role.emoji) return <span className="role-icon">{role.emoji}</span>;
+  const colors = role.colors.map(hex);
+  return (
+    <span
+      className="role-dot"
+      style={{
+        background:
+          colors.length > 1 ? `linear-gradient(135deg, ${colors.join(", ")})` : colors[0],
+      }}
+    />
+  );
+}
+
+export function RolesPicker({
+  roles,
+  value,
+  max,
+  onChange,
+}: {
+  roles: Role[];
+  value: string[];
+  max: number;
+  onChange: (ids: string[]) => void;
+}) {
+  const { t } = useI18n();
+  const full = value.length >= max;
+  const options = [...roles]
+    .sort((a, b) => Number(b.assignable) - Number(a.assignable) || b.position - a.position)
+    .map((role) => ({
+      id: role.id,
+      label: role.name,
+      icon: <RoleMark role={role} />,
+      note: role.assignable ? undefined : t("autorole.above"),
+      disabled: !role.assignable || full,
+    }));
+  return (
+    <Picker
+      multiple
+      label={t("autorole.roles")}
+      options={options}
+      value={value}
+      placeholder={t("autorole.add")}
+      searchLabel={t("picker.search_roles")}
+      onChange={onChange}
+    />
   );
 }

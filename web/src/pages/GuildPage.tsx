@@ -1,5 +1,14 @@
+import {
+  DoorOpen,
+  Hand,
+  LayoutDashboard,
+  type LucideIcon,
+  ScrollText,
+  SlidersHorizontal,
+  Tags,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, NavLink, useParams } from "react-router";
+import { Navigate, NavLink, useParams } from "react-router";
 
 import {
   api,
@@ -10,10 +19,11 @@ import {
   type SettingsPatch,
 } from "../api";
 import { ErrorNotice, Loading } from "../components/feedback";
+import { Shell } from "../components/Shell";
 import { type Key, useI18n } from "../i18n";
-import { confirmLeave, useUnsaved } from "../unsaved";
+import { useUnsaved } from "../unsaved";
 import { useLoad } from "../useLoad";
-import { GuildIcon } from "./ServersPage";
+import { OverviewSection } from "./Overview";
 import {
   AutoroleSection,
   GeneralSection,
@@ -24,6 +34,7 @@ import {
 } from "./sections";
 
 const SECTIONS = {
+  overview: OverviewSection,
   general: GeneralSection,
   welcome: WelcomeSection,
   goodbye: GoodbyeSection,
@@ -31,6 +42,64 @@ const SECTIONS = {
   logs: LogsSection,
 };
 type SectionName = keyof typeof SECTIONS;
+
+const SECTION_ICONS: Record<SectionName, LucideIcon> = {
+  overview: LayoutDashboard,
+  general: SlidersHorizontal,
+  welcome: Hand,
+  goodbye: DoorOpen,
+  autorole: Tags,
+  logs: ScrollText,
+};
+
+const GROUPS: { title: Key | null; sections: SectionName[] }[] = [
+  { title: null, sections: ["overview", "general"] },
+  { title: "group.members", sections: ["welcome", "goodbye", "autorole"] },
+  { title: "group.activity", sections: ["logs"] },
+];
+
+/** Which sections do something right now, to mark them in the navigation. */
+function activeSections({ modules }: Settings): Set<SectionName> {
+  const active = new Set<SectionName>();
+  if (modules.welcome.enabled || modules.welcome.dm_enabled) active.add("welcome");
+  if (modules.goodbye.enabled) active.add("goodbye");
+  if (modules.autorole.enabled) active.add("autorole");
+  const logs = Object.entries(modules).filter(([name]) => name.startsWith("log_"));
+  if (logs.some(([, config]) => config.enabled)) active.add("logs");
+  return active;
+}
+
+function GuildNav({ guildId, settings }: { guildId: string; settings?: Settings }) {
+  const { t } = useI18n();
+  const active = settings ? activeSections(settings) : new Set<SectionName>();
+  return (
+    <nav className="sidenav" aria-label={t("nav.sections")}>
+      {GROUPS.map(({ title, sections }) => (
+        <div key={title ?? "main"}>
+          {title && <h2>{t(title)}</h2>}
+          <ul>
+            {sections.map((name) => {
+              const Icon = SECTION_ICONS[name];
+              return (
+                <li key={name}>
+                  <NavLink to={`/servers/${guildId}${name === "overview" ? "" : `/${name}`}`} end>
+                    <Icon size={18} />
+                    {t(`section.${name}` as Key)}
+                    {active.has(name) && (
+                      <span className="on">
+                        <span className="visually-hidden">({t("nav.on")})</span>
+                      </span>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 /** Only what changed, so other people's edits to other modules are kept. */
 function changes(saved: Settings, draft: Settings): SettingsPatch {
@@ -48,13 +117,18 @@ function changes(saved: Settings, draft: Settings): SettingsPatch {
 }
 
 export function GuildPage() {
-  const { guildId = "", section = "general" } = useParams();
+  const { guildId = "", section = "overview" } = useParams();
   const load = useCallback(() => api.guild(guildId), [guildId]);
   const { data, error, reload } = useLoad(load);
   if (!(section in SECTIONS)) return <Navigate to={`/servers/${guildId}`} replace />;
   if (error?.status === 401) return <Navigate to="/?error=login_required" replace />;
-  if (error) return <ErrorNotice code={error.code} onRetry={reload} />;
-  if (!data) return <Loading />;
+  if (!data) {
+    return (
+      <Shell nav={error ? undefined : <GuildNav guildId={guildId} />}>
+        {error ? <ErrorNotice code={error.code} onRetry={reload} /> : <Loading />}
+      </Shell>
+    );
+  }
   return <GuildEditor key={data.guild.id} detail={data} section={section as SectionName} />;
 }
 
@@ -67,7 +141,15 @@ function GuildEditor({ detail, section }: { detail: GuildDetail; section: Sectio
 
   const patch = changes(saved, draft);
   const dirty = Object.keys(patch).length > 0;
-  useUnsaved(dirty);
+  const leaveAttempts = useUnsaved(dirty);
+
+  // Each section starts at the top, with its tab in view on small screens.
+  useEffect(() => {
+    document
+      .querySelector(".sidenav [aria-current]")
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+    window.scrollTo(0, 0);
+  }, [section]);
 
   useEffect(() => {
     if (status !== "done") return;
@@ -107,46 +189,28 @@ function GuildEditor({ detail, section }: { detail: GuildDetail; section: Sectio
   const Section = SECTIONS[section];
 
   return (
-    <div className="guild">
-      <nav aria-label={detail.guild.name}>
-        <Link
-          to="/servers"
-          className="back"
-          onClick={(event) => {
-            if (!confirmLeave(t("save.leave"))) event.preventDefault();
-          }}
-        >
-          ← {t("nav.servers")}
-        </Link>
-        <div className="guild-title">
-          <GuildIcon guild={detail.guild} />
-          <strong>{detail.guild.name}</strong>
-        </div>
-        <ul>
-          {Object.keys(SECTIONS).map((name) => (
-            <li key={name}>
-              <NavLink
-                to={`/servers/${detail.guild.id}${name === "general" ? "" : `/${name}`}`}
-                end
-              >
-                {t(`section.${name}` as Key)}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main>
+    <Shell nav={<GuildNav guildId={detail.guild.id} settings={draft} />}>
         <fieldset disabled={status === "saving"}>
           <Section {...props} />
         </fieldset>
         {(dirty || status === "done") && (
-          <div className="savebar" role="status" data-problem={problem !== null || undefined}>
+          <div
+            // A new key restarts the shake each time someone tries to leave.
+            key={leaveAttempts}
+            className="savebar"
+            role="status"
+            data-problem={problem !== null || undefined}
+            data-shake={leaveAttempts > 0 || undefined}
+          >
             <span>
-              {problem ? errorText(problem) : t(dirty ? "save.dirty" : "save.done")}
+              {problem
+                ? errorText(problem)
+                : t(!dirty ? "save.done" : leaveAttempts > 0 ? "save.pending" : "save.dirty")}
             </span>
             {dirty && (
               <div className="actions">
                 <button
+                  type="button"
                   className="button quiet"
                   disabled={status === "saving"}
                   onClick={() => {
@@ -156,14 +220,13 @@ function GuildEditor({ detail, section }: { detail: GuildDetail; section: Sectio
                 >
                   {t("save.discard")}
                 </button>
-                <button className="button primary" disabled={status === "saving"} onClick={save}>
+                <button type="button" className="button primary" disabled={status === "saving"} onClick={save}>
                   {t(status === "saving" ? "save.saving" : "save.button")}
                 </button>
               </div>
             )}
           </div>
         )}
-      </main>
-    </div>
+    </Shell>
   );
 }

@@ -14,6 +14,7 @@ from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.discord import DiscordClient
 from abbybot_api.permissions import ALL, POST_EMBEDS, channel_permissions, guild_permissions
+from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
@@ -28,6 +29,7 @@ class MemorySessions:
     def __init__(self) -> None:
         self.sessions: dict[str, Session] = {}
         self.guilds: dict[str, list[dict[str, Any]]] = {}
+        self.profiles: dict[str, dict[str, Any]] = {}
 
     async def create(self, session: Session, ttl: int) -> str:
         self.sessions["new"] = session
@@ -44,6 +46,12 @@ class MemorySessions:
 
     async def set_guilds(self, session_id: str, guilds: list[dict[str, Any]]) -> None:
         self.guilds[session_id] = guilds
+
+    async def get_profile(self, session_id: str) -> dict[str, Any] | None:
+        return self.profiles.get(session_id)
+
+    async def set_profile(self, session_id: str, profile: dict[str, Any]) -> None:
+        self.profiles[session_id] = profile
 
 
 class FakeGuilds:
@@ -104,7 +112,7 @@ def fake_discord(request: httpx.Request) -> httpx.Response:
             {"id": "22", "name": "Abby", "permissions": "128", "position": 2, "managed": True},
             {"id": "23", "name": "Owner", "permissions": "8", "position": 3, "managed": False},
         ],
-        f"/guilds/{ADMIN}/members/1": {"user": {"id": "1"}, "roles": ["22"]},
+        f"/guilds/{ADMIN}/members/1": {"user": {"id": "1", "username": "abbybot"}, "roles": ["22"]},
     }
     if path == "/users/@me":
         name = "abbybot" if auth.startswith("Bot ") else "marie"
@@ -273,6 +281,37 @@ async def test_invalid_settings(
 ) -> None:
     response = await logged_in.patch(f"/api/guilds/{ADMIN}/settings", json=patch)
     assert (response.status_code, response.json()["detail"]) == (422, code)
+
+
+async def test_role_styles_and_bot_profile(logged_in: httpx.AsyncClient) -> None:
+    detail = (await logged_in.get(f"/api/guilds/{ADMIN}")).json()
+    fan = next(r for r in detail["roles"] if r["id"] == "21")
+    assert (fan["colors"], fan["emoji"]) == ([], None)
+    assert detail["bot"]["id"] == "1"
+
+
+def test_profile_extras() -> None:
+    user: dict[str, Any] = {
+        "id": "7",
+        "username": "marie",
+        "avatar_decoration_data": {"asset": "a_deco", "sku_id": "1"},
+        "collectibles": {"nameplate": {"asset": "nameplates/x/", "palette": "cobalt"}},
+        "primary_guild": {
+            "identity_guild_id": "9",
+            "identity_enabled": True,
+            "tag": "BTR",
+            "badge": "b",
+        },
+    }
+    profile = profile_from_user(user)
+    assert profile.decoration == "a_deco"
+    assert profile.nameplate is not None and profile.nameplate.palette == "cobalt"
+    assert profile.tag is not None and profile.tag.text == "BTR"
+
+    user["primary_guild"]["identity_enabled"] = False  # the user hid the tag
+    user |= {"collectibles": None, "avatar_decoration_data": None}
+    plain = profile_from_user(user)
+    assert (plain.tag, plain.nameplate, plain.decoration) == (None, None, None)
 
 
 async def test_meta_is_public(client: httpx.AsyncClient) -> None:

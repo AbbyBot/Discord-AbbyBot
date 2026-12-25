@@ -1,10 +1,31 @@
-import { type ReactNode, useId } from "react";
+import {
+  Gavel,
+  Languages,
+  type LucideIcon,
+  Mail,
+  MessageSquare,
+  MessageSquareText,
+  Server,
+  Sparkles,
+  Tags,
+  TriangleAlert,
+  UsersRound,
+  Volume2,
+} from "lucide-react";
+import type { ReactNode } from "react";
 
-import { useMeta } from "../App";
 import type { GuildDetail, Locale, LogCategory, Modules, Settings } from "../api";
-import { ChannelList, ChannelSelect, Check, Toggle } from "../components/fields";
+import {
+  ChannelPicker,
+  Check,
+  IgnoredChannelsPicker,
+  RolesPicker,
+  Toggle,
+} from "../components/fields";
 import { MessageEditor } from "../components/MessageEditor";
+import { Picker } from "../components/Picker";
 import { type Key, useI18n } from "../i18n";
+import { useSession } from "../session";
 
 export interface SectionProps {
   detail: GuildDetail;
@@ -26,26 +47,33 @@ function Heading({ name }: { name: "general" | "welcome" | "goodbye" | "autorole
 function MissingPermission({ detail, name }: { detail: GuildDetail; name: string }) {
   const { t } = useI18n();
   if (!detail.missing_permissions.includes(name)) return null;
-  return <p className="notice">{t(`missing.${name}` as Key)}</p>;
+  return (
+    <p className="notice">
+      <TriangleAlert size={20} />
+      {t(`missing.${name}` as Key)}
+    </p>
+  );
 }
 
 /** A switch whose details only show while it is on. */
 function Panel({
   label,
   hint,
+  icon,
   enabled,
   onToggle,
   children,
 }: {
   label: string;
   hint?: string;
+  icon: LucideIcon;
   enabled: boolean;
   onToggle: (enabled: boolean) => void;
   children: ReactNode;
 }) {
   return (
     <section className="panel">
-      <Toggle label={label} hint={hint} checked={enabled} onChange={onToggle} />
+      <Toggle label={label} hint={hint} icon={icon} checked={enabled} onChange={onToggle} />
       {enabled && <div className="panel-body">{children}</div>}
     </section>
   );
@@ -53,30 +81,28 @@ function Panel({
 
 export function GeneralSection({ settings, update }: SectionProps) {
   const { t } = useI18n();
-  const meta = useMeta();
-  const id = useId();
+  const { meta } = useSession();
   return (
     <>
       <Heading name="general" />
       <section className="panel">
-        <div className="field">
-          <label htmlFor={id}>{t("general.locale")}</label>
-          <select
-            id={id}
-            value={settings.locale}
-            onChange={(event) => update({ locale: event.target.value as Locale })}
-          >
-            {Object.entries(meta.locales).map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <p className="hint">{t("general.locale_hint")}</p>
+        <div className="toggle">
+          <Languages size={22} className="toggle-icon" data-on />
+          <div>
+            <Picker
+              label={t("general.locale")}
+              options={Object.entries(meta.locales).map(([id, label]) => ({ id, label }))}
+              value={[settings.locale]}
+              placeholder=""
+              onChange={([id]) => update({ locale: id as Locale })}
+            />
+            <p className="hint">{t("general.locale_hint")}</p>
+          </div>
         </div>
       </section>
       <section className="panel">
         <Toggle
+          icon={Sparkles}
           label={t("general.reactions")}
           hint={t("general.reactions_hint")}
           checked={settings.events_enabled}
@@ -94,15 +120,16 @@ function ChannelMessage({
   updateModule,
 }: SectionProps & { name: "welcome" | "goodbye" }) {
   const { t } = useI18n();
-  const meta = useMeta();
+  const { meta } = useSession();
   const config = settings.modules[name];
   return (
     <Panel
+      icon={MessageSquareText}
       label={t("welcome.channel_message")}
       enabled={config.enabled}
       onToggle={(enabled) => updateModule(name, { enabled })}
     >
-      <ChannelSelect
+      <ChannelPicker
         channels={detail.channels}
         value={config.channel_id}
         onChange={(channel_id) => updateModule(name, { channel_id })}
@@ -111,7 +138,8 @@ function ChannelMessage({
         value={config.message}
         fallback={meta.default_messages[settings.locale][name]}
         embed={config.embed}
-        server={detail.guild.name}
+        mention={name === "welcome"}
+        detail={detail}
         onChange={(message) => updateModule(name, { message })}
       />
       <Check
@@ -125,7 +153,7 @@ function ChannelMessage({
 
 export function WelcomeSection(props: SectionProps) {
   const { t } = useI18n();
-  const meta = useMeta();
+  const { meta } = useSession();
   const { detail, settings, updateModule } = props;
   const config = settings.modules.welcome;
   return (
@@ -133,6 +161,7 @@ export function WelcomeSection(props: SectionProps) {
       <Heading name="welcome" />
       <ChannelMessage {...props} name="welcome" />
       <Panel
+        icon={Mail}
         label={t("welcome.dm")}
         hint={t("welcome.dm_hint")}
         enabled={config.dm_enabled}
@@ -142,7 +171,7 @@ export function WelcomeSection(props: SectionProps) {
           value={config.dm_message}
           fallback={meta.default_messages[settings.locale].dm}
           embed={false}
-          server={detail.guild.name}
+          detail={detail}
           onChange={(dm_message) => updateModule("welcome", { dm_message })}
         />
       </Panel>
@@ -161,65 +190,47 @@ export function GoodbyeSection(props: SectionProps) {
 
 export function AutoroleSection({ detail, settings, updateModule }: SectionProps) {
   const { t } = useI18n();
-  const meta = useMeta();
+  const { meta } = useSession();
   const config = settings.modules.autorole;
   // Roles deleted in Discord are dropped on the next change.
   const chosen = config.role_ids.filter((id) => detail.roles.some((role) => role.id === id));
-  const full = chosen.length >= meta.max_autoroles;
   return (
     <>
       <Heading name="autorole" />
       <MissingPermission detail={detail} name="manage_roles" />
       <Panel
+        icon={Tags}
         label={t("autorole.enable")}
         hint={t("autorole.enable_hint")}
         enabled={config.enabled}
         onToggle={(enabled) => updateModule("autorole", { enabled, role_ids: chosen })}
       >
-        <div className="field" role="group" aria-label={t("autorole.roles")}>
-          <span className="label">{t("autorole.roles")}</span>
-          <div className="options">
-            {detail.roles.map((role) => {
-              const checked = chosen.includes(role.id);
-              const blocked = !role.assignable;
-              return (
-                <Check
-                  key={role.id}
-                  checked={checked}
-                  // A chosen role that stopped being assignable can still be removed.
-                  disabled={!checked && (blocked || full)}
-                  title={blocked ? t("autorole.blocked") : undefined}
-                  label={
-                    <>
-                      <span
-                        className="role-dot"
-                        style={
-                          role.color
-                            ? { background: `#${role.color.toString(16).padStart(6, "0")}` }
-                            : undefined
-                        }
-                      />
-                      {role.name}
-                    </>
-                  }
-                  onChange={(on) =>
-                    updateModule("autorole", {
-                      role_ids: on ? [...chosen, role.id] : chosen.filter((id) => id !== role.id),
-                    })
-                  }
-                />
-              );
-            })}
-          </div>
+        <div>
+          <RolesPicker
+            roles={detail.roles}
+            value={chosen}
+            max={meta.max_autoroles}
+            onChange={(role_ids) => updateModule("autorole", { role_ids })}
+          />
           <p className="hint">
-            {detail.roles.length ? t("autorole.limit", { max: meta.max_autoroles }) : t("autorole.none")}
-            {detail.roles.some((role) => !role.assignable) && ` ${t("autorole.disabled_hint")}`}
+            {t(detail.roles.length ? "autorole.limit" : "autorole.none", {
+              max: meta.max_autoroles,
+            })}{" "}
+            {detail.roles.some((role) => !role.assignable) && t("autorole.disabled_hint")}
           </p>
         </div>
       </Panel>
     </>
   );
 }
+
+export const LOG_ICONS: Record<LogCategory, LucideIcon> = {
+  moderation: Gavel,
+  members: UsersRound,
+  messages: MessageSquare,
+  server: Server,
+  voice: Volume2,
+};
 
 function LogPanel({
   category,
@@ -234,12 +245,13 @@ function LogPanel({
   const chosen = config.events ?? events;
   return (
     <Panel
+      icon={LOG_ICONS[category]}
       label={t(`logs.${category}`)}
       hint={t(`logs.${category}_hint`)}
       enabled={config.enabled}
       onToggle={(enabled) => updateModule(name, { enabled })}
     >
-      <ChannelSelect
+      <ChannelPicker
         channels={detail.channels}
         value={config.channel_id}
         onChange={(channel_id) => updateModule(name, { channel_id })}
@@ -258,8 +270,7 @@ function LogPanel({
         ))}
       </div>
       {(category === "messages" || category === "voice") && (
-        <ChannelList
-          label={t("logs.ignored")}
+        <IgnoredChannelsPicker
           channels={detail.channels}
           value={config.ignored_channel_ids}
           onChange={(ignored_channel_ids) => updateModule(name, { ignored_channel_ids })}
@@ -270,7 +281,7 @@ function LogPanel({
 }
 
 export function LogsSection(props: SectionProps) {
-  const meta = useMeta();
+  const { meta } = useSession();
   return (
     <>
       <Heading name="logs" />

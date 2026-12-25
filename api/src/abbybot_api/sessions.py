@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 
 MAX_SESSION_SECONDS = 7 * 24 * 3600
 GUILDS_TTL = 60  # how long a user keeps access after losing their permissions
+PROFILE_TTL = 300  # how long a new avatar or decoration takes to show up
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +31,10 @@ class SessionStore(Protocol):
 
     async def set_guilds(self, session_id: str, guilds: list[dict[str, Any]]) -> None: ...
 
+    async def get_profile(self, session_id: str) -> dict[str, Any] | None: ...
+
+    async def set_profile(self, session_id: str, profile: dict[str, Any]) -> None: ...
+
 
 class RedisSessionStore:
     def __init__(self, redis: Redis) -> None:
@@ -50,7 +55,7 @@ class RedisSessionStore:
 
     async def delete(self, session_id: str) -> None:
         key = self._key(session_id)
-        await self._redis.delete(key, f"{key}:guilds")
+        await self._redis.delete(key, f"{key}:guilds", f"{key}:profile")
 
     async def get_guilds(self, session_id: str) -> list[dict[str, Any]] | None:
         raw = await self._redis.get(f"{self._key(session_id)}:guilds")
@@ -58,3 +63,12 @@ class RedisSessionStore:
 
     async def set_guilds(self, session_id: str, guilds: list[dict[str, Any]]) -> None:
         await self._redis.set(f"{self._key(session_id)}:guilds", json.dumps(guilds), ex=GUILDS_TTL)
+
+    async def get_profile(self, session_id: str) -> dict[str, Any] | None:
+        raw = await self._redis.get(f"{self._key(session_id)}:profile")
+        return None if raw is None else json.loads(raw)
+
+    async def set_profile(self, session_id: str, profile: dict[str, Any]) -> None:
+        await self._redis.set(
+            f"{self._key(session_id)}:profile", json.dumps(profile), ex=PROFILE_TTL
+        )

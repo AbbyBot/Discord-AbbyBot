@@ -57,7 +57,14 @@ async def configurable_guilds(context: Context, login: Login) -> list[dict[str, 
     if guilds is None:
         everything = await context.discord.user_guilds(login.session.access_token)
         guilds = [
-            {"id": g["id"], "name": g["name"], "icon": g.get("icon")}
+            {
+                "id": g["id"],
+                "name": g["name"],
+                "icon": g.get("icon"),
+                "banner": g.get("banner"),
+                "members": g.get("approximate_member_count"),
+                "online": g.get("approximate_presence_count"),
+            }
             for g in everything
             if can_configure(g)
         ]

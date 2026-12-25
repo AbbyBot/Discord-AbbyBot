@@ -3,16 +3,34 @@
 export type Locale = "en" | "es";
 export type LogCategory = "moderation" | "members" | "messages" | "server" | "voice";
 
-export interface User {
+export interface Profile {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string | null;
+  banner: string | null;
+  accent_color: number | null;
+  decoration: string | null;
+  nameplate: { asset: string; palette: string } | null;
+  tag: { guild_id: string; text: string; badge: string | null } | null;
+}
+
+/** AbbyBot as it looks in one server. */
+export interface BotProfile {
   id: string;
   name: string;
   avatar: string | null;
+  guild_avatar: string | null;
+  decoration: string | null;
 }
 
 export interface Guild {
   id: string;
   name: string;
   icon: string | null;
+  banner: string | null;
+  members: number | null;
+  online: number | null;
   has_bot: boolean;
 }
 
@@ -29,7 +47,10 @@ export interface Channel {
 export interface Role {
   id: string;
   name: string;
-  color: number;
+  /** One colour, two for a gradient, three for holographic. Empty: no colour. */
+  colors: number[];
+  icon: string | null;
+  emoji: string | null;
   position: number;
   assignable: boolean;
 }
@@ -73,6 +94,7 @@ export interface Settings {
 
 export interface GuildDetail {
   guild: Guild;
+  bot: BotProfile;
   settings: Settings;
   channels: Channel[];
   roles: Role[];
@@ -119,7 +141,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   loginUrl: "/api/auth/login",
   meta: () => request<Meta>("/meta"),
-  me: () => request<User>("/me"),
+  me: () => request<Profile>("/me"),
   guilds: () => request<Guild[]>("/guilds"),
   guild: (id: string) => request<GuildDetail>(`/guilds/${id}`),
   save: (id: string, patch: SettingsPatch) =>
@@ -130,15 +152,3 @@ export const api = {
     }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 };
-
-export function avatarUrl(user: User): string | null {
-  return user.avatar
-    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=64`
-    : null;
-}
-
-export function iconUrl(guild: Guild): string | null {
-  return guild.icon
-    ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.webp?size=128`
-    : null;
-}

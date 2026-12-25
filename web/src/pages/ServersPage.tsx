@@ -1,59 +1,85 @@
-import { Link, Navigate } from "react-router";
+import { Plus, Settings2 } from "lucide-react";
+import { Link } from "react-router";
 
-import { useMeta } from "../App";
-import { api, type Guild, iconUrl } from "../api";
-import { ErrorNotice, Loading } from "../components/feedback";
+import type { Guild } from "../api";
+import { GuildIcon } from "../components/Avatar";
+import { Shell } from "../components/Shell";
+import { guildBannerUrl } from "../cdn";
 import { useI18n } from "../i18n";
-import { useLoad } from "../useLoad";
+import { useSession } from "../session";
 
-export function GuildIcon({ guild }: { guild: Guild }) {
-  const url = iconUrl(guild);
-  return url ? (
-    <img className="guild-icon" src={url} alt="" />
-  ) : (
-    <span className="guild-icon" aria-hidden="true">
-      {guild.name.slice(0, 1).toUpperCase()}
-    </span>
+function GuildCard({ guild }: { guild: Guild }) {
+  const { t, locale } = useI18n();
+  const { meta } = useSession();
+  const banner = guildBannerUrl(guild);
+  const number = (value: number) => value.toLocaleString(locale);
+  return (
+    <li className="guild-card">
+      <div
+        className="guild-banner"
+        style={banner ? { backgroundImage: `url("${banner}")` } : undefined}
+      />
+      <GuildIcon guild={guild} />
+      <h3>{guild.name}</h3>
+      {guild.members !== null && (
+        <p className="guild-counts">
+          {guild.online !== null && (
+            <span className="online">{t("servers.online", { count: number(guild.online) })}</span>
+          )}
+          <span>{t("servers.members", { count: number(guild.members) })}</span>
+        </p>
+      )}
+      {guild.has_bot ? (
+        <Link className="button primary" to={`/servers/${guild.id}`}>
+          <Settings2 size={18} />
+          {t("servers.configure")}
+          <span className="visually-hidden"> {guild.name}</span>
+        </Link>
+      ) : (
+        <a
+          className="button"
+          href={`${meta.invite_url}&guild_id=${guild.id}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Plus size={18} />
+          {t("servers.add")}
+          <span className="visually-hidden"> {guild.name}</span>
+        </a>
+      )}
+    </li>
   );
 }
 
 export function ServersPage() {
   const { t } = useI18n();
-  const meta = useMeta();
-  const { data: guilds, error, reload } = useLoad(api.guilds);
-  if (error?.status === 401) return <Navigate to="/?error=login_required" replace />;
-  if (error) return <ErrorNotice code={error.code} onRetry={reload} />;
-  if (!guilds) return <Loading />;
+  const { guilds, meta } = useSession();
+  const groups = [
+    { title: t("servers.with"), items: guilds.filter((guild) => guild.has_bot) },
+    { title: t("servers.without"), items: guilds.filter((guild) => !guild.has_bot) },
+  ].filter((group) => group.items.length > 0);
 
   return (
-    <main className="page">
-      <h1>{t("servers.title")}</h1>
-      <p className="muted">{t(guilds.length ? "servers.text" : "servers.empty")}</p>
-      <ul className="guilds">
-        {guilds.map((guild) => (
-          <li key={guild.id} data-inactive={!guild.has_bot || undefined}>
-            <GuildIcon guild={guild} />
-            <span className="guild-name">{guild.name}</span>
-            {guild.has_bot ? (
-              <Link className="button primary" to={`/servers/${guild.id}`}>
-                {t("servers.configure")}
-                <span className="visually-hidden"> {guild.name}</span>
-              </Link>
-            ) : (
-              <a
-                className="button"
-                href={`${meta.invite_url}&guild_id=${guild.id}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t("servers.add")}
-                <span className="visually-hidden"> {guild.name}</span>
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
+    <Shell>
+      <header className="section-heading with-action">
+        <h1>{t("servers.title")}</h1>
+        <p className="muted">{t(guilds.length ? "servers.text" : "servers.empty")}</p>
+        <a className="button" href={meta.invite_url} target="_blank" rel="noreferrer">
+          <Plus size={18} />
+          {t("login.invite")}
+        </a>
+      </header>
+      {groups.map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          <ul className="guild-cards">
+            {group.items.map((guild) => (
+              <GuildCard key={guild.id} guild={guild} />
+            ))}
+          </ul>
+        </section>
+      ))}
       {guilds.some((guild) => !guild.has_bot) && <p className="hint">{t("servers.refresh")}</p>}
-    </main>
+    </Shell>
   );
 }
