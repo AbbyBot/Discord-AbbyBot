@@ -1,6 +1,7 @@
 {
   "errors": {
     "command_not_found": "That command is no longer available. Discord may take a moment to refresh the command list.",
+    "administrators_only": "Only the owner and the administrators of this server can do that.",
     "guild_only": "This command can only be used inside a server.",
     "cooldown": "Easy there! Try again in {seconds} seconds.",
     "unexpected": "Something went wrong on my side. Please try again later.",
@@ -9,6 +10,7 @@
     "service_unavailable": "{service} is not answering right now. Try again in a moment."
   },
   "commands": {
+    "set_language": "Change AbbyBot's language in this server.",
     "help": "Show the list of available commands.",
     "ping": "Check AbbyBot's latency.",
     "code": "Send a code snippet nicely formatted.",
@@ -37,6 +39,9 @@
     "birthday_set": "Tell AbbyBot your birthday.",
     "birthday_remove": "Make AbbyBot forget your birthday.",
     "birthday_upcoming": "See the next birthdays of this server."
+  },
+  "admin": {
+    "language_set": "Done! From now on I will speak English in this server."
   },
   "help": {
     "title": "Help",
@@ -188,6 +193,7 @@
     }
   },
   "params": {
+    "language": "The new language",
     "search_name": "Name, in any language",
     "animal": "Which animal",
     "action": "What you do",
@@ -399,6 +405,7 @@
       "someone": "A moderator"
     },
     "permission": {
+      "administrator": "Administrator",
       "moderate_members": "Timeout Members",
       "kick_members": "Kick Members",
       "ban_members": "Ban Members",
