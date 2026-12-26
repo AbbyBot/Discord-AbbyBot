@@ -13,6 +13,7 @@ from arq.connections import RedisSettings
 
 from abbybot_core.config import CoreSettings, get_core_settings
 from abbybot_core.db import Database
+from abbybot_core.db.schema import require_current_schema
 from abbybot_core.images import ImageEffect
 from abbybot_core.log import configure_logging
 from abbybot_core.queue import PROCESS_IMAGE_JOB, MemoryQueue
@@ -95,6 +96,7 @@ class WorkerSettings:
 def main() -> None:
     settings = get_core_settings()
     configure_logging(settings.log_level)
+    require_current_schema(settings.database_url)
     assert process_image.__name__ == PROCESS_IMAGE_JOB
     # arq types its settings as a base class it never requires subclassing.
     run_worker(

@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from abbybot_bot.bot import AbbyBot
 from abbybot_bot.config import BotSettings, get_bot_settings
+from abbybot_core.db.schema import require_current_schema
 from abbybot_core.log import configure_logging
 
 log = logging.getLogger("abbybot_bot")
@@ -26,6 +27,7 @@ def main() -> None:
         sys.exit(f"Invalid configuration (check your .env):\n{error}")
 
     configure_logging(settings.log_level)
+    require_current_schema(settings.database_url)
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(run(settings))
     log.info("AbbyBot stopped")

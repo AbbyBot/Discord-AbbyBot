@@ -119,7 +119,9 @@ uv run alembic revision --autogenerate -m "describe the change"
 uv run alembic upgrade head
 ```
 
-Review the generated file in `database/migrations/versions/` before committing it.
+Review the generated file in `database/migrations/versions/` before committing it, and add its identifier to `REVISIONS` in `core/src/abbybot_core/db/schema.py` (a test fails if you forget).
+
+The bot, the worker and the API check this list when they start. If the database is missing migrations they stop and say which command to run.
 
 ## Docker
 
