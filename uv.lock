@@ -29,7 +29,7 @@ dev = [
 
 [[package]]
 name = "abbybot-api"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "api" }
 dependencies = [
     { name = "abbybot-core" },
@@ -50,7 +50,7 @@ requires-dist = [
 
 [[package]]
 name = "abbybot-bot"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "discord-abbybot" }
 dependencies = [
     { name = "abbybot-core" },
@@ -69,7 +69,7 @@ requires-dist = [
 
 [[package]]
 name = "abbybot-core"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "core" }
 dependencies = [
     { name = "aiobotocore" },
@@ -98,7 +98,7 @@ requires-dist = [
 
 [[package]]
 name = "abbybot-worker"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "worker" }
 dependencies = [
     { name = "abbybot-core" },
