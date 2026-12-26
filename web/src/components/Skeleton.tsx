@@ -78,14 +78,9 @@ function OverviewSkeleton() {
   );
 }
 
-export function GuildSkeleton({ overview }: { overview: boolean }) {
-  if (overview) return <OverviewSkeleton />;
+function PanelBones() {
   return (
-    <Bones>
-      <div className="section-heading">
-        <Bone w="11rem" h="2.1rem" />
-        <Bone w="min(22rem, 90%)" h="1.5rem" />
-      </div>
+    <>
       {times(3, (index) => (
         <div key={index} className="panel bone-panel">
           <Bone w="1.25rem" h="1.25rem" round />
@@ -96,6 +91,27 @@ export function GuildSkeleton({ overview }: { overview: boolean }) {
           <Bone w="2.75rem" h="1.6rem" />
         </div>
       ))}
+    </>
+  );
+}
+
+export function RowsSkeleton() {
+  return (
+    <Bones>
+      <PanelBones />
+    </Bones>
+  );
+}
+
+export function GuildSkeleton({ overview }: { overview: boolean }) {
+  if (overview) return <OverviewSkeleton />;
+  return (
+    <Bones>
+      <div className="section-heading">
+        <Bone w="11rem" h="2.1rem" />
+        <Bone w="min(22rem, 90%)" h="1.5rem" />
+      </div>
+      <PanelBones />
     </Bones>
   );
 }

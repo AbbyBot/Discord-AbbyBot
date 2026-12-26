@@ -5,7 +5,11 @@ import discord
 import pytest
 
 from abbybot_bot.ui.bursts import MAX_CHARACTERS, BurstGate, EmbedOutbox
+from abbybot_core.deliveries import Delivery
 from abbybot_core.i18n import Locale
+
+
+async def ignore(source: object, result: Delivery) -> None: ...
 
 
 class Channel:
@@ -20,14 +24,14 @@ class Channel:
 
 async def test_outbox_sends_by_itself_and_then_starts_over(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(EmbedOutbox, "INTERVAL", 0.01)
-    outbox, channel = EmbedOutbox(), Channel()
+    outbox, channel = EmbedOutbox(ignore), Channel()
     target: Any = channel
     for _ in range(3):
-        await outbox.send(target, discord.Embed(title="x"), Locale.EN)
+        await outbox.send(target, discord.Embed(title="x"), Locale.EN, 1)
     assert len(channel.sent) == 1
     await asyncio.sleep(0.1)
     assert [len(message["embeds"]) for message in channel.sent] == [1, 2]
-    await outbox.send(target, discord.Embed(title="x"), Locale.EN)
+    await outbox.send(target, discord.Embed(title="x"), Locale.EN, 1)
     assert len(channel.sent) == 3  # quiet again: no waiting
     await outbox.close()
 
@@ -36,10 +40,10 @@ async def test_outbox_respects_the_size_limit_and_counts_the_excess(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(EmbedOutbox, "MAX_WAITING", 4)
-    outbox, channel = EmbedOutbox(), Channel()
+    outbox, channel = EmbedOutbox(ignore), Channel()
     target: Any = channel
     for _ in range(8):
-        await outbox.send(target, discord.Embed(description="x" * 2500), Locale.EN)
+        await outbox.send(target, discord.Embed(description="x" * 2500), Locale.EN, 1)
     await outbox.flush()
     for message in channel.sent:
         assert sum(map(len, message["embeds"])) <= MAX_CHARACTERS

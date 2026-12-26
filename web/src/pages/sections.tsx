@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { GuildDetail, Locale, LogCategory, Modules, Settings } from "../api";
+import type { GuildDetail, Locale, LogCategory, Modules, Settings, TestKind } from "../api";
 import {
   ChannelPicker,
   Check,
@@ -24,6 +24,7 @@ import {
 } from "../components/fields";
 import { MessageEditor } from "../components/MessageEditor";
 import { Picker } from "../components/Picker";
+import { TestButton } from "../components/TestButton";
 import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
 
@@ -31,6 +32,8 @@ export interface SectionProps {
   detail: GuildDetail;
   /** Ask Discord again for `detail`. */
   sync: () => Promise<void>;
+  /** Have AbbyBot send a test message with the settings in the editor. */
+  test: (kind: TestKind) => Promise<void>;
   settings: Settings;
   update: (change: Partial<Omit<Settings, "modules">>) => void;
   updateModule: <K extends keyof Modules>(name: K, change: Partial<Modules[K]>) => void;
@@ -120,6 +123,7 @@ function ChannelMessage({
   detail,
   settings,
   updateModule,
+  test,
 }: SectionProps & { name: "welcome" | "goodbye" }) {
   const { t } = useI18n();
   const { meta } = useSession();
@@ -149,6 +153,7 @@ function ChannelMessage({
         checked={config.embed}
         onChange={(embed) => updateModule(name, { embed })}
       />
+      <TestButton onTest={() => test(name)} />
     </Panel>
   );
 }
@@ -156,7 +161,7 @@ function ChannelMessage({
 export function WelcomeSection(props: SectionProps) {
   const { t } = useI18n();
   const { meta } = useSession();
-  const { detail, settings, updateModule } = props;
+  const { detail, settings, updateModule, test } = props;
   const config = settings.modules.welcome;
   return (
     <>
@@ -176,6 +181,7 @@ export function WelcomeSection(props: SectionProps) {
           detail={detail}
           onChange={(dm_message) => updateModule("welcome", { dm_message })}
         />
+        <TestButton onTest={() => test("welcome_dm")} />
       </Panel>
     </>
   );
@@ -240,6 +246,7 @@ function LogPanel({
   detail,
   settings,
   updateModule,
+  test,
 }: SectionProps & { category: LogCategory; events: string[] }) {
   const { t } = useI18n();
   const name = `log_${category}` as const;
@@ -278,6 +285,7 @@ function LogPanel({
           onChange={(ignored_channel_ids) => updateModule(name, { ignored_channel_ids })}
         />
       )}
+      <TestButton onTest={() => test(name)} />
     </Panel>
   );
 }

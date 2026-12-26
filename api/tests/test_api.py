@@ -18,9 +18,11 @@ from abbybot_api.discord import DiscordClient
 from abbybot_api.permissions import ALL, POST_EMBEDS, channel_permissions, guild_permissions
 from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
+from abbybot_core.deliveries import Delivery, DeliveryProblem
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
-from abbybot_core.services import GuildSettings
+from abbybot_core.samples import SampleKind
+from abbybot_core.services import Actor, GuildSettings
 
 WEB = "http://localhost:5173"
 ADMIN, PLAIN, NO_BOT = "100", "200", "300"
@@ -86,6 +88,7 @@ class FakeGuilds:
     """Stands in for GuildService: ADMIN and PLAIN have the bot."""
 
     def __init__(self) -> None:
+        self.actors: list[Actor] = []
         self.settings = {
             id_: GuildSettings(id_, Locale.EN, True) for id_ in (int(ADMIN), int(PLAIN))
         }
@@ -97,8 +100,9 @@ class FakeGuilds:
         return self.settings.get(guild_id)
 
     async def update(
-        self, guild_id: int, *, locale: Any, events_enabled: Any, modules: dict[str, Any]
+        self, guild_id: int, *, locale: Any, events_enabled: Any, modules: Any, actor: Actor
     ) -> GuildSettings:
+        self.actors.append(actor)
         current = self.settings[guild_id]
         self.settings[guild_id] = replace(
             current,
@@ -107,6 +111,27 @@ class FakeGuilds:
             config=GuildConfig(**(dict(current.config) | modules)),
         )
         return self.settings[guild_id]
+
+
+class FakeBot:
+    """Stands in for the bot: its test messages and its delivery problems."""
+
+    def __init__(self) -> None:
+        self.result = Delivery.SENT
+        self.asked: list[tuple[int, int, SampleKind]] = []
+        self.failing = {"welcome", "goodbye"}
+
+    async def send(self, guild_id: int, user_id: int, kind: Any, locale: Any, config: Any) -> Any:
+        self.asked.append((guild_id, user_id, kind))
+        return self.result
+
+    async def record(self, guild_id: int, module: str, result: Delivery) -> None: ...
+
+    async def problems(self, guild_id: int) -> list[DeliveryProblem]:
+        return [DeliveryProblem(m, Delivery.FORBIDDEN, 1.0) for m in sorted(self.failing)]
+
+    async def clear(self, guild_id: int, modules: Any) -> None:
+        self.failing -= set(modules)
 
 
 def fake_discord(request: httpx.Request) -> httpx.Response:
@@ -180,13 +205,22 @@ def discord() -> Discord:
 
 
 @pytest.fixture
+def abbybot() -> FakeBot:
+    return FakeBot()
+
+
+@pytest.fixture
 async def client(
-    settings: ApiSettings, sessions: MemorySessions, store: MemoryStore, discord: Discord
+    settings: ApiSettings,
+    sessions: MemorySessions,
+    store: MemoryStore,
+    discord: Discord,
+    abbybot: FakeBot,
 ) -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
         api = DiscordClient(settings, http)
-        context = Context(settings, api, Directory(api, store), sessions, guilds)
+        context = Context(settings, api, Directory(api, store), sessions, guilds, abbybot, abbybot)
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
         async with httpx.AsyncClient(
@@ -462,6 +496,67 @@ async def test_failed_sync_says_so(
     discord.limited = LIMITED
     assert (await logged_in.post("/api/sync")).json()["detail"] == "discord_rate_limited"
     assert (await logged_in.get("/api/guilds")).status_code == 200  # the copy is still there
+
+
+# --- test messages and delivery problems ---------------------------------------------------------
+
+TEST_URL = f"/api/guilds/{ADMIN}/test"
+
+
+def test_body(kind: str = "goodbye", **config: Any) -> dict[str, Any]:
+    module = "welcome" if kind == "welcome_dm" else kind
+    config = config or {"enabled": True, "channel_id": CHANNEL}
+    return {"kind": kind, "locale": "es", "settings": {module: config}}
+
+
+test_body.__test__ = False  # type: ignore[attr-defined]
+
+
+async def test_test_message(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    assert (await logged_in.post(TEST_URL, json=test_body())).status_code == 204
+    assert abbybot.asked == [(int(ADMIN), 7, SampleKind.GOODBYE)]
+    again = await logged_in.post(TEST_URL, json=test_body())
+    assert (again.status_code, again.json()["detail"]) == (429, "test_cooldown")
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        (test_body(enabled=True, channel_id=ELSEWHERE), "unknown_channel"),
+        (test_body(enabled=False, channel_id=ELSEWHERE), "invalid_data"),
+        (test_body("welcome_dm", dm_enabled=False), "invalid_data"),
+        (test_body("nope"), "invalid_data"),
+        ({"kind": "welcome", "locale": "es", "settings": {}}, "invalid_data"),
+    ],
+)
+async def test_test_messages_only_go_to_own_channels(
+    logged_in: httpx.AsyncClient, abbybot: FakeBot, body: dict[str, Any], code: str
+) -> None:
+    response = await logged_in.post(TEST_URL, json=body)
+    assert (response.status_code, response.json()["detail"]) == (422, code)
+    assert abbybot.asked == []
+
+
+async def test_test_messages_need_access(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    response = await logged_in.post(f"/api/guilds/{PLAIN}/test", json=test_body())
+    assert response.status_code == 404
+    assert (await logged_in.get(f"/api/guilds/{PLAIN}/history")).status_code == 404
+    assert abbybot.asked == []
+
+
+async def test_failed_test_message(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    abbybot.result = Delivery.FORBIDDEN
+    response = await logged_in.post(TEST_URL, json=test_body("welcome_dm", dm_enabled=True))
+    assert (response.status_code, response.json()["detail"]) == (409, "test_dm_closed")
+
+
+async def test_problems_are_shown_until_the_module_is_saved(logged_in: httpx.AsyncClient) -> None:
+    detail = (await logged_in.get(f"/api/guilds/{ADMIN}")).json()
+    assert [p["module"] for p in detail["problems"]] == ["goodbye", "welcome"]
+    patch = {"goodbye": {"enabled": True, "channel_id": CHANNEL}}
+    await logged_in.patch(f"/api/guilds/{ADMIN}/settings", json=patch)
+    detail = (await logged_in.get(f"/api/guilds/{ADMIN}")).json()
+    assert [p["module"] for p in detail["problems"]] == ["welcome"]
 
 
 # --- permissions and static files ----------------------------------------------------------------

@@ -27,7 +27,9 @@ from abbybot_api.sessions import RedisSessionStore
 from abbybot_api.snapshots import RedisSnapshotStore
 from abbybot_core.cache import NullCache
 from abbybot_core.db import Database
+from abbybot_core.deliveries import RedisDeliveries
 from abbybot_core.errors import GuildNotRegisteredError
+from abbybot_core.samples import BotOfflineError, RedisSamples
 from abbybot_core.services import GuildService
 from abbybot_core.signals import RedisGuildSignals
 
@@ -67,6 +69,8 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     directory=Directory(discord, RedisSnapshotStore(redis)),
                     sessions=RedisSessionStore(redis),
                     guilds=GuildService(database, NullCache(), RedisGuildSignals(redis)),
+                    deliveries=RedisDeliveries(redis),
+                    samples=RedisSamples(redis),
                 )
                 yield
         finally:
@@ -113,6 +117,10 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
     async def not_there(_: Request, error: Exception) -> JSONResponse:
         log.info("Guild not reachable: %s", error)
         return JSONResponse({"detail": "bot_not_in_guild"}, 404)
+
+    @app.exception_handler(BotOfflineError)
+    async def bot_offline(_: Request, __: Exception) -> JSONResponse:
+        return JSONResponse({"detail": "bot_offline"}, 503)
 
     @app.exception_handler(DiscordRateLimitedError)
     async def rate_limited(_: Request, error: DiscordRateLimitedError) -> JSONResponse:

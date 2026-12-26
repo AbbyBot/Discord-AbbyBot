@@ -1,5 +1,6 @@
 """The logged-in user, their servers and each server's configuration."""
 
+from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode
 
@@ -25,6 +26,7 @@ from abbybot_api.permissions import (
     guild_permissions,
 )
 from abbybot_api.profiles import BotOut, ProfileOut, bot_from_member
+from abbybot_core.deliveries import Delivery, DeliveryProblem
 from abbybot_core.guild_config import (
     MAX_AUTOROLES,
     MAX_MESSAGE_LENGTH,
@@ -38,7 +40,8 @@ from abbybot_core.guild_config import (
     events_of,
 )
 from abbybot_core.i18n import Locale, messages
-from abbybot_core.services import GuildSettings
+from abbybot_core.samples import SampleKind
+from abbybot_core.services import Actor, GuildSettings
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
 
@@ -104,6 +107,7 @@ class GuildDetail(BaseModel):
     channels: list[ChannelOut]
     roles: list[RoleOut]
     missing_permissions: list[str]
+    problems: list[DeliveryProblem]  # messages or roles that could not be delivered
 
 
 class MetaOut(BaseModel):
@@ -140,6 +144,24 @@ class SettingsPatch(BaseModel):
     def modules(self) -> dict[str, BaseModel]:
         values = {name: getattr(self, name) for name in GuildConfig.model_fields}
         return {name: value for name, value in values.items() if value is not None}
+
+
+class TestIn(BaseModel):
+    """A module as it is in the editor, saved or not."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: SampleKind
+    locale: Locale
+    settings: SettingsPatch
+
+
+class HistoryOut(BaseModel):
+    id: int
+    user_name: str | None
+    module: str
+    changes: dict[str, tuple[Any, Any]]
+    at: datetime
 
 
 @router.get("/meta")
@@ -269,6 +291,7 @@ async def _detail(context: Context, guild: dict[str, Any], *, refresh: bool = Fa
         channels=channels,
         roles=roles,
         missing_permissions=missing,
+        problems=await context.deliveries.problems(guild_id),
     )
 
 
@@ -289,7 +312,7 @@ async def sync_guild(
 
 @router.patch("/guilds/{guild_id}/settings")
 async def update_settings(
-    context: ContextDep, guild: GuildDep, guild_id: int, patch: SettingsPatch
+    context: ContextDep, login: LoginDep, guild: GuildDep, guild_id: int, patch: SettingsPatch
 ) -> SettingsOut:
     current = await _active_settings(context, guild_id)
     modules = patch.modules()
@@ -297,11 +320,44 @@ async def update_settings(
         await _check_targets(context, guild_id, modules)
     if not modules and patch.locale is None and patch.events_enabled is None:
         return SettingsOut.of(current)
-    return SettingsOut.of(
-        await context.guilds.update(
-            guild_id, locale=patch.locale, events_enabled=patch.events_enabled, modules=modules
-        )
+    updated = await context.guilds.update(
+        guild_id,
+        locale=patch.locale,
+        events_enabled=patch.events_enabled,
+        modules=modules,
+        actor=Actor(int(login.session.user_id), login.session.username),
     )
+    await context.deliveries.clear(guild_id, modules)  # they may be fixed now
+    return SettingsOut.of(updated)
+
+
+@router.get("/guilds/{guild_id}/history")
+async def guild_history(context: ContextDep, guild: GuildDep, guild_id: int) -> list[HistoryOut]:
+    return [
+        HistoryOut(id=e.id, user_name=e.user_name, module=e.module, changes=e.changes, at=e.at)
+        for e in await context.guilds.history(guild_id)
+    ]
+
+
+@router.post("/guilds/{guild_id}/test", status_code=204)
+async def send_test(
+    context: ContextDep, login: LoginDep, guild: GuildDep, guild_id: int, test: TestIn
+) -> None:
+    """Have AbbyBot send a message as if the event had just happened to the user."""
+    await _active_settings(context, guild_id)
+    module = getattr(test.settings, test.kind.module)
+    dm = test.kind is SampleKind.WELCOME_DM
+    if module is None or not (module.dm_enabled if dm else module.enabled):
+        raise HTTPException(422, "invalid_data")
+    await _check_targets(context, guild_id, {test.kind.module: module})
+    wait = await context.directory.claim_test(login.session.user_id)
+    if wait:
+        raise HTTPException(429, "test_cooldown", {"Retry-After": str(wait)})
+    result = await context.samples.send(
+        guild_id, int(login.session.user_id), test.kind, test.locale, module
+    )
+    if result is not Delivery.SENT:
+        raise HTTPException(409, f"test_{'dm_closed' if dm else result.value}")
 
 
 async def _check_targets(context: Context, guild_id: int, modules: dict[str, BaseModel]) -> None:

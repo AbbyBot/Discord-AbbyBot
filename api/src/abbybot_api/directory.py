@@ -22,6 +22,7 @@ USER_GUILDS = Lifetime(fresh=5 * MINUTE, keep=15 * MINUTE)
 GUILD = Lifetime(fresh=10 * MINUTE, keep=24 * HOUR)
 
 SYNC_COOLDOWN = 30  # seconds between manual syncs of one user, whatever they sync
+TEST_COOLDOWN = 5  # seconds between test messages of one user
 
 
 class Directory:
@@ -101,6 +102,10 @@ class Directory:
     async def claim_sync(self, user_id: str) -> int:
         """0 if the user may sync now; otherwise the seconds left to wait."""
         return await self._store.claim(f"sync:{user_id}", SYNC_COOLDOWN)
+
+    async def claim_test(self, user_id: str) -> int:
+        """Like ``claim_sync``, for test messages."""
+        return await self._store.claim(f"test:{user_id}", TEST_COOLDOWN)
 
     async def forget_session(self, session_id: str) -> None:
         await self._store.delete(f"profile:{session_id}", f"guilds:{session_id}")

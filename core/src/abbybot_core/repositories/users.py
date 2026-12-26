@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from abbybot_core.db.models import Member, MentionCounter, User
 from abbybot_core.repositories._util import chunks
+from abbybot_core.repositories.history import HistoryRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +77,7 @@ class UserRepository:
         await self.ensure([UserInfo(id=user_id)])
         await self._session.execute(delete(Member).where(Member.user_id == user_id))
         await self._session.execute(delete(MentionCounter).where(MentionCounter.user_id == user_id))
+        await HistoryRepository(self._session).forget_user(user_id)
         await self._session.execute(
             update(User)
             .where(User.id == user_id)

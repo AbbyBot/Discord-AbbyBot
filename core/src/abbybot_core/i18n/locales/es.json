@@ -152,6 +152,14 @@
       "target": "Elemento",
       "changes": "Cambios"
     },
-    "omitted": "Pasaron demasiadas cosas a la vez. Eventos sin mostrar: **{count}**."
+    "omitted": "Pasaron demasiadas cosas a la vez. Eventos sin mostrar: **{count}**.",
+    "sample_title": "Mensaje de prueba",
+    "sample": {
+      "moderation": "Todo funciona. Aquí se registrarán los baneos, expulsiones y aislamientos. Pedido por {user} desde el panel.",
+      "members": "Todo funciona. Aquí se registrarán las entradas, salidas y cambios de perfil. Pedido por {user} desde el panel.",
+      "messages": "Todo funciona. Aquí se registrarán los mensajes editados y borrados. Pedido por {user} desde el panel.",
+      "server": "Todo funciona. Aquí se registrarán los cambios del servidor. Pedido por {user} desde el panel.",
+      "voice": "Todo funciona. Aquí se registrarán la actividad de los canales de voz. Pedido por {user} desde el panel."
+    }
   }
 }

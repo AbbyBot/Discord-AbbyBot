@@ -28,12 +28,15 @@ class GuildRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get_settings(self, guild_id: int) -> SettingsRow | None:
-        """``(id, locale, events_enabled, settings)`` of an active guild, or ``None``."""
-        result = await self._session.execute(
-            select(*_SETTINGS_COLUMNS).where(Guild.id == guild_id, Guild.left_at.is_(None))
-        )
-        return result.one_or_none()
+    async def get_settings(self, guild_id: int, *, lock: bool = False) -> SettingsRow | None:
+        """``(id, locale, events_enabled, settings)`` of an active guild, or ``None``.
+
+        ``lock`` keeps others from changing it until the transaction ends.
+        """
+        query = select(*_SETTINGS_COLUMNS).where(Guild.id == guild_id, Guild.left_at.is_(None))
+        if lock:
+            query = query.with_for_update()
+        return (await self._session.execute(query)).one_or_none()
 
     async def upsert(self, info: GuildInfo) -> SettingsRow:
         """Insert or refresh a guild, keeping its settings. Re-activates guilds that were left."""

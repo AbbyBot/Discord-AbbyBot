@@ -9,18 +9,22 @@ from dataclasses import dataclass, field
 import discord
 
 from abbybot_bot.ui.channels import GuildMessageable, send_safely
+from abbybot_core.deliveries import Delivery
 from abbybot_core.i18n import Locale, t
 
 MAX_EMBEDS = 10  # per message, set by Discord
 MAX_CHARACTERS = 6000  # of all the embeds of a message, set by Discord
 CLOSING_TIME = 5.0  # seconds to send what is left when the bot stops
 
+# Receives where the embeds came from (as given to ``send``) and what happened to them.
+type Report = Callable[[Hashable, Delivery], Awaitable[None]]
+
 
 @dataclass(slots=True)
 class _Queue:
     channel: GuildMessageable
     locale: Locale
-    embeds: deque[discord.Embed] = field(default_factory=deque)
+    embeds: deque[tuple[Hashable, discord.Embed]] = field(default_factory=deque)
     omitted: int = 0
 
 
@@ -30,18 +34,21 @@ class EmbedOutbox:
     INTERVAL = 2.0  # seconds between messages to the same channel
     MAX_WAITING = 300  # per channel; beyond this they are only counted
 
-    def __init__(self) -> None:
+    def __init__(self, report: Report) -> None:
+        self._report = report
         self._queues: dict[int, _Queue] = {}
         self._tasks: dict[int, asyncio.Task[None]] = {}
 
-    async def send(self, channel: GuildMessageable, embed: discord.Embed, locale: Locale) -> None:
+    async def send(
+        self, channel: GuildMessageable, embed: discord.Embed, locale: Locale, source: Hashable
+    ) -> None:
         queue = self._queues.get(channel.id)
         if queue is None:
             self._queues[channel.id] = _Queue(channel, locale)
             self._tasks[channel.id] = asyncio.create_task(self._drain(channel.id))
-            await self._post(channel, [embed])
+            await self._post(channel, [(source, embed)])
         elif len(queue.embeds) < self.MAX_WAITING:
-            queue.embeds.append(embed)
+            queue.embeds.append((source, embed))
         else:
             queue.omitted += 1
 
@@ -73,10 +80,10 @@ class EmbedOutbox:
             await self._send_next(queue)
 
     async def _send_next(self, queue: _Queue) -> None:
-        batch: list[discord.Embed] = []
+        batch: list[tuple[Hashable, discord.Embed]] = []
         size = 0
         while queue.embeds and len(batch) < MAX_EMBEDS:
-            size += len(queue.embeds[0])
+            size += len(queue.embeds[0][1])
             if batch and size > MAX_CHARACTERS:
                 break
             batch.append(queue.embeds.popleft())
@@ -86,16 +93,20 @@ class EmbedOutbox:
             queue.omitted = 0
         await self._post(queue.channel, batch, note)
 
-    @staticmethod
     async def _post(
-        channel: GuildMessageable, embeds: list[discord.Embed], content: str | None = None
+        self,
+        channel: GuildMessageable,
+        batch: list[tuple[Hashable, discord.Embed]],
+        content: str | None = None,
     ) -> None:
-        await send_safely(
+        result = await send_safely(
             channel,
             content=content,
-            embeds=embeds,
+            embeds=[embed for _, embed in batch],
             allowed_mentions=discord.AllowedMentions.none(),
         )
+        for source in {source for source, _ in batch}:
+            await self._report(source, result)
 
 
 class BurstGate:

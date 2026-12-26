@@ -9,6 +9,8 @@ import pytest
 
 from abbybot_bot.cogs.greetings import Greetings
 from abbybot_bot.cogs.logs import SERVER_ACTIONS, Logs
+from abbybot_bot.cogs.samples import Samples
+from abbybot_core.deliveries import Delivery
 from abbybot_core.guild_config import (
     AutoroleConfig,
     GoodbyeConfig,
@@ -19,6 +21,7 @@ from abbybot_core.guild_config import (
     WelcomeConfig,
 )
 from abbybot_core.i18n import Locale, messages
+from abbybot_core.samples import SampleKind, SampleRequest
 from abbybot_core.services import GuildSettings
 
 NOW = discord.utils.utcnow()
@@ -71,11 +74,20 @@ class World:
         async def participates(user_id: int) -> bool:
             return user_id != OPTED_OUT
 
+        self.results: dict[str, Delivery] = {}
+
+        async def record(guild_id: int, module: str, result: Delivery) -> None:
+            self.results[module] = result
+
+        async def get_settings(_: int) -> GuildSettings:
+            return await settings(None)
+
         self.bot: Any = SimpleNamespace(
+            deliveries=SimpleNamespace(record=record),
             user=SimpleNamespace(id=999),
             get_guild=lambda _: self.guild,
             services=SimpleNamespace(
-                guilds=SimpleNamespace(get_or_register=settings),
+                guilds=SimpleNamespace(get_or_register=settings, get_settings=get_settings),
                 users=SimpleNamespace(participates=participates),
             ),
         )
@@ -142,6 +154,7 @@ async def test_welcome_message_dm_and_roles() -> None:
     assert world.channel.sent[0]["content"] == "Hey Abby"
     assert world.channel.sent[0]["allowed_mentions"].everyone is False
     assert "Home" in member.dms[0]["content"]
+    assert world.results == {"welcome": Delivery.SENT, "autorole": Delivery.SENT}
     assert member.given == [1]  # not managed roles, roles above the bot or deleted ones
 
 
@@ -176,6 +189,7 @@ async def test_deleted_channel_is_ignored() -> None:
     world = World(GuildConfig(goodbye=GoodbyeConfig(enabled=True, channel_id=404)))
     await Greetings(world.bot).on_member_remove(world.member())
     assert world.channel.sent == []
+    assert world.results == {"goodbye": Delivery.CHANNEL_MISSING}
 
 
 async def test_a_raid_is_summed_up() -> None:
@@ -344,6 +358,70 @@ async def test_many_logs_are_grouped_without_losing_any() -> None:
     assert len(world.channel.sent) == 1
     assert len(await titles(world, cog)) == 25
     assert [len(message["embeds"]) for message in world.channel.sent] == [1, 10, 10, 4]
+
+
+# --- delivery problems and test messages ---------------------------------------------------------
+
+
+async def test_roles_abbybot_cannot_give_are_reported() -> None:
+    world = World(GuildConfig(autorole=AutoroleConfig(enabled=True, role_ids=[3])))
+    await Greetings(world.bot).on_member_join(world.member())
+    assert world.results == {"autorole": Delivery.ROLES_FORBIDDEN}
+
+
+async def test_logs_report_where_they_came_from() -> None:
+    world = log_world(LogCategory.VOICE)
+    world.channel.send = forbidden  # type: ignore[method-assign]
+    here: Any = SimpleNamespace(channel=FakeChannel(20))
+    await Logs(world.bot).on_voice_state_update(
+        world.member(),
+        SimpleNamespace(channel=None),
+        here,  # type: ignore[arg-type]
+    )
+    assert world.results == {"log_voice": Delivery.FORBIDDEN}
+
+
+async def forbidden(**_: Any) -> None:
+    response: Any = SimpleNamespace(status=403, reason="Forbidden")
+    raise discord.Forbidden(response, "Missing Access")
+
+
+def sample(world: World, kind: SampleKind, config: Any) -> SampleRequest:
+    member = world.member()
+    world.guild.get_member = {member.id: member}.get
+    return SampleRequest(
+        id="x",
+        guild_id=1,
+        user_id=member.id,
+        kind=kind,
+        locale=Locale.ES,
+        config=config.model_dump(mode="json"),
+    )
+
+
+async def test_samples_look_like_the_real_message() -> None:
+    config = WelcomeConfig(enabled=True, channel_id=10, message="Hey {user_name}", embed=False)
+    world = World(GuildConfig(welcome=config))
+    request = sample(world, SampleKind.WELCOME, config)
+    assert await Samples(world.bot).send(request) is Delivery.SENT
+    assert world.channel.sent[0]["content"] == "Hey Abby"
+    assert world.results == {"welcome": Delivery.SENT}
+
+
+async def test_samples_of_unsaved_channels_are_not_recorded() -> None:
+    world = World(GuildConfig(goodbye=GoodbyeConfig(enabled=True, channel_id=10)))
+    request = sample(world, SampleKind.GOODBYE, GoodbyeConfig(enabled=True, channel_id=404))
+    assert await Samples(world.bot).send(request) is Delivery.CHANNEL_MISSING
+    assert world.results == {}
+
+
+@pytest.mark.parametrize("category", list(LogCategory))
+async def test_log_samples(category: LogCategory) -> None:
+    world = log_world(category)
+    config = LogConfig(enabled=True, channel_id=10)
+    request = sample(world, SampleKind(f"log_{category.value}"), config)
+    assert await Samples(world.bot).send(request) is Delivery.SENT
+    assert world.channel.sent[0]["embed"].title == "Mensaje de prueba"
 
 
 def test_every_log_title_is_translated() -> None:

@@ -9,6 +9,8 @@ from abbybot_api.config import ApiSettings
 from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
 from abbybot_api.sessions import Session, SessionStore
+from abbybot_core.deliveries import Deliveries
+from abbybot_core.samples import SampleSender
 from abbybot_core.services import GuildService
 
 SESSION_COOKIE = "abbybot_session"
@@ -23,6 +25,8 @@ class Context:
     directory: Directory
     sessions: SessionStore
     guilds: GuildService
+    deliveries: Deliveries
+    samples: SampleSender
 
     async def end_session(self, session_id: str) -> None:
         await self.sessions.delete(session_id)

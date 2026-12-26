@@ -1,7 +1,8 @@
 """User-level data and participation (privacy) choices.
 
 Participation is opt-out. A user who opts out has every stored detail erased (memberships,
-mention counters, username, birthday) and is ignored by every feature until they opt back in.
+mention counters, username, birthday, their name in the settings history) and is ignored by every
+feature until they opt back in.
 Features must check :meth:`UserService.participates` (or filter through the repositories) before
 storing or acting on anything about a user.
 """

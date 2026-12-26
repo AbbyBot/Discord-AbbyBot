@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 
-import type { GuildDetail, LogCategory, Settings } from "../api";
+import type { GuildDetail, LogCategory, Modules, Settings } from "../api";
 import { guildBannerUrl } from "../cdn";
 import { GuildIcon } from "../components/Avatar";
 import { SyncButton } from "../components/SyncButton";
@@ -23,6 +23,8 @@ type Section = "general" | "welcome" | "goodbye" | "autorole" | "logs";
 
 interface Row {
   key: string;
+  /** The setting it stands for, to match delivery problems. */
+  module?: keyof Modules;
   section: Section;
   icon: LucideIcon;
   name: string;
@@ -54,6 +56,7 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
     const config = settings.modules[`log_${category}`];
     return {
       key: category,
+      module: `log_${category}`,
       section: "logs",
       icon: LOG_ICONS[category],
       name: t(`logs.${category}`),
@@ -74,6 +77,7 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
       rows: [
         {
           key: "welcome",
+          module: "welcome",
           section: "welcome",
           icon: Hand,
           name: t("section.welcome"),
@@ -83,6 +87,7 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
         },
         {
           key: "goodbye",
+          module: "goodbye",
           section: "goodbye",
           icon: DoorOpen,
           name: t("section.goodbye"),
@@ -92,6 +97,7 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
         },
         {
           key: "autorole",
+          module: "autorole",
           section: "autorole",
           icon: Tags,
           name: t("section.autorole"),
@@ -128,9 +134,17 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
   ];
 }
 
+function relativeTime(seconds: number, locale: string): string {
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const minutes = Math.round((seconds - Date.now() / 1000) / 60);
+  if (minutes > -60) return format.format(minutes, "minute");
+  if (minutes > -24 * 60) return format.format(Math.round(minutes / 60), "hour");
+  return format.format(Math.round(minutes / (24 * 60)), "day");
+}
+
 /** Things that are turned on but cannot work as they are. */
 function useIssues(detail: GuildDetail, settings: Settings, rows: Row[]) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const issues: { key: string; section: Section; text: string }[] = [];
   const { log_moderation, log_server, autorole } = settings.modules;
   const missing = (name: string) => detail.missing_permissions.includes(name);
@@ -150,6 +164,22 @@ function useIssues(detail: GuildDetail, settings: Settings, rows: Row[]) {
       text: channel
         ? t("overview.no_access", { module: row.name, channel: channel.name })
         : t("overview.gone", { module: row.name }),
+    });
+  }
+  // Failures whose cause is not already listed above.
+  for (const problem of detail.problems) {
+    const row = rows.find((candidate) => candidate.module === problem.module);
+    const explained =
+      issues.some((issue) => issue.key === row?.key) ||
+      (problem.module === "autorole" && missing("manage_roles"));
+    if (!row?.on || explained) continue;
+    issues.push({
+      key: row.key,
+      section: row.section,
+      text: t(`problem.${problem.reason}`, {
+        module: row.name,
+        when: relativeTime(problem.at, locale),
+      }),
     });
   }
   return issues;

@@ -99,7 +99,26 @@ export interface GuildDetail {
   channels: Channel[];
   roles: Role[];
   missing_permissions: string[];
+  problems: Problem[];
 }
+
+/** Something AbbyBot tried to send or give, and could not. */
+export interface Problem {
+  module: keyof Modules;
+  reason: "channel_missing" | "forbidden" | "roles_forbidden" | "failed";
+  /** Unix time, in seconds */
+  at: number;
+}
+
+export interface HistoryEntry {
+  id: number;
+  user_name: string | null;
+  module: string;
+  changes: Record<string, [before: unknown, after: unknown]>;
+  at: string;
+}
+
+export type TestKind = "welcome" | "welcome_dm" | "goodbye" | `log_${LogCategory}`;
 
 export interface Meta {
   invite_url: string;
@@ -164,6 +183,13 @@ export const api = {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
+    }),
+  history: (id: string) => request<HistoryEntry[]>(`/guilds/${id}/history`),
+  test: (id: string, kind: TestKind, locale: Locale, settings: SettingsPatch) =>
+    request<void>(`/guilds/${id}/test`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, locale, settings }),
     }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 };

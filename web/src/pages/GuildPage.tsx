@@ -1,6 +1,7 @@
 import {
   DoorOpen,
   Hand,
+  History,
   LayoutDashboard,
   type LucideIcon,
   ScrollText,
@@ -17,6 +18,7 @@ import {
   type Modules,
   type Settings,
   type SettingsPatch,
+  type TestKind,
 } from "../api";
 import { ErrorNotice } from "../components/feedback";
 import { Shell } from "../components/Shell";
@@ -25,6 +27,7 @@ import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
 import { useUnsaved } from "../unsaved";
 import { useLoad } from "../useLoad";
+import { HistorySection } from "./History";
 import { OverviewSection } from "./Overview";
 import {
   AutoroleSection,
@@ -42,6 +45,7 @@ const SECTIONS = {
   goodbye: GoodbyeSection,
   autorole: AutoroleSection,
   logs: LogsSection,
+  history: HistorySection,
 };
 type SectionName = keyof typeof SECTIONS;
 
@@ -52,12 +56,13 @@ const SECTION_ICONS: Record<SectionName, LucideIcon> = {
   goodbye: DoorOpen,
   autorole: Tags,
   logs: ScrollText,
+  history: History,
 };
 
 const GROUPS: { title: Key | null; sections: SectionName[] }[] = [
   { title: null, sections: ["overview", "general"] },
   { title: "group.members", sections: ["welcome", "goodbye", "autorole"] },
-  { title: "group.activity", sections: ["logs"] },
+  { title: "group.activity", sections: ["logs", "history"] },
 ];
 
 /** Which sections do something right now, to mark them in the navigation. */
@@ -165,6 +170,24 @@ function GuildEditor({ loaded, section }: { loaded: GuildDetail; section: Sectio
     return () => clearTimeout(timer);
   }, [status]);
 
+  /** What AbbyBot could not deliver may have changed. Not essential, so failures are ignored. */
+  async function refresh() {
+    try {
+      setDetail(await api.guild(detail.guild.id));
+    } catch {
+      // The next visit will show it.
+    }
+  }
+
+  async function test(kind: TestKind) {
+    const module = kind === "welcome_dm" ? "welcome" : kind;
+    try {
+      await api.test(detail.guild.id, kind, draft.locale, { [module]: draft.modules[module] });
+    } finally {
+      void refresh();
+    }
+  }
+
   async function save() {
     setStatus("saving");
     setProblem(null);
@@ -173,6 +196,7 @@ function GuildEditor({ loaded, section }: { loaded: GuildDetail; section: Sectio
       setSaved(settings);
       setDraft(settings);
       setStatus("done");
+      await refresh();
     } catch (error) {
       setStatus("idle");
       setProblem(error instanceof ApiError ? error.code : "unexpected");
@@ -191,6 +215,7 @@ function GuildEditor({ loaded, section }: { loaded: GuildDetail; section: Sectio
   const props: SectionProps = {
     detail,
     sync,
+    test,
     settings: draft,
     update: (change) => {
       setProblem(null);

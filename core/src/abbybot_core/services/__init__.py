@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from abbybot_core.cache import Cache
 from abbybot_core.db import Database
 from abbybot_core.queue import JobQueue
-from abbybot_core.services.guilds import GuildService, GuildSettings
+from abbybot_core.services.guilds import Actor, GuildService, GuildSettings, HistoryEntry
 from abbybot_core.services.images import ImageJobState, ImageService
 from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
@@ -51,8 +51,10 @@ class Services:
 
 
 __all__ = [
+    "Actor",
     "GuildService",
     "GuildSettings",
+    "HistoryEntry",
     "ImageJobState",
     "ImageService",
     "MemberService",

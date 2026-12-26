@@ -17,8 +17,8 @@ from abbybot_core.db.models import (
 from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
 from abbybot_core.guild_config import AutoroleConfig, WelcomeConfig
 from abbybot_core.i18n import Locale
-from abbybot_core.repositories import GuildInfo, MemberInfo
-from abbybot_core.services import MentionReply, Services
+from abbybot_core.repositories import GuildInfo, MemberInfo, history
+from abbybot_core.services import Actor, MentionReply, Services
 from abbybot_core.services.reactions import ReactionService
 
 GUILD = GuildInfo(id=111, name="Test guild", owner_id=999, member_count=3)
@@ -268,3 +268,45 @@ async def test_deleted_message_reactions_are_occasional(database: Database) -> N
 
     reactions = ReactionService(database, rng=_NeverReact())  # type: ignore[arg-type]
     assert await reactions.deleted_message(3, Locale.EN, user_mention="<@3>") is None
+
+
+# --- settings history --------------------------------------------------------------------------
+
+MARIE = Actor(1, "Marie")
+
+
+async def test_history_keeps_what_changed(services: Services) -> None:
+    await services.guilds.register(GUILD)
+    welcome = WelcomeConfig(enabled=True, channel_id=2**60)
+    await services.guilds.update(
+        GUILD.id, locale=Locale.ES, modules={"welcome": welcome}, actor=MARIE
+    )
+    await services.guilds.update(GUILD.id, modules={"welcome": welcome}, actor=MARIE)  # no change
+    await services.guilds.update(GUILD.id, events_enabled=False)  # not made by anyone
+    entries = {e.module: e for e in await services.guilds.history(GUILD.id)}
+    assert len(entries) == 2
+    assert entries["general"].changes == {"locale": ["en", "es"]}
+    assert entries["welcome"].changes == {
+        "enabled": [False, True],
+        "channel_id": [None, str(2**60)],
+    }
+    assert entries["welcome"].user_name == "Marie"
+
+
+async def test_history_is_bounded(services: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(history, "KEEP_PER_GUILD", 3)
+    await services.guilds.register(GUILD)
+    for n in range(6):
+        await services.guilds.update(GUILD.id, events_enabled=n % 2 == 1, actor=MARIE)
+    entries = await services.guilds.history(GUILD.id)
+    assert len(entries) == 3
+    assert entries[0].changes == {"events_enabled": [False, True]}
+
+
+async def test_opting_out_removes_the_name_from_the_history(services: Services) -> None:
+    await services.guilds.register(GUILD)
+    await services.guilds.update(GUILD.id, events_enabled=False, actor=MARIE)
+    await services.users.opt_out(MARIE.id)
+    await services.guilds.update(GUILD.id, events_enabled=True, actor=MARIE)
+    entries = await services.guilds.history(GUILD.id)
+    assert [(e.user_id, e.user_name) for e in entries] == [(None, None)] * 2

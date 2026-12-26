@@ -5,6 +5,8 @@ from typing import Any
 
 import discord
 
+from abbybot_core.deliveries import Delivery
+
 log = logging.getLogger(__name__)
 
 type GuildMessageable = discord.TextChannel | discord.VoiceChannel | discord.StageChannel
@@ -18,14 +20,14 @@ def configured_channel(guild: discord.Guild, channel_id: int | None) -> GuildMes
     return channel  # type: ignore[return-value]
 
 
-async def send_safely(target: discord.abc.Messageable, **message: Any) -> bool:
+async def send_safely(target: discord.abc.Messageable, **message: Any) -> Delivery:
     """Send a message; a missing permission or a Discord failure is logged, never raised."""
     try:
         await target.send(**message)
     except discord.Forbidden:
         log.info("Not allowed to write to %s", getattr(target, "id", "?"))
-        return False
+        return Delivery.FORBIDDEN
     except discord.HTTPException:
         log.warning("Could not write to %s", getattr(target, "id", "?"), exc_info=True)
-        return False
-    return True
+        return Delivery.FAILED
+    return Delivery.SENT

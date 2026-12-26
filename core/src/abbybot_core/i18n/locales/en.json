@@ -152,6 +152,14 @@
       "target": "Item",
       "changes": "Changes"
     },
-    "omitted": "Too much happened at once. Events not shown: **{count}**."
+    "omitted": "Too much happened at once. Events not shown: **{count}**.",
+    "sample_title": "Test message",
+    "sample": {
+      "moderation": "Everything works. Bans, kicks and timeouts will be logged here. Requested by {user} from the dashboard.",
+      "members": "Everything works. Joins, leaves and profile changes will be logged here. Requested by {user} from the dashboard.",
+      "messages": "Everything works. Edited and deleted messages will be logged here. Requested by {user} from the dashboard.",
+      "server": "Everything works. Changes to the server will be logged here. Requested by {user} from the dashboard.",
+      "voice": "Everything works. Voice channel activity will be logged here. Requested by {user} from the dashboard."
+    }
   }
 }

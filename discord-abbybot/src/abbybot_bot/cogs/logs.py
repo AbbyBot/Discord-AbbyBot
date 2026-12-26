@@ -20,6 +20,7 @@ from abbybot_bot.bot import AbbyBot
 from abbybot_bot.ui.bursts import EmbedOutbox
 from abbybot_bot.ui.channels import configured_channel
 from abbybot_bot.ui.convert import guild_info
+from abbybot_core.deliveries import Delivery
 from abbybot_core.guild_config import LogCategory, LogEvent
 from abbybot_core.i18n import t
 
@@ -125,7 +126,11 @@ def target_name(entry: discord.AuditLogEntry) -> str | None:
 class Logs(commands.Cog):
     def __init__(self, bot: AbbyBot) -> None:
         self.bot = bot
-        self.outbox = EmbedOutbox()
+        self.outbox = EmbedOutbox(self._report)
+
+    async def _report(self, source: Any, result: Delivery) -> None:
+        guild_id, module = source
+        await self.bot.deliveries.record(guild_id, module, result)
 
     async def cog_unload(self) -> None:
         await self.outbox.close()
@@ -160,14 +165,16 @@ class Logs(commands.Cog):
             }
             if places & set(config.ignored_channel_ids):
                 return
-        target = configured_channel(guild, config.channel_id)
-        if target is None:
-            return
         if (
             subject is not None
             and event.category is not LogCategory.MODERATION
             and not await self._participates(subject)
         ):
+            return
+        module = f"log_{event.category.value}"
+        target = configured_channel(guild, config.channel_id)
+        if target is None:
+            await self.bot.deliveries.record(guild.id, module, Delivery.CHANNEL_MISSING)
             return
 
         locale = settings.locale
@@ -181,7 +188,7 @@ class Logs(commands.Cog):
                 embed.add_field(
                     name=t(f"logs.field.{name}", locale), value=value[:FIELD_LIMIT], inline=False
                 )
-        await self.outbox.send(target, embed, locale)
+        await self.outbox.send(target, embed, locale, (guild.id, module))
 
     # --- moderation and server changes ---------------------------------------------------------
 

@@ -2,6 +2,8 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -10,7 +12,7 @@ from abbybot_core.db import Database
 from abbybot_core.errors import GuildNotRegisteredError
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
-from abbybot_core.repositories import GuildInfo, GuildRepository
+from abbybot_core.repositories import GuildInfo, GuildRepository, HistoryRepository, UserRepository
 from abbybot_core.repositories.guilds import SettingsRow
 from abbybot_core.signals import GuildSignals
 
@@ -30,6 +32,46 @@ class GuildSettings:
             events_enabled=row.events_enabled,
             config=GuildConfig.parse(row.settings),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class Actor:
+    """Who makes a change."""
+
+    id: int
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryEntry:
+    id: int
+    user_id: int | None
+    user_name: str | None
+    module: str
+    changes: dict[str, Any]  # option -> [before, after]
+    at: datetime
+
+
+def settings_diff(before: GuildSettings, after: GuildSettings) -> dict[str, dict[str, Any]]:
+    """``{module: {option: [before, after]}}`` for everything that is different."""
+
+    def modules(settings: GuildSettings) -> dict[str, dict[str, Any]]:
+        general = {
+            "locale": settings.locale.value,
+            "events_enabled": settings.events_enabled,
+        }
+        return {"general": general, **settings.config.model_dump(mode="json")}
+
+    old, new = modules(before), modules(after)
+    diff = {
+        name: {
+            option: [old[name][option], value]
+            for option, value in options.items()
+            if old[name][option] != value
+        }
+        for name, options in new.items()
+    }
+    return {name: options for name, options in diff.items() if options}
 
 
 class GuildService:
@@ -89,8 +131,12 @@ class GuildService:
         locale: Locale | None = None,
         events_enabled: bool | None = None,
         modules: dict[str, BaseModel] | None = None,
+        actor: Actor | None = None,
     ) -> GuildSettings:
-        """Change only what is given. ``modules`` maps :class:`GuildConfig` fields to values."""
+        """Change only what is given. ``modules`` maps :class:`GuildConfig` fields to values.
+
+        With an ``actor``, the change is added to the guild's history.
+        """
         unknown = set(modules or {}) - set(GuildConfig.model_fields)
         if unknown:
             raise ValueError(f"Unknown modules: {sorted(unknown)}")
@@ -102,9 +148,24 @@ class GuildService:
         documents = {name: m.model_dump(mode="json") for name, m in (modules or {}).items()}
 
         async with self._database.session() as session:
-            row = await GuildRepository(session).update_settings(
-                guild_id, modules=documents, **columns
-            )
+            guilds = GuildRepository(session)
+            old = await guilds.get_settings(guild_id, lock=True)
+            row = await guilds.update_settings(guild_id, modules=documents, **columns)
+            if actor is not None and old is not None and row is not None:
+                known = await UserRepository(session).participates(actor.id)
+                diff = settings_diff(GuildSettings.from_row(old), GuildSettings.from_row(row))
+                await HistoryRepository(session).add(
+                    guild_id,
+                    [
+                        {
+                            "user_id": actor.id if known else None,
+                            "user_name": actor.name[:100] if known else None,
+                            "module": module,
+                            "changes": changes,
+                        }
+                        for module, changes in diff.items()
+                    ],
+                )
         if row is None:
             await self.forget(guild_id)
             raise GuildNotRegisteredError(guild_id)
@@ -112,3 +173,13 @@ class GuildService:
         if self._signals is not None:
             await self._signals.guild_changed(guild_id)
         return settings
+
+    async def history(self, guild_id: int, limit: int = 50) -> list[HistoryEntry]:
+        """The latest changes, newest first."""
+        async with self._database.session() as session:
+            return [
+                HistoryEntry(
+                    row.id, row.user_id, row.user_name, row.module, row.changes, row.created_at
+                )
+                for row in await HistoryRepository(session).latest(guild_id, limit)
+            ]

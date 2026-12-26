@@ -16,6 +16,7 @@ from abbybot_bot.ui.bursts import BurstGate
 from abbybot_bot.ui.channels import configured_channel, send_safely
 from abbybot_bot.ui.convert import guild_info
 from abbybot_bot.ui.embeds import abby_embed
+from abbybot_core.deliveries import Delivery
 from abbybot_core.guild_config import AutoroleConfig, GoodbyeConfig, render_message
 from abbybot_core.i18n import Locale, messages, t
 from abbybot_core.services import GuildSettings
@@ -37,6 +38,25 @@ def greeting_text(
         server=member.guild.name,
         member_count=member.guild.member_count or 0,
     )
+
+
+async def greet(
+    member: discord.Member, config: GoodbyeConfig, text: str, *, mention: bool
+) -> Delivery:
+    channel = configured_channel(member.guild, config.channel_id)
+    if channel is None:
+        return Delivery.CHANNEL_MISSING
+    # Admin text never pings @everyone or roles, only the member who just joined.
+    allowed = discord.AllowedMentions(
+        everyone=False, roles=False, users=[member] if mention else False
+    )
+    if not config.embed:
+        return await send_safely(channel, content=text[:CONTENT_LIMIT], allowed_mentions=allowed)
+    embed = abby_embed(description=text[:EMBED_LIMIT])
+    embed.set_thumbnail(url=member.display_avatar.url)
+    # Mentions inside embeds do not notify, so the ping goes outside.
+    content = member.mention if mention else None
+    return await send_safely(channel, content=content, embed=embed, allowed_mentions=allowed)
 
 
 class Greetings(commands.Cog):
@@ -69,34 +89,17 @@ class Greetings(commands.Cog):
             return None
         return await self.bot.services.guilds.get_or_register(guild_info(member.guild))
 
-    @staticmethod
-    async def _greet(
-        member: discord.Member, config: GoodbyeConfig, text: str, *, mention: bool
-    ) -> None:
-        channel = configured_channel(member.guild, config.channel_id)
-        if channel is None:
-            return
-        # Admin text never pings @everyone or roles, only the member who just joined.
-        allowed = discord.AllowedMentions(
-            everyone=False, roles=False, users=[member] if mention else False
-        )
-        if not config.embed:
-            await send_safely(channel, content=text[:CONTENT_LIMIT], allowed_mentions=allowed)
-            return
-        embed = abby_embed(description=text[:EMBED_LIMIT])
-        embed.set_thumbnail(url=member.display_avatar.url)
-        # Mentions inside embeds do not notify, so the ping goes outside.
-        content = member.mention if mention else None
-        await send_safely(channel, content=content, embed=embed, allowed_mentions=allowed)
+    async def _give_roles(self, member: discord.Member, config: AutoroleConfig) -> None:
+        if config.enabled:
+            result = await self._add_roles(member, config)
+            await self.bot.deliveries.record(member.guild.id, "autorole", result)
 
     @staticmethod
-    async def _give_roles(member: discord.Member, config: AutoroleConfig) -> None:
-        if not config.enabled:
-            return
+    async def _add_roles(member: discord.Member, config: AutoroleConfig) -> Delivery:
         me = member.guild.me
         if not me.guild_permissions.manage_roles:
             log.info("Autorole skipped in guild %s: missing Manage Roles", member.guild.id)
-            return
+            return Delivery.ROLES_FORBIDDEN
         roles = [
             role
             for role_id in config.role_ids
@@ -105,11 +108,16 @@ class Greetings(commands.Cog):
             and role < me.top_role
         ]
         if not roles:
-            return
+            return Delivery.ROLES_FORBIDDEN
         try:
             await member.add_roles(*roles, reason="AbbyBot autorole")
+        except discord.Forbidden:
+            log.info("Autorole not allowed in guild %s", member.guild.id)
+            return Delivery.ROLES_FORBIDDEN
         except discord.HTTPException:
             log.warning("Autorole failed in guild %s", member.guild.id, exc_info=True)
+            return Delivery.FAILED
+        return Delivery.SENT
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
@@ -125,7 +133,8 @@ class Greetings(commands.Cog):
             return
         if welcome.enabled:
             text = greeting_text(welcome.message, "greetings.welcome", settings.locale, member)
-            await self._greet(member, welcome, text, mention=True)
+            result = await greet(member, welcome, text, mention=True)
+            await self.bot.deliveries.record(member.guild.id, "welcome", result)
         if welcome.dm_enabled:
             text = greeting_text(welcome.dm_message, "greetings.dm", settings.locale, member)
             await send_safely(member, content=text[:CONTENT_LIMIT])
@@ -149,7 +158,8 @@ class Greetings(commands.Cog):
             self._sum_up(member.guild, "goodbye", goodbye, settings.locale)
             return
         text = greeting_text(goodbye.message, "greetings.goodbye", settings.locale, member)
-        await self._greet(member, goodbye, text, mention=False)
+        result = await greet(member, goodbye, text, mention=False)
+        await self.bot.deliveries.record(member.guild.id, "goodbye", result)
 
 
 async def setup(bot: AbbyBot) -> None:

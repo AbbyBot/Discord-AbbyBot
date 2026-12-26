@@ -17,6 +17,7 @@ from abbybot_bot.ui.errors import NotParticipatingError, handle_command_error
 from abbybot_bot.ui.translator import AbbyTranslator
 from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
+from abbybot_core.deliveries import Deliveries, RedisDeliveries
 from abbybot_core.external import ExternalApi
 from abbybot_core.queue import ArqQueue
 from abbybot_core.services import Services
@@ -34,6 +35,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.events",
     "abbybot_bot.cogs.greetings",
     "abbybot_bot.cogs.logs",
+    "abbybot_bot.cogs.samples",
     "abbybot_bot.cogs.owner",
 )
 # Loaded only when object storage and the job queue are reachable.
@@ -112,6 +114,9 @@ class AbbyBot(commands.AutoShardedBot):
         )
         self.settings = settings
         self.cache = MemoryCache()
+        # Connects when first used. Short timeouts: results are recorded while handling events.
+        self._redis = Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
+        self.deliveries: Deliveries = RedisDeliveries(self._redis)
         self._external_http = httpx.AsyncClient()
         self._external_cache = MemoryCache(max_entries=2_000)
 
@@ -206,6 +211,7 @@ class AbbyBot(commands.AutoShardedBot):
             self.signals_task.cancel()
         await super().close()
         await self._external_http.aclose()
+        await self._redis.aclose()
         if self.queue is not None:
             await self.queue.close()
         if self.storage is not None:

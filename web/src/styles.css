@@ -241,6 +241,83 @@ textarea {
   color: var(--danger);
 }
 
+.test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.test [data-failed] {
+  color: var(--danger);
+}
+
+/* --- history --- */
+
+.history {
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.history > li {
+  padding: 1rem 1.25rem;
+}
+
+.history > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.history header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.history header .muted {
+  font-size: 0.875rem;
+}
+
+.history dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+}
+
+.history dl > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0 1rem;
+}
+
+.history dt {
+  color: var(--muted);
+}
+
+.history dd {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.history dd span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.history dd svg {
+  margin-top: 0.25rem;
+  color: var(--muted);
+}
+
 /* --- loading --- */
 
 /* Appears after a moment, so quick loads do not flash. */
@@ -1501,6 +1578,10 @@ html {
   }
 
   .with-action {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history dl > div {
     grid-template-columns: minmax(0, 1fr);
   }
 
