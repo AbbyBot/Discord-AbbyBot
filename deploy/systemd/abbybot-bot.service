@@ -1,0 +1,30 @@
+[Unit]
+Description=AbbyBot: Discord bot
+PartOf=abbybot.target
+Wants=network-online.target abbybot-migrate.service
+After=network-online.target postgresql.service redis-server.service abbybot-migrate.service
+
+[Service]
+User=abbybot
+Group=abbybot
+WorkingDirectory=/var/www/abbybotproject.com
+EnvironmentFile=/etc/abbybot/abbybot.env
+Environment=PYTHONUNBUFFERED=1
+# The bot closes its connections on Ctrl+C (SIGINT), not on SIGTERM.
+KillSignal=SIGINT
+ExecStart=/var/www/abbybotproject.com/.venv/bin/abbybot-bot
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+
+# The whole system is read-only for this process, its own code included.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=

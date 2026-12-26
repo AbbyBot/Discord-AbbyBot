@@ -71,6 +71,7 @@ Browser ──▶ api (FastAPI) + web (React) ──▶ abbybot_core services �
 ├── web/               # Public website and dashboard interface (React + Vite + TypeScript)
 ├── database/
 │   └── migrations/    # Alembic migrations
+├── deploy/            # Production server: systemd units, Apache site and deploy script
 ├── docs/              # Installation guide and refactor plan
 ├── Dockerfile         # Images for the bot, the worker and the dashboard (build targets)
 └── docker-compose.yml # Local infrastructure and the full stack
