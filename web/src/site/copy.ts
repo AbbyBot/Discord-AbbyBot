@@ -62,9 +62,9 @@ interface Copy {
   jokes: { title: string; another: string; list: string[] };
   community: Record<"title" | "text" | "team" | "follow" | "character" | "story", string> & {
     roles: string[];
-    links: Record<"github" | "instagram" | "discord" | "mail", string>;
+    links: Record<"github" | "mail", string>;
   };
-  footer: Record<"rules" | "policies" | "responsibilities" | "made" | "rights", string>;
+  footer: Record<"rules" | "policies" | "responsibilities" | "rights", string>;
   commands: Record<"title" | "text" | "find" | "search" | "none" | "needs" | "optional" | "every", string> & {
     groups: Record<string, string>;
   };
@@ -145,7 +145,7 @@ const en: Copy = {
     team: "Who makes her",
     roles: ["Project lead and development", "Development", "Art"],
     follow: "Follow the project",
-    links: { github: "The source code", instagram: "News and drawings", discord: "Our Discord server", mail: "Write to us" },
+    links: { github: "The source code", mail: "Write to us" },
     character: "The character",
     story: "AbbyBot plays Abigail “Abby” Monroe, a character created for this project. She is patient, up to a point: mention her too many times and you will see.",
   },
@@ -153,7 +153,6 @@ const en: Copy = {
     rules: "Rules",
     policies: "Bot policies",
     responsibilities: "User responsibilities",
-    made: "A project by",
     rights: "AbbyBotProject. AbbyBot is not affiliated with Discord.",
   },
   commands: {
@@ -424,7 +423,7 @@ const es: Copy = {
     team: "Quiénes la hacen",
     roles: ["Dirección del proyecto y desarrollo", "Desarrollo", "Arte"],
     follow: "Sigue el proyecto",
-    links: { github: "El código fuente", instagram: "Novedades y dibujos", discord: "Nuestro servidor de Discord", mail: "Escríbenos" },
+    links: { github: "El código fuente", mail: "Escríbenos" },
     character: "El personaje",
     story: "AbbyBot interpreta a Abigail «Abby» Monroe, un personaje creado para este proyecto. Tiene paciencia, hasta cierto punto: menciónala demasiadas veces y lo verás.",
   },
@@ -432,7 +431,6 @@ const es: Copy = {
     rules: "Reglas",
     policies: "Políticas del bot",
     responsibilities: "Responsabilidades del usuario",
-    made: "Un proyecto de",
     rights: "AbbyBotProject. AbbyBot no está afiliada a Discord.",
   },
   commands: {

@@ -14,7 +14,6 @@ import { FEATURES } from "./copy";
 import { FeaturePage, FeaturesPage } from "./Features";
 import { HomePage } from "./Home";
 import { useCopy, usePublicStatus, useStill, useTitle } from "./hooks";
-import { STUDIO } from "./links";
 import { Module } from "./parts";
 import { PolicyPage } from "./Policies";
 import { Sky } from "./Sky";
@@ -189,10 +188,6 @@ function Footer() {
         <Link to="/user-responsibilities">{c.footer.responsibilities}</Link>
         <Link to="/community">{c.nav.community}</Link>
       </nav>
-      <a href={STUDIO} className="studio">
-        {c.footer.made}
-        <img src="/art/reyes-and-friends.svg" alt="Reyes&Friends" width="125" height="37" />
-      </a>
     </footer>
   );
 }

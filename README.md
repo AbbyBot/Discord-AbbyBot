@@ -20,7 +20,7 @@ AbbyBot is a multi-purpose Discord application, mainly dedicated to entertainmen
 
 ## Overview
 
-AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl/">reyesandfriends.cl</a>, a project that seeks to create a self-sufficient application for the management and entertainment of servers through slash commands. Every text she shows is available in **English** and **Spanish**, per server.
+AbbyBot is a self-sufficient Discord application for the management and entertainment of servers through slash commands. Every text she shows is available in **English** and **Spanish**, per server.
 
 ## Features
 

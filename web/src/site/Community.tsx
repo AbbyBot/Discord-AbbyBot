@@ -1,15 +1,13 @@
 import { useCopy } from "./hooks";
-import { COMMUNITY_INVITE, EMAIL, GITHUB, INSTAGRAM, TEAM } from "./links";
+import { EMAIL, GITHUB, TEAM } from "./links";
 import { Module, PageHead } from "./parts";
 
 export function CommunityPage() {
   const { community: c } = useCopy();
   const links = [
-    { name: "Discord", url: COMMUNITY_INVITE, text: c.links.discord },
     { name: "GitHub", url: GITHUB, text: c.links.github },
-    { name: "Instagram", url: INSTAGRAM, text: c.links.instagram },
     { name: EMAIL, url: `mailto:${EMAIL}`, text: c.links.mail },
-  ].filter((link) => link.url);
+  ];
   return (
     <>
       <PageHead title={c.title} text={c.text} />

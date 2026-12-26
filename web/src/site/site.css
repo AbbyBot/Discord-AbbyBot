@@ -729,13 +729,6 @@ aside .module .gloss {
   padding-block: 0.4rem;
 }
 
-.studio {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-decoration: none;
-}
-
 /* --- movement --- */
 
 /* Each digit is a strip from 0 to 9 that rolls to its place. */
