@@ -83,7 +83,10 @@ def _interaction(command_name: str | None, participates: bool) -> Any:
         command = SimpleNamespace(name=command_name, root_parent=None)
     services = SimpleNamespace(users=SimpleNamespace(participates=fake_participates))
     return SimpleNamespace(
-        command=command, user=SimpleNamespace(id=1), client=SimpleNamespace(services=services)
+        type=discord.InteractionType.application_command,
+        command=command,
+        user=SimpleNamespace(id=1),
+        client=SimpleNamespace(services=services),
     )
 
 
@@ -98,6 +101,20 @@ async def test_privacy_and_help_stay_available_after_opting_out() -> None:
     tree = make_bot().tree
     for name in OPT_OUT_ALLOWED_COMMANDS:
         assert await tree.interaction_check(_interaction(name, participates=False))
+
+
+async def test_commands_are_limited_per_user() -> None:
+    tree = make_bot().tree
+    interaction = _interaction("ping", participates=True)
+    for _ in range(5):
+        assert await tree.interaction_check(interaction)
+    with pytest.raises(app_commands.CommandOnCooldown):
+        await tree.interaction_check(interaction)
+    interaction.type = discord.InteractionType.autocomplete
+    assert await tree.interaction_check(interaction)
+    other = _interaction("ping", participates=True)
+    other.user.id = 2
+    assert await tree.interaction_check(other)
 
 
 def test_command_descriptions_fit_discord_limits() -> None:

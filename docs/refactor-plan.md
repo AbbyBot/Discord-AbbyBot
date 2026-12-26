@@ -245,6 +245,14 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] Event modules: welcome, goodbye, automatic roles and logs, one channel per category (`guilds.settings`, see `abbybot_core.guild_config`).
 - [ ] Public website.
 
+### Phase 8: Solid ground for new commands
+- [x] `core/external.py`: one client for third-party APIs, with cache, timeout, rate limits and a pause when a service is down. Cogs get theirs with `bot.external_api(...)`.
+- [x] A usage limit for every command, per user.
+- [x] Raids and mass actions: logs are grouped, greetings are summed up (`ui/bursts.py`).
+- [ ] Dashboard: "send a test" for greetings and logs, failed deliveries under *Needs attention*, change history.
+- [ ] Clean-up of old data (guilds AbbyBot left, image jobs) and a health check for the bot.
+- [ ] Commands that use third-party APIs.
+
 ---
 
 ## 6. Order and risks

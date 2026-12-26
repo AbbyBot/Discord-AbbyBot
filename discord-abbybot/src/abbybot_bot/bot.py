@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
+from collections.abc import Mapping
 
 import discord
+import httpx
 from discord import app_commands
 from discord.ext import commands
 from redis.asyncio import Redis
@@ -15,6 +17,7 @@ from abbybot_bot.ui.errors import NotParticipatingError, handle_command_error
 from abbybot_bot.ui.translator import AbbyTranslator
 from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
+from abbybot_core.external import ExternalApi
 from abbybot_core.queue import ArqQueue
 from abbybot_core.services import Services
 from abbybot_core.signals import RedisGuildSignals
@@ -54,9 +57,26 @@ def build_intents() -> discord.Intents:
 OPT_OUT_ALLOWED_COMMANDS = frozenset({"privacy", "help"})
 
 
+# Any command, per user. Commands that cost more add their own limit on top.
+COMMANDS_PER_USER = app_commands.Cooldown(5, 10.0)
+
+
 class AbbyCommandTree(app_commands.CommandTree["AbbyBot"]):
+    def __init__(self, client: "AbbyBot") -> None:
+        super().__init__(client)
+        self._usage: commands.CooldownMapping[AbbyInteraction] = (
+            commands.CooldownMapping.from_cooldown(
+                COMMANDS_PER_USER.rate, COMMANDS_PER_USER.per, lambda i: i.user.id
+            )
+        )
+
     async def interaction_check(self, interaction: AbbyInteraction) -> bool:
         """Runs before every slash command: users who opted out get no effect."""
+        # Autocomplete also passes through here, once per keystroke.
+        if interaction.type is discord.InteractionType.application_command:
+            wait = self._usage.update_rate_limit(interaction)
+            if wait:
+                raise app_commands.CommandOnCooldown(COMMANDS_PER_USER, wait)
         command = interaction.command
         root = getattr(command, "root_parent", None) or command
         if root is not None and root.name in OPT_OUT_ALLOWED_COMMANDS:
@@ -92,6 +112,8 @@ class AbbyBot(commands.AutoShardedBot):
         )
         self.settings = settings
         self.cache = MemoryCache()
+        self._external_http = httpx.AsyncClient()
+        self._external_cache = MemoryCache(max_entries=2_000)
 
     async def setup_hook(self) -> None:
         """Runs once per process, before connecting to the gateway (unlike ``on_ready``)."""
@@ -113,6 +135,14 @@ class AbbyBot(commands.AutoShardedBot):
         log.info("Loaded %d extensions", len(extensions))
 
         await self.sync_commands_on_startup()
+
+    def external_api(
+        self, name: str, base_url: str, *, headers: Mapping[str, str] | None = None
+    ) -> ExternalApi:
+        """A client for a third-party API. Create it once per cog, not per command use."""
+        return ExternalApi(
+            self._external_http, self._external_cache, name=name, base_url=base_url, headers=headers
+        )
 
     async def connect_image_backends(self) -> None:
         """Object storage + job queue for image commands. Optional: the bot runs without them."""
@@ -175,6 +205,7 @@ class AbbyBot(commands.AutoShardedBot):
         if self.signals_task is not None:
             self.signals_task.cancel()
         await super().close()
+        await self._external_http.aclose()
         if self.queue is not None:
             await self.queue.close()
         if self.storage is not None:

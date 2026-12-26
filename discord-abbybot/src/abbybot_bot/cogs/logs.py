@@ -17,7 +17,8 @@ import discord
 from discord.ext import commands
 
 from abbybot_bot.bot import AbbyBot
-from abbybot_bot.ui.channels import configured_channel, send_safely
+from abbybot_bot.ui.bursts import EmbedOutbox
+from abbybot_bot.ui.channels import configured_channel
 from abbybot_bot.ui.convert import guild_info
 from abbybot_core.guild_config import LogCategory, LogEvent
 from abbybot_core.i18n import t
@@ -124,6 +125,10 @@ def target_name(entry: discord.AuditLogEntry) -> str | None:
 class Logs(commands.Cog):
     def __init__(self, bot: AbbyBot) -> None:
         self.bot = bot
+        self.outbox = EmbedOutbox()
+
+    async def cog_unload(self) -> None:
+        await self.outbox.close()
 
     async def _participates(self, user: Any) -> bool:
         return user is not None and await self.bot.services.users.participates(user.id)
@@ -176,7 +181,7 @@ class Logs(commands.Cog):
                 embed.add_field(
                     name=t(f"logs.field.{name}", locale), value=value[:FIELD_LIMIT], inline=False
                 )
-        await send_safely(target, embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await self.outbox.send(target, embed, locale)
 
     # --- moderation and server changes ---------------------------------------------------------
 

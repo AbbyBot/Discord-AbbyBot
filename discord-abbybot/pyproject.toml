@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "abbybot-core",
     "discord.py>=2.5",
+    "httpx>=0.28",
     "redis>=5",
 ]
 

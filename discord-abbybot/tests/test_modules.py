@@ -117,7 +117,12 @@ def log_world(category: LogCategory, **options: Any) -> World:
 
 
 def fields(message: dict[str, Any]) -> dict[str, str]:
-    return {field.name: field.value for field in message["embed"].fields}
+    return {field.name: field.value for field in message["embeds"][0].fields}
+
+
+async def titles(world: World, cog: Logs) -> list[str | None]:
+    await cog.outbox.flush()
+    return [embed.title for message in world.channel.sent for embed in message["embeds"]]
 
 
 # --- greetings -----------------------------------------------------------------------------------
@@ -173,6 +178,25 @@ async def test_deleted_channel_is_ignored() -> None:
     assert world.channel.sent == []
 
 
+async def test_a_raid_is_summed_up() -> None:
+    world = World(
+        GuildConfig(
+            welcome=WelcomeConfig(enabled=True, channel_id=10, dm_enabled=True),
+            autorole=AutoroleConfig(enabled=True, role_ids=[1]),
+        )
+    )
+    cog = Greetings(world.bot)
+    members = [world.member(100 + n) for n in range(40)]
+    for member in members:
+        await cog.on_member_join(member)
+    assert len(world.channel.sent) == 5
+    assert sum(len(member.dms) for member in members) == 5
+    assert all(member.given == [1] for member in members)
+    await cog.gate.flush()
+    assert len(world.channel.sent) == 6
+    assert "**35**" in world.channel.sent[-1]["content"]
+
+
 # --- logs ----------------------------------------------------------------------------------------
 
 
@@ -208,7 +232,7 @@ async def test_timeouts(until: dt.datetime | None, title: str) -> None:
     after.timed_out_until = until
     entry = audit_entry(world, discord.AuditLogAction.member_update, after=after)
     await Logs(world.bot).on_audit_log_entry_create(entry)
-    assert world.channel.sent[0]["embed"].title == title
+    assert world.channel.sent[0]["embeds"][0].title == title
 
 
 async def test_server_change_hides_an_opted_out_author() -> None:
@@ -237,8 +261,7 @@ async def test_member_changes() -> None:
     before, after = world.member(), world.member(nick="Abs", premium_since=NOW)
     before.roles = after.roles = [world.roles[1]]
     await cog.on_member_update(before, after)
-    titles = [message["embed"].title for message in world.channel.sent]
-    assert titles == ["Nickname changed", "Server boosted"]
+    assert await titles(world, cog) == ["Nickname changed", "Server boosted"]
 
     world.channel.sent.clear()
     await cog.on_member_join(world.member(OPTED_OUT))
@@ -268,6 +291,7 @@ async def test_deleted_messages() -> None:
     assert world.channel.sent == []
     await cog.on_raw_message_delete(deletion(7))
     await cog.on_raw_message_delete(deletion(None))
+    await cog.outbox.flush()
     known, unknown = map(fields, world.channel.sent)
     assert "abby" in known["User"] and "User" not in unknown
 
@@ -305,11 +329,21 @@ async def test_voice_moves() -> None:
     nowhere: Any = SimpleNamespace(channel=None)
     for before, after in ((nowhere, here), (here, here), (here, there), (there, nowhere)):
         await cog.on_voice_state_update(world.member(), before, after)
-    assert [message["embed"].title for message in world.channel.sent] == [
+    assert await titles(world, cog) == [
         "Joined a voice channel",
         "Moved to another voice channel",
         "Left a voice channel",
     ]
+
+
+async def test_many_logs_are_grouped_without_losing_any() -> None:
+    world = log_world(LogCategory.MEMBERS)
+    cog = Logs(world.bot)
+    for n in range(25):
+        await cog.on_member_join(world.member(100 + n))
+    assert len(world.channel.sent) == 1
+    assert len(await titles(world, cog)) == 25
+    assert [len(message["embeds"]) for message in world.channel.sent] == [1, 10, 10, 4]
 
 
 def test_every_log_title_is_translated() -> None:

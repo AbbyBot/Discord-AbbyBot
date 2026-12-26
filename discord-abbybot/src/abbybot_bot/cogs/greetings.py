@@ -1,6 +1,9 @@
 """Welcome and goodbye messages, and roles given to new members.
 
 Configured in the dashboard. Members who opted out (/privacy) are left alone.
+
+When many arrive or leave at once, only the first ones are greeted; the rest are summed up in one
+message and get no direct message. Everyone still gets their roles.
 """
 
 import logging
@@ -9,11 +12,12 @@ import discord
 from discord.ext import commands
 
 from abbybot_bot.bot import AbbyBot
+from abbybot_bot.ui.bursts import BurstGate
 from abbybot_bot.ui.channels import configured_channel, send_safely
 from abbybot_bot.ui.convert import guild_info
 from abbybot_bot.ui.embeds import abby_embed
 from abbybot_core.guild_config import AutoroleConfig, GoodbyeConfig, render_message
-from abbybot_core.i18n import Locale, messages
+from abbybot_core.i18n import Locale, messages, t
 from abbybot_core.services import GuildSettings
 
 log = logging.getLogger(__name__)
@@ -38,6 +42,26 @@ def greeting_text(
 class Greetings(commands.Cog):
     def __init__(self, bot: AbbyBot) -> None:
         self.bot = bot
+        self.gate = BurstGate()
+
+    async def cog_unload(self) -> None:
+        await self.gate.close()
+
+    def _sum_up(
+        self, guild: discord.Guild, kind: str, config: GoodbyeConfig, locale: Locale
+    ) -> None:
+        """Count this member in the next summary instead of writing about them."""
+        channel = configured_channel(guild, config.channel_id)
+        if not config.enabled or channel is None:
+            return
+
+        async def report(count: int) -> None:
+            text = t(f"greetings.many_{kind}", locale, count=count)
+            await send_safely(
+                channel, content=text, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+        self.gate.hold((guild.id, kind), report)
 
     async def _settings_for(self, member: discord.Member) -> GuildSettings | None:
         """The guild's settings, or ``None`` when this member must be left alone."""
@@ -96,6 +120,9 @@ class Greetings(commands.Cog):
         if not member.pending:
             await self._give_roles(member, settings.config.autorole)
         welcome = settings.config.welcome
+        if not self.gate.admit((member.guild.id, "welcome")):
+            self._sum_up(member.guild, "welcome", welcome, settings.locale)
+            return
         if welcome.enabled:
             text = greeting_text(welcome.message, "greetings.welcome", settings.locale, member)
             await self._greet(member, welcome, text, mention=True)
@@ -118,6 +145,9 @@ class Greetings(commands.Cog):
         if settings is None or not settings.config.goodbye.enabled:
             return
         goodbye = settings.config.goodbye
+        if not self.gate.admit((member.guild.id, "goodbye")):
+            self._sum_up(member.guild, "goodbye", goodbye, settings.locale)
+            return
         text = greeting_text(goodbye.message, "greetings.goodbye", settings.locale, member)
         await self._greet(member, goodbye, text, mention=False)
 

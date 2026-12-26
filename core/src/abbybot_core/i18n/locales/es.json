@@ -4,7 +4,9 @@
     "guild_only": "Este comando solo se puede usar dentro de un servidor.",
     "cooldown": "¡Calma! Vuelve a intentarlo en {seconds} segundos.",
     "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde.",
-    "opted_out": "No estás participando en AbbyBot, así que esto no hace nada. Usa /privacy opt_in para volver a participar."
+    "opted_out": "No estás participando en AbbyBot, así que esto no hace nada. Usa /privacy opt_in para volver a participar.",
+    "not_found": "No encontré nada con eso.",
+    "service_unavailable": "{service} no responde en este momento. Inténtalo de nuevo en un rato."
   },
   "commands": {
     "help": "Muestra la lista de comandos disponibles.",
@@ -91,7 +93,9 @@
   "greetings": {
     "welcome": "¡Te damos la bienvenida a **{server}**, {user_mention}! Eres el miembro número {member_count}.",
     "goodbye": "**{user_name}** dejó {server}. Buen viaje.",
-    "dm": "¡Hola, {user_name}! Te damos la bienvenida a **{server}**."
+    "dm": "¡Hola, {user_name}! Te damos la bienvenida a **{server}**.",
+    "many_welcome": "¡Cuánta gente nueva! Miembros que entraron en los últimos momentos: **{count}**.",
+    "many_goodbye": "Miembros que se fueron en los últimos momentos: **{count}**."
   },
   "logs": {
     "title": {
@@ -147,6 +151,7 @@
       "count": "Mensajes",
       "target": "Elemento",
       "changes": "Cambios"
-    }
+    },
+    "omitted": "Pasaron demasiadas cosas a la vez. Eventos sin mostrar: **{count}**."
   }
 }

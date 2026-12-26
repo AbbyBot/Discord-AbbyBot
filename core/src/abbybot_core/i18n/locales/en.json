@@ -4,7 +4,9 @@
     "guild_only": "This command can only be used inside a server.",
     "cooldown": "Easy there! Try again in {seconds} seconds.",
     "unexpected": "Something went wrong on my side. Please try again later.",
-    "opted_out": "You are not participating in AbbyBot, so this does nothing. Use /privacy opt_in to take part again."
+    "opted_out": "You are not participating in AbbyBot, so this does nothing. Use /privacy opt_in to take part again.",
+    "not_found": "I could not find anything for that.",
+    "service_unavailable": "{service} is not answering right now. Try again in a moment."
   },
   "commands": {
     "help": "Show the list of available commands.",
@@ -91,7 +93,9 @@
   "greetings": {
     "welcome": "Welcome to **{server}**, {user_mention}! You are member number {member_count}.",
     "goodbye": "**{user_name}** has left {server}. Safe travels.",
-    "dm": "Hi {user_name}! Welcome to **{server}**."
+    "dm": "Hi {user_name}! Welcome to **{server}**.",
+    "many_welcome": "Lots of new faces! Members who joined in the last moments: **{count}**.",
+    "many_goodbye": "Members who left in the last moments: **{count}**."
   },
   "logs": {
     "title": {
@@ -147,6 +151,7 @@
       "count": "Messages",
       "target": "Item",
       "changes": "Changes"
-    }
+    },
+    "omitted": "Too much happened at once. Events not shown: **{count}**."
   }
 }

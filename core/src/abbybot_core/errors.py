@@ -38,3 +38,19 @@ class RateLimitedError(AbbyBotError):
     def __init__(self, retry_after: float) -> None:
         super().__init__(f"Rate limited, retry in {retry_after:.1f}s")
         self.retry_after = retry_after
+
+
+class ExternalServiceError(AbbyBotError):
+    """A third-party service did not give an answer."""
+
+    def __init__(self, service: str) -> None:
+        super().__init__(f"{service} did not give an answer")
+        self.service = service
+
+
+class ExternalUnavailableError(ExternalServiceError):
+    """It is down, too slow or limiting us."""
+
+
+class ExternalNotFoundError(ExternalServiceError):
+    """It works, but does not have what was asked for."""

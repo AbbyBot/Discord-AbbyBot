@@ -10,6 +10,8 @@ from discord import app_commands
 from abbybot_bot.ui.context import AbbyInteraction, resolve_locale
 from abbybot_bot.ui.convert import locale_from_discord
 from abbybot_core.errors import (
+    ExternalNotFoundError,
+    ExternalUnavailableError,
     ImageTooLargeError,
     RateLimitedError,
     UnsupportedImageError,
@@ -43,6 +45,10 @@ def classify(error: Exception) -> ErrorReply:
         return ErrorReply("image.unsupported")
     if isinstance(error, RateLimitedError):
         return ErrorReply("errors.cooldown", {"seconds": math.ceil(error.retry_after)})
+    if isinstance(error, ExternalNotFoundError):
+        return ErrorReply("errors.not_found")
+    if isinstance(error, ExternalUnavailableError):
+        return ErrorReply("errors.service_unavailable", {"service": error.service})
     if isinstance(error, app_commands.CommandNotFound):
         return ErrorReply("errors.command_not_found")
     if isinstance(error, app_commands.NoPrivateMessage):
