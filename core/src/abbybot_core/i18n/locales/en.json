@@ -17,7 +17,13 @@
     "privacy_status": "See whether you participate in AbbyBot.",
     "privacy_opt_out": "Stop participating: AbbyBot erases your data and ignores you.",
     "privacy_opt_in": "Participate in AbbyBot again.",
-    "image": "Apply an effect to an image."
+    "image": "Apply an effect to an image.",
+    "anime": "Look up an anime.",
+    "manga": "Look up a manga or a light novel.",
+    "character": "Look up an anime or manga character.",
+    "animal": "See a random photo of a cat or a dog.",
+    "react": "React with an anime GIF, alone or to someone.",
+    "weather": "See the weather of a city."
   },
   "help": {
     "title": "Help",
@@ -74,7 +80,8 @@
   },
   "ui": {
     "confirm": "Confirm",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "other_results": "Other results"
   },
   "image": {
     "effect": {
@@ -160,6 +167,166 @@
       "messages": "Everything works. Edited and deleted messages will be logged here. Requested by {user} from the dashboard.",
       "server": "Everything works. Changes to the server will be logged here. Requested by {user} from the dashboard.",
       "voice": "Everything works. Voice channel activity will be logged here. Requested by {user} from the dashboard."
+    }
+  },
+  "params": {
+    "search_name": "Name, in any language",
+    "animal": "Which animal",
+    "action": "What you do",
+    "to_whom": "To whom (optional)",
+    "city": "For example: Santiago, or Santiago, Cuba"
+  },
+  "animal": {
+    "kind": {
+      "cat": "Cat",
+      "dog": "Dog"
+    }
+  },
+  "react": {
+    "name": {
+      "hug": "Hug",
+      "pat": "Pat",
+      "cuddle": "Cuddle",
+      "kiss": "Kiss",
+      "highfive": "High five",
+      "wave": "Wave",
+      "poke": "Poke",
+      "tickle": "Tickle",
+      "bonk": "Bonk",
+      "slap": "Slap",
+      "dance": "Dance",
+      "happy": "Be happy",
+      "laugh": "Laugh",
+      "blush": "Blush",
+      "cry": "Cry",
+      "angry": "Get angry",
+      "shocked": "Be shocked",
+      "facepalm": "Facepalm"
+    },
+    "alone": {
+      "hug": "**{user}** needs a hug.",
+      "pat": "**{user}** would like a head pat.",
+      "cuddle": "**{user}** wants to cuddle.",
+      "kiss": "**{user}** blows a kiss.",
+      "highfive": "**{user}** is waiting for a high five.",
+      "wave": "**{user}** waves at everyone.",
+      "poke": "**{user}** is looking for someone to poke.",
+      "tickle": "**{user}** is looking for someone to tickle.",
+      "bonk": "**{user}** deserves a bonk.",
+      "slap": "**{user}** is ready to slap someone.",
+      "dance": "**{user}** dances.",
+      "happy": "**{user}** is very happy.",
+      "laugh": "**{user}** laughs out loud.",
+      "blush": "**{user}** blushes.",
+      "cry": "**{user}** cries.",
+      "angry": "**{user}** is angry.",
+      "shocked": "**{user}** cannot believe it.",
+      "facepalm": "**{user}** facepalms."
+    },
+    "to": {
+      "hug": "**{user}** hugs {target}.",
+      "pat": "**{user}** pats {target} on the head.",
+      "cuddle": "**{user}** cuddles with {target}.",
+      "kiss": "**{user}** kisses {target}.",
+      "highfive": "**{user}** high-fives {target}.",
+      "wave": "**{user}** waves at {target}.",
+      "poke": "**{user}** pokes {target}.",
+      "tickle": "**{user}** tickles {target}.",
+      "bonk": "**{user}** bonks {target}.",
+      "slap": "**{user}** slaps {target}.",
+      "dance": "**{user}** dances with {target}.",
+      "happy": "**{user}** is happy for {target}.",
+      "laugh": "**{user}** laughs with {target}.",
+      "blush": "**{user}** blushes because of {target}.",
+      "cry": "**{user}** cries because of {target}.",
+      "angry": "**{user}** is angry at {target}.",
+      "shocked": "**{user}** cannot believe what {target} did.",
+      "facepalm": "**{user}** facepalms because of {target}."
+    },
+    "not_participating": "That person prefers not to take part in AbbyBot."
+  },
+  "anime": {
+    "next": "Number {number}, {when}",
+    "field": {
+      "kind": "Type",
+      "status": "Status",
+      "score": "Score",
+      "episodes": "Episodes",
+      "chapters": "Chapters",
+      "volumes": "Volumes",
+      "studio": "Studio",
+      "next": "Next episode",
+      "genres": "Genres",
+      "appears_in": "Appears in",
+      "other_names": "Other names",
+      "favourites": "Favourites on AniList"
+    },
+    "format": {
+      "TV": "TV series",
+      "TV_SHORT": "Short series",
+      "MOVIE": "Movie",
+      "SPECIAL": "Special",
+      "OVA": "OVA",
+      "ONA": "Web series",
+      "MUSIC": "Music video",
+      "MANGA": "Manga",
+      "NOVEL": "Light novel",
+      "ONE_SHOT": "One-shot"
+    },
+    "status": {
+      "FINISHED": "Finished",
+      "RELEASING": "Ongoing",
+      "NOT_YET_RELEASED": "Not released yet",
+      "CANCELLED": "Cancelled",
+      "HIATUS": "On hiatus"
+    },
+    "genre": {
+      "Action": "Action",
+      "Adventure": "Adventure",
+      "Comedy": "Comedy",
+      "Drama": "Drama",
+      "Ecchi": "Ecchi",
+      "Fantasy": "Fantasy",
+      "Horror": "Horror",
+      "Mahou Shoujo": "Mahou Shoujo",
+      "Mecha": "Mecha",
+      "Music": "Music",
+      "Mystery": "Mystery",
+      "Psychological": "Psychological",
+      "Romance": "Romance",
+      "Sci-Fi": "Sci-Fi",
+      "Slice of Life": "Slice of Life",
+      "Sports": "Sports",
+      "Supernatural": "Supernatural",
+      "Thriller": "Thriller"
+    }
+  },
+  "weather": {
+    "feels_like": "Feels like",
+    "humidity": "Humidity",
+    "wind": "Wind",
+    "forecast": "Next days",
+    "today": "Today",
+    "rain_chance": "{chance} % chance of rain or snow",
+    "day": {
+      "0": "Monday",
+      "1": "Tuesday",
+      "2": "Wednesday",
+      "3": "Thursday",
+      "4": "Friday",
+      "5": "Saturday",
+      "6": "Sunday"
+    },
+    "sky": {
+      "clear": "clear sky",
+      "partly_cloudy": "partly cloudy",
+      "cloudy": "overcast",
+      "fog": "fog",
+      "drizzle": "drizzle",
+      "rain": "rain",
+      "snow": "snow",
+      "showers": "showers",
+      "storm": "thunderstorm"
     }
   }
 }

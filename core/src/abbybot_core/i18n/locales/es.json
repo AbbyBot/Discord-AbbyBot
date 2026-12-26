@@ -17,7 +17,13 @@
     "privacy_status": "Revisa si participas en AbbyBot.",
     "privacy_opt_out": "Deja de participar: AbbyBot borra tus datos y te ignora.",
     "privacy_opt_in": "Vuelve a participar en AbbyBot.",
-    "image": "Aplica un efecto a una imagen."
+    "image": "Aplica un efecto a una imagen.",
+    "anime": "Busca un anime.",
+    "manga": "Busca un manga o una novela ligera.",
+    "character": "Busca un personaje de anime o manga.",
+    "animal": "Mira una foto al azar de un gato o un perro.",
+    "react": "Reacciona con un GIF de anime, por tu cuenta o hacia alguien.",
+    "weather": "Mira el clima de una ciudad."
   },
   "help": {
     "title": "Ayuda",
@@ -74,7 +80,8 @@
   },
   "ui": {
     "confirm": "Confirmar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "other_results": "Otros resultados"
   },
   "image": {
     "effect": {
@@ -160,6 +167,166 @@
       "messages": "Todo funciona. Aquí se registrarán los mensajes editados y borrados. Pedido por {user} desde el panel.",
       "server": "Todo funciona. Aquí se registrarán los cambios del servidor. Pedido por {user} desde el panel.",
       "voice": "Todo funciona. Aquí se registrarán la actividad de los canales de voz. Pedido por {user} desde el panel."
+    }
+  },
+  "params": {
+    "search_name": "Nombre, en cualquier idioma",
+    "animal": "Qué animal",
+    "action": "Qué haces",
+    "to_whom": "A quién (opcional)",
+    "city": "Por ejemplo: Santiago, o Santiago, Cuba"
+  },
+  "animal": {
+    "kind": {
+      "cat": "Gato",
+      "dog": "Perro"
+    }
+  },
+  "react": {
+    "name": {
+      "hug": "Abrazar",
+      "pat": "Acariciar",
+      "cuddle": "Acurrucarse",
+      "kiss": "Besar",
+      "highfive": "Chocar los cinco",
+      "wave": "Saludar",
+      "poke": "Molestar",
+      "tickle": "Hacer cosquillas",
+      "bonk": "Dar un coscorrón",
+      "slap": "Dar una bofetada",
+      "dance": "Bailar",
+      "happy": "Alegrarse",
+      "laugh": "Reír",
+      "blush": "Sonrojarse",
+      "cry": "Llorar",
+      "angry": "Enojarse",
+      "shocked": "Sorprenderse",
+      "facepalm": "Llevarse la mano a la cara"
+    },
+    "alone": {
+      "hug": "**{user}** necesita un abrazo.",
+      "pat": "**{user}** quiere que le acaricien la cabeza.",
+      "cuddle": "**{user}** quiere acurrucarse con alguien.",
+      "kiss": "**{user}** lanza un beso.",
+      "highfive": "**{user}** espera que alguien le choque los cinco.",
+      "wave": "**{user}** saluda a todo el mundo.",
+      "poke": "**{user}** busca a quién molestar.",
+      "tickle": "**{user}** busca a quién hacerle cosquillas.",
+      "bonk": "**{user}** merece un coscorrón.",
+      "slap": "**{user}** tiene la mano lista para una bofetada.",
+      "dance": "**{user}** se pone a bailar.",
+      "happy": "**{user}** no cabe en sí de alegría.",
+      "laugh": "**{user}** se ríe a carcajadas.",
+      "blush": "**{user}** se sonroja.",
+      "cry": "**{user}** se pone a llorar.",
+      "angry": "**{user}** se enoja.",
+      "shocked": "**{user}** no lo puede creer.",
+      "facepalm": "**{user}** se lleva la mano a la cara."
+    },
+    "to": {
+      "hug": "**{user}** abraza a {target}.",
+      "pat": "**{user}** le acaricia la cabeza a {target}.",
+      "cuddle": "**{user}** se acurruca con {target}.",
+      "kiss": "**{user}** besa a {target}.",
+      "highfive": "**{user}** choca los cinco con {target}.",
+      "wave": "**{user}** saluda a {target}.",
+      "poke": "**{user}** molesta a {target} con el dedo.",
+      "tickle": "**{user}** le hace cosquillas a {target}.",
+      "bonk": "**{user}** le da un coscorrón a {target}.",
+      "slap": "**{user}** le da una bofetada a {target}.",
+      "dance": "**{user}** baila con {target}.",
+      "happy": "**{user}** se alegra por {target}.",
+      "laugh": "**{user}** se ríe con {target}.",
+      "blush": "**{user}** se sonroja por {target}.",
+      "cry": "**{user}** llora por {target}.",
+      "angry": "**{user}** se enoja con {target}.",
+      "shocked": "**{user}** no puede creer lo que hizo {target}.",
+      "facepalm": "**{user}** se lleva la mano a la cara por {target}."
+    },
+    "not_participating": "Esa persona prefiere no participar en AbbyBot."
+  },
+  "anime": {
+    "next": "Número {number}, {when}",
+    "field": {
+      "kind": "Tipo",
+      "status": "Estado",
+      "score": "Puntuación",
+      "episodes": "Episodios",
+      "chapters": "Capítulos",
+      "volumes": "Tomos",
+      "studio": "Estudio",
+      "next": "Próximo episodio",
+      "genres": "Géneros",
+      "appears_in": "Aparece en",
+      "other_names": "Otros nombres",
+      "favourites": "Favoritos en AniList"
+    },
+    "format": {
+      "TV": "Serie de TV",
+      "TV_SHORT": "Serie corta",
+      "MOVIE": "Película",
+      "SPECIAL": "Especial",
+      "OVA": "OVA",
+      "ONA": "Serie web",
+      "MUSIC": "Video musical",
+      "MANGA": "Manga",
+      "NOVEL": "Novela ligera",
+      "ONE_SHOT": "One-shot"
+    },
+    "status": {
+      "FINISHED": "Terminado",
+      "RELEASING": "En emisión o publicación",
+      "NOT_YET_RELEASED": "Aún no se estrena",
+      "CANCELLED": "Cancelado",
+      "HIATUS": "En pausa"
+    },
+    "genre": {
+      "Action": "Acción",
+      "Adventure": "Aventura",
+      "Comedy": "Comedia",
+      "Drama": "Drama",
+      "Ecchi": "Ecchi",
+      "Fantasy": "Fantasía",
+      "Horror": "Terror",
+      "Mahou Shoujo": "Chicas mágicas",
+      "Mecha": "Mecha",
+      "Music": "Música",
+      "Mystery": "Misterio",
+      "Psychological": "Psicológico",
+      "Romance": "Romance",
+      "Sci-Fi": "Ciencia ficción",
+      "Slice of Life": "Recuentos de la vida",
+      "Sports": "Deportes",
+      "Supernatural": "Sobrenatural",
+      "Thriller": "Suspenso"
+    }
+  },
+  "weather": {
+    "feels_like": "Sensación térmica",
+    "humidity": "Humedad",
+    "wind": "Viento",
+    "forecast": "Próximos días",
+    "today": "Hoy",
+    "rain_chance": "{chance} % de probabilidad de lluvia o nieve",
+    "day": {
+      "0": "Lunes",
+      "1": "Martes",
+      "2": "Miércoles",
+      "3": "Jueves",
+      "4": "Viernes",
+      "5": "Sábado",
+      "6": "Domingo"
+    },
+    "sky": {
+      "clear": "despejado",
+      "partly_cloudy": "parcialmente nublado",
+      "cloudy": "nublado",
+      "fog": "niebla",
+      "drizzle": "llovizna",
+      "rain": "lluvia",
+      "snow": "nieve",
+      "showers": "chubascos",
+      "storm": "tormenta eléctrica"
     }
   }
 }

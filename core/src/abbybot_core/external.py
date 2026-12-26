@@ -8,7 +8,7 @@ import asyncio
 import json
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 from urllib.parse import urlencode
 from weakref import WeakValueDictionary
@@ -56,16 +56,25 @@ class ExternalApi:
 
         Raises :class:`ExternalNotFoundError` or :class:`ExternalUnavailableError`.
         """
+        key = f"{path}?{urlencode(sorted((params or {}).items()))}"
+        return await self._cached(key, lambda: self._fetch("GET", path, params=params), ttl)
+
+    async def post_json(self, path: str, body: Any, *, ttl: float = 0) -> Any:
+        """Like ``get_json``, for services that take their questions as JSON (GraphQL)."""
+        key = f"{path} {json.dumps(body, sort_keys=True)}"
+        return await self._cached(key, lambda: self._fetch("POST", path, json=body), ttl)
+
+    async def _cached(self, key: str, fetch: Callable[[], Awaitable[Any]], ttl: float) -> Any:
         if ttl <= 0:
-            return await self._fetch(path, params)
-        key = f"external:{self.name}:{path}?{urlencode(sorted((params or {}).items()))}"
+            return await fetch()
+        key = f"external:{self.name}:{key}"
         lock = self._locks.setdefault(key, asyncio.Lock())
         async with lock:
             copy = await self._cache.get(key)
             if copy is not None and time.monotonic() - copy["at"] < ttl:
                 return copy["data"]
             try:
-                data = await self._fetch(path, params)
+                data = await fetch()
             except ExternalUnavailableError:
                 if copy is None:
                     raise
@@ -75,14 +84,14 @@ class ExternalApi:
             )
             return data
 
-    async def _fetch(self, path: str, params: Params | None) -> Any:
+    async def _fetch(self, method: str, path: str, **options: Any) -> Any:
         if time.monotonic() < self._paused_until:
             raise ExternalUnavailableError(self.name)
         try:
             async with (
                 asyncio.timeout(TIMEOUT),
                 self._http.stream(
-                    "GET", self._base_url + path, params=params, headers=self._headers
+                    method, self._base_url + path, headers=self._headers, **options
                 ) as response,
             ):
                 body = await self._read(response)

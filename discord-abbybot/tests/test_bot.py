@@ -64,10 +64,14 @@ async def test_every_command_text_has_translations() -> None:
         keys.add("commands." + command.qualified_name.replace(" ", "_"))
         if isinstance(command, app_commands.Command):
             for parameter in command.parameters:
+                hint = parameter.locale_description
+                if hint is not None and "key" in hint.extras:
+                    keys.add(hint.extras["key"])
                 for choice in parameter.choices:
                     key = choice._locale_name.extras.get("key") if choice._locale_name else None
                     if key:
                         keys.add(key)
+    assert {"params.city", "react.name.hug"} <= keys
     assert {"commands.privacy_opt_out", "rps.choice.rock", "image.effect.sepia"} <= keys
     for locale in Locale:
         missing = keys - set(messages(locale))
