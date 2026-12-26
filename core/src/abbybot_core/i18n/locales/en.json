@@ -5,20 +5,22 @@
     "guild_only": "This command can only be used inside a server.",
     "cooldown": "Easy there! Try again in {seconds} seconds.",
     "unexpected": "Something went wrong on my side. Please try again later.",
-    "opted_out": "You are not participating in AbbyBot, so this does nothing. Use /privacy opt_in to take part again.",
+    "opted_out": "You are not participating in AbbyBot, so this does nothing. Use /privacy join to take part again.",
     "not_found": "I could not find anything for that.",
     "service_unavailable": "{service} is not answering right now. Try again in a moment."
   },
   "commands": {
-    "set_language": "Change AbbyBot's language in this server.",
+    "language": "AbbyBot's language in this server.",
+    "language_info": "See which language AbbyBot speaks in this server.",
+    "language_set": "Change AbbyBot's language in this server.",
     "help": "Show the list of available commands.",
     "ping": "Check AbbyBot's latency.",
     "code": "Send a code snippet nicely formatted.",
     "rockpaperscissors": "Play rock, paper, scissors against AbbyBot.",
     "privacy": "Manage what AbbyBot stores about you.",
     "privacy_status": "See whether you participate in AbbyBot.",
-    "privacy_opt_out": "Stop participating: AbbyBot erases your data and ignores you.",
-    "privacy_opt_in": "Participate in AbbyBot again.",
+    "privacy_leave": "Stop participating: AbbyBot erases your data and ignores you.",
+    "privacy_join": "Participate in AbbyBot again.",
     "image": "Apply an effect to an image.",
     "anime": "Look up an anime.",
     "manga": "Look up a manga or a light novel.",
@@ -40,8 +42,12 @@
     "birthday_remove": "Make AbbyBot forget your birthday.",
     "birthday_upcoming": "See the next birthdays of this server."
   },
-  "admin": {
-    "language_set": "Done! From now on I will speak English in this server."
+  "language": {
+    "title": "Language",
+    "current": "In this server",
+    "available": "Available",
+    "how_to_change": "The owner and the administrators can change it with `/language set`.",
+    "changed": "Done! From now on I will speak English in this server."
   },
   "help": {
     "title": "Help",
@@ -92,8 +98,8 @@
     "website": "Website"
   },
   "privacy": {
-    "status_in": "You are participating in AbbyBot. Use /privacy opt_out to stop at any time.",
-    "status_out": "You are not participating in AbbyBot: nothing about you is stored except the warnings a server's moderators gave you, and only moderation logs may mention you. Use /privacy opt_in to take part again.",
+    "status_in": "You are participating in AbbyBot. Use /privacy leave to stop at any time.",
+    "status_out": "You are not participating in AbbyBot: nothing about you is stored except the warnings a server's moderators gave you, and only moderation logs may mention you. Use /privacy join to take part again.",
     "confirm_opt_out": "If you stop participating, I will erase everything I know about you (server memberships, birthday, mention history) and ignore you in every feature, including welcome messages and automatic roles. The one exception is moderation: bans, kicks, timeouts and warnings still appear in a server's moderation log, and each server keeps the warnings it gave you. Continue?",
     "opted_out": "Done. Your data has been erased and I will leave you alone.",
     "opted_in": "Welcome back! You are participating in AbbyBot again.",

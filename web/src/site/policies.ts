@@ -42,7 +42,7 @@ const en: Documents = {
       [
         "Leaving and erasing your data",
         [
-          "Use /privacy opt_out in Discord, or your profile in the dashboard. AbbyBot erases what she knows about you and ignores you in every server until you come back.",
+          "Use /privacy leave in Discord, or your profile in the dashboard. AbbyBot erases what she knows about you and ignores you in every server until you come back.",
           "Moderation is the exception: each server keeps the warnings it gave you, and its moderation log may still mention you.",
           "When a server removes AbbyBot, its data is deleted after 30 days.",
         ],
@@ -147,7 +147,7 @@ const es: Documents = {
       [
         "Salir y borrar tus datos",
         [
-          "Usa /privacy opt_out en Discord, o tu perfil en el panel. AbbyBot borra lo que sabe de ti y te ignora en todos los servidores hasta que vuelvas.",
+          "Usa /privacy leave en Discord, o tu perfil en el panel. AbbyBot borra lo que sabe de ti y te ignora en todos los servidores hasta que vuelvas.",
           "La moderación es la excepción: cada servidor conserva las advertencias que te dio, y su log de moderación todavía puede mencionarte.",
           "Cuando un servidor saca a AbbyBot, sus datos se eliminan a los 30 días.",
         ],

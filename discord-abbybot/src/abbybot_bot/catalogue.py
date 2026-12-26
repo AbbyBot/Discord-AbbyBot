@@ -13,6 +13,7 @@ from discord import app_commands
 
 from abbybot_bot.bot import EXTENSIONS, IMAGE_EXTENSION, AbbyBot
 from abbybot_bot.config import BotSettings
+from abbybot_bot.ui.checks import needed_permissions
 from abbybot_bot.ui.translator import describe_command
 from abbybot_core.i18n import Locale, t
 
@@ -28,14 +29,13 @@ GROUPS = {
     "birthdays": "everyday",
     "weather": "everyday",
     "general": "everyday",
-    "admin": "everyday",
+    "language": "everyday",
     "privacy": "privacy",
 }
 
 
 def _entry(command: app_commands.Command[Any, Any, Any]) -> dict[str, Any]:
-    permissions = (command.root_parent or command).default_permissions
-    needed = [name for name, on in permissions or () if on]
+    needed = [name for name, on in needed_permissions(command) or () if on]
     return {
         "name": command.qualified_name,
         "group": GROUPS[command.callback.__module__.rpartition(".")[2]],

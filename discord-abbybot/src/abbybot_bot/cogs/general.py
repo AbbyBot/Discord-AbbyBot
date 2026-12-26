@@ -11,6 +11,7 @@ from discord.ext import commands
 from abbybot_bot.bot import AbbyBot
 from abbybot_bot.ui import AbbyInteraction, abby_embed, command_description, resolve_locale
 from abbybot_bot.ui.assets import asset_exists, asset_file
+from abbybot_bot.ui.checks import needed_permissions
 from abbybot_bot.ui.errors import handle_command_error
 from abbybot_bot.ui.translator import describe_command
 from abbybot_core.i18n import DEFAULT_LOCALE, Locale, t
@@ -89,14 +90,13 @@ class General(commands.Cog):
     async def help(self, interaction: AbbyInteraction) -> None:
         locale = await resolve_locale(interaction)
         lines = [t("help.description", locale), ""]
-        for command in sorted(self.bot.tree.get_commands(), key=lambda c: c.name):
-            if not isinstance(command, app_commands.Command | app_commands.Group):
-                continue  # context menus
-            needed = command.default_permissions
+        for command in sorted(self.bot.tree.walk_commands(), key=lambda c: c.qualified_name):
+            if isinstance(command, app_commands.Group):
+                continue  # its subcommands are here too
+            needed = needed_permissions(command)
             if needed is not None and not interaction.permissions >= needed:
-                continue  # moderation commands, for those who cannot use them
-            shown = command.commands if isinstance(command, app_commands.Group) else [command]
-            lines += [f"**/{c.qualified_name}**: {describe_command(c, locale)}" for c in shown]
+                continue  # for moderators or administrators
+            lines.append(f"**/{command.qualified_name}**: {describe_command(command, locale)}")
         embed = abby_embed(t("help.title", locale), "\n".join(lines))
         if self.bot.settings.web_url:
             embed.add_field(

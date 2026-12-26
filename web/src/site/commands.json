@@ -42,7 +42,7 @@
         "required": false
       },
       {
-        "name": "delete_messages",
+        "name": "delete",
         "required": false
       }
     ],
@@ -193,6 +193,34 @@
     }
   },
   {
+    "name": "language info",
+    "group": "everyday",
+    "params": [],
+    "description": {
+      "en": "See which language AbbyBot speaks in this server.",
+      "es": "Mira en qué idioma habla AbbyBot en este servidor."
+    },
+    "permission": null
+  },
+  {
+    "name": "language set",
+    "group": "everyday",
+    "params": [
+      {
+        "name": "language",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Change AbbyBot's language in this server.",
+      "es": "Cambia el idioma de AbbyBot en este servidor."
+    },
+    "permission": {
+      "en": "Administrator",
+      "es": "Administrador"
+    }
+  },
+  {
     "name": "manga",
     "group": "fun",
     "params": [
@@ -218,7 +246,7 @@
     "permission": null
   },
   {
-    "name": "privacy opt_in",
+    "name": "privacy join",
     "group": "privacy",
     "params": [],
     "description": {
@@ -228,7 +256,7 @@
     "permission": null
   },
   {
-    "name": "privacy opt_out",
+    "name": "privacy leave",
     "group": "privacy",
     "params": [],
     "description": {
@@ -280,24 +308,6 @@
       "es": "Juega piedra, papel o tijera contra AbbyBot."
     },
     "permission": null
-  },
-  {
-    "name": "set_language",
-    "group": "everyday",
-    "params": [
-      {
-        "name": "language",
-        "required": true
-      }
-    ],
-    "description": {
-      "en": "Change AbbyBot's language in this server.",
-      "es": "Cambia el idioma de AbbyBot en este servidor."
-    },
-    "permission": {
-      "en": "Administrator",
-      "es": "Administrador"
-    }
   },
   {
     "name": "timeout",

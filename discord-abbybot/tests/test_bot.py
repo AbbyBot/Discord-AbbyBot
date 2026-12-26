@@ -96,7 +96,7 @@ async def test_every_command_text_has_translations() -> None:
                     if key:
                         keys.add(key)
     assert {"params.city", "react.name.hug"} <= keys
-    assert {"commands.privacy_opt_out", "rps.choice.rock", "image.effect.sepia"} <= keys
+    assert {"commands.privacy_leave", "rps.choice.rock", "image.effect.sepia"} <= keys
     for locale in Locale:
         missing = keys - set(messages(locale))
         assert not missing, (locale, missing)
@@ -143,6 +143,15 @@ async def test_commands_are_limited_per_user() -> None:
     other = _interaction("ping", participates=True)
     other.user.id = 2
     assert await tree.interaction_check(other)
+
+
+async def test_no_command_needs_an_underscore() -> None:
+    bot = await _loaded_bot()
+    for command in bot.tree.walk_commands():
+        names = [command.name]
+        if isinstance(command, app_commands.Command):
+            names += [parameter.display_name for parameter in command.parameters]
+        assert not any("_" in name for name in names), (command.qualified_name, names)
 
 
 def test_command_descriptions_fit_discord_limits() -> None:
