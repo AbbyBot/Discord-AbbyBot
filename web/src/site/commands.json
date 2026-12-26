@@ -1,0 +1,423 @@
+[
+  {
+    "name": "animal",
+    "group": "fun",
+    "params": [
+      {
+        "name": "kind",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "See a random photo of a cat or a dog.",
+      "es": "Mira una foto al azar de un gato o un perro."
+    },
+    "permission": null
+  },
+  {
+    "name": "anime",
+    "group": "fun",
+    "params": [
+      {
+        "name": "name",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Look up an anime.",
+      "es": "Busca un anime."
+    },
+    "permission": null
+  },
+  {
+    "name": "ban",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "user",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "required": false
+      },
+      {
+        "name": "delete_messages",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "Ban someone, even if they already left.",
+      "es": "Banea a alguien, aunque ya se haya ido."
+    },
+    "permission": {
+      "en": "Ban Members",
+      "es": "Banear miembros"
+    }
+  },
+  {
+    "name": "birthday remove",
+    "group": "everyday",
+    "params": [],
+    "description": {
+      "en": "Make AbbyBot forget your birthday.",
+      "es": "Haz que AbbyBot olvide tu cumpleaños."
+    },
+    "permission": null
+  },
+  {
+    "name": "birthday set",
+    "group": "everyday",
+    "params": [
+      {
+        "name": "day",
+        "required": true
+      },
+      {
+        "name": "month",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Tell AbbyBot your birthday.",
+      "es": "Dile a AbbyBot cuándo es tu cumpleaños."
+    },
+    "permission": null
+  },
+  {
+    "name": "birthday upcoming",
+    "group": "everyday",
+    "params": [],
+    "description": {
+      "en": "See the next birthdays of this server.",
+      "es": "Mira los próximos cumpleaños de este servidor."
+    },
+    "permission": null
+  },
+  {
+    "name": "character",
+    "group": "fun",
+    "params": [
+      {
+        "name": "name",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Look up an anime or manga character.",
+      "es": "Busca un personaje de anime o manga."
+    },
+    "permission": null
+  },
+  {
+    "name": "clear",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "amount",
+        "required": true
+      },
+      {
+        "name": "user",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "Delete the latest messages of this channel.",
+      "es": "Borra los últimos mensajes de este canal."
+    },
+    "permission": {
+      "en": "Manage Messages",
+      "es": "Gestionar mensajes"
+    }
+  },
+  {
+    "name": "code",
+    "group": "everyday",
+    "params": [],
+    "description": {
+      "en": "Send a code snippet nicely formatted.",
+      "es": "Envía un fragmento de código bien formateado."
+    },
+    "permission": null
+  },
+  {
+    "name": "help",
+    "group": "everyday",
+    "params": [],
+    "description": {
+      "en": "Show the list of available commands.",
+      "es": "Muestra la lista de comandos disponibles."
+    },
+    "permission": null
+  },
+  {
+    "name": "image",
+    "group": "fun",
+    "params": [
+      {
+        "name": "effect",
+        "required": true
+      },
+      {
+        "name": "picture",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Apply an effect to an image.",
+      "es": "Aplica un efecto a una imagen."
+    },
+    "permission": null
+  },
+  {
+    "name": "kick",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "member",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "Kick a member out of the server.",
+      "es": "Expulsa a un miembro del servidor."
+    },
+    "permission": {
+      "en": "Kick Members",
+      "es": "Expulsar miembros"
+    }
+  },
+  {
+    "name": "manga",
+    "group": "fun",
+    "params": [
+      {
+        "name": "name",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Look up a manga or a light novel.",
+      "es": "Busca un manga o una novela ligera."
+    },
+    "permission": null
+  },
+  {
+    "name": "ping",
+    "group": "everyday",
+    "params": [],
+    "description": {
+      "en": "Check AbbyBot's latency.",
+      "es": "Revisa la latencia de AbbyBot."
+    },
+    "permission": null
+  },
+  {
+    "name": "privacy opt_in",
+    "group": "privacy",
+    "params": [],
+    "description": {
+      "en": "Participate in AbbyBot again.",
+      "es": "Vuelve a participar en AbbyBot."
+    },
+    "permission": null
+  },
+  {
+    "name": "privacy opt_out",
+    "group": "privacy",
+    "params": [],
+    "description": {
+      "en": "Stop participating: AbbyBot erases your data and ignores you.",
+      "es": "Deja de participar: AbbyBot borra tus datos y te ignora."
+    },
+    "permission": null
+  },
+  {
+    "name": "privacy status",
+    "group": "privacy",
+    "params": [],
+    "description": {
+      "en": "See whether you participate in AbbyBot.",
+      "es": "Revisa si participas en AbbyBot."
+    },
+    "permission": null
+  },
+  {
+    "name": "react",
+    "group": "fun",
+    "params": [
+      {
+        "name": "action",
+        "required": true
+      },
+      {
+        "name": "user",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "React with an anime GIF, alone or to someone.",
+      "es": "Reacciona con un GIF de anime, por tu cuenta o hacia alguien."
+    },
+    "permission": null
+  },
+  {
+    "name": "rockpaperscissors",
+    "group": "fun",
+    "params": [
+      {
+        "name": "choice",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Play rock, paper, scissors against AbbyBot.",
+      "es": "Juega piedra, papel o tijera contra AbbyBot."
+    },
+    "permission": null
+  },
+  {
+    "name": "timeout",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "member",
+        "required": true
+      },
+      {
+        "name": "duration",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "Stop a member from talking for a while.",
+      "es": "Aísla a un miembro por un tiempo."
+    },
+    "permission": {
+      "en": "Timeout Members",
+      "es": "Aislar temporalmente a miembros"
+    }
+  },
+  {
+    "name": "unban",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "user",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "Lift someone's ban.",
+      "es": "Retira el baneo de alguien."
+    },
+    "permission": {
+      "en": "Ban Members",
+      "es": "Banear miembros"
+    }
+  },
+  {
+    "name": "untimeout",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "member",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "End a member's timeout.",
+      "es": "Termina el aislamiento de un miembro."
+    },
+    "permission": {
+      "en": "Timeout Members",
+      "es": "Aislar temporalmente a miembros"
+    }
+  },
+  {
+    "name": "unwarn",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "number",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Remove a warning.",
+      "es": "Quita una advertencia."
+    },
+    "permission": {
+      "en": "Timeout Members",
+      "es": "Aislar temporalmente a miembros"
+    }
+  },
+  {
+    "name": "warn",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "member",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "required": false
+      }
+    ],
+    "description": {
+      "en": "Give a member a warning.",
+      "es": "Da una advertencia a un miembro."
+    },
+    "permission": {
+      "en": "Timeout Members",
+      "es": "Aislar temporalmente a miembros"
+    }
+  },
+  {
+    "name": "warnings",
+    "group": "moderation",
+    "params": [
+      {
+        "name": "user",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "See the warnings of a member.",
+      "es": "Mira las advertencias de un miembro."
+    },
+    "permission": {
+      "en": "Timeout Members",
+      "es": "Aislar temporalmente a miembros"
+    }
+  },
+  {
+    "name": "weather",
+    "group": "everyday",
+    "params": [
+      {
+        "name": "city",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "See the weather of a city.",
+      "es": "Mira el clima de una ciudad."
+    },
+    "permission": null
+  }
+]

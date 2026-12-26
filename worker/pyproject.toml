@@ -1,0 +1,20 @@
+[project]
+name = "abbybot-worker"
+version = "1.0.0"
+description = "AbbyBot background worker (image processing and other heavy jobs)."
+requires-python = ">=3.12"
+dependencies = [
+    "abbybot-core",
+    "arq>=0.26",
+    "pillow>=11",
+]
+
+[project.scripts]
+abbybot-worker = "abbybot_worker.main:main"
+
+[tool.uv.sources]
+abbybot-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8,<0.14"]
+build-backend = "uv_build"

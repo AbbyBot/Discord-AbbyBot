@@ -5,181 +5,81 @@
 
 powered by
 
-![image]( https://img.shields.io/badge/Discord.py-7289DA?style=for-the-badge&logo=discord&logoColor=white)
-![image]( https://img.shields.io/badge/Python-3.10.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![image]( https://img.shields.io/badge/MySQL-brown?style=for-the-badge&logo=mysql&logoColor=white)
-![image]( https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
-![image]( https://img.shields.io/badge/Krita-203759?style=for-the-badge&logo=krita&logoColor=red)
-![image]( https://img.shields.io/badge/dotenv-darkgreen?style=for-the-badge&logo=dotenv&logoColor=EEF37B)
+![image](https://img.shields.io/badge/Discord.py-7289DA?style=for-the-badge&logo=discord&logoColor=white)
+![image](https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![image](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![image](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)
+![image](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![image](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![image](https://img.shields.io/badge/Krita-203759?style=for-the-badge&logo=krita&logoColor=red)
 </div>
 
-AbbyBot is a multi-purpose discord application, mainly dedicated to the entertainment and administrative sector.
+AbbyBot is a multi-purpose Discord application, mainly dedicated to entertainment and server administration.
 
-
-<p align="center">AbbyBot plays Abigail "Abby" Monroe  as a character, a character designed by 'AstronautMarkus', every action she takes will try to imitate the personality of this fictional character.</p>
-
-
+<p align="center">AbbyBot plays Abigail "Abby" Monroe as a character, a character designed by 'AstronautMarkus', every action she takes will try to imitate the personality of this fictional character.</p>
 
 ## Overview
 
-AbbyBot is an application for Discord (BOT) designed by <a href="https://reyesandfriends.cl/">reyesandfriends.cl</a>, a project that seeks to create a self-sufficient application for the management and entertainment of servers, through the use of `slash_commands`, it also has a multilingual system to switch languages ​​from `English` to `Spanish` and vice versa.
+AbbyBot is a self-sufficient Discord application for the management and entertainment of servers through slash commands. Every text she shows is available in **English** and **Spanish**, per server.
 
+## Features
 
-## Bot Features
+- **Slash commands** for everything, with names and descriptions translated to the user's Discord language.
+- **Events:** AbbyBot reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted.
+- **Website:** the public pages (features, commands, live status, community and policies) and the dashboard live in the same web application, in English and Spanish.
+- **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions, or to remove her from the server.
+- **Moderation:** warnings with automatic penalties, timeouts, kicks, bans and bulk deletion. The rules are set in the dashboard.
+- **Birthdays:** each person sets their own, with a command or in their dashboard profile, and AbbyBot congratulates them in the servers that turned it on.
+- **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
+- **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in. The only exception is moderation: a server's moderation log (bans, kicks, timeouts, warnings) and the warnings it gave them. Message logs never include the text of a message.
 
-- **Slash commands:** AbbyBot owns all its commands using `slash_commands` to make it easier for the user to use.
-- **Events system:** AbbyBot has an event system where it will respond to the user in different ways if they do a specific thing, such as mentioning it or deleting messages. This system can be disabled by the administrator.
-- **Administration system:** `(W.I.P)` is currently still considered a work in development, but will be implemented very soon in its initial phase.
-- **Random dialogues:** AbbyBot speaks different words in different languages, has different dialogues in order to attract the user's attention. 
-- **'Abigail':** One of AbbyBot's objectives is to present "her" character, each dialogue she has has some story to tell.
+| Command | Who | What it does |
+|---|---|---|
+| `/help` | everyone | Lists the commands. |
+| `/ping` | everyone | Shows the bot latency. |
+| `/code` | everyone | Posts a formatted code block from a form. |
+| `/rockpaperscissors` | everyone | Plays rock, paper, scissors with AbbyBot. |
+| `/anime`, `/manga`, `/character` | everyone | Looks them up on AniList. |
+| `/animal` | everyone | Shows a random photo of a cat or a dog. |
+| `/react` | everyone | Reacts with an anime GIF, alone or to someone. |
+| `/weather` | everyone | Shows the weather of a city. |
+| `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban`, `/clear` | moderators | Moderation. Each command is for whoever has its Discord permission. |
+| `/birthday set \| remove \| upcoming` | everyone | Your birthday, and the next ones of the server. |
+| `/image` | everyone | Applies an effect to an attached picture. |
+| `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
+| `@AbbyBot sync [global\|clear]` | bot owner | Repairs the slash commands, which are published by themselves. |
 
-## Installation (Development)
+## Architecture
 
-AbbyBot is built with the use of global variables (dotenv), so you need to create an `.env` file before starting.
-
-- **Create a .env file:** Using a code or text editor you can create an .env file, it must contain the following content:
-
-| **Variable**   | **Description**                                                                 |
-|----------------|---------------------------------------------------------------------------------|
-| `BOT_TOKEN`    | The token provided by Discord for your bot (keep this secret).                  |
-| `DB_HOST`      | The database host (e.g., `localhost`, without port).                            |
-| `DB_USER`      | Username for your database connection.                                          |
-| `DB_PASSWORD`  | Password for your database connection.                                          |
-| `DB_NAME`      | The name of the schema to be used by AbbyBot.                                   |
-| `EMOJIS`       | A list of Discord emojis used randomly by AbbyBot. Example: `<:emoji_name:id>`  |
-
-- **Save the file:** You must save the .env file in `Python_Discord-AbbyBot` directory, between `Abby-bot.py`
-
-
-
-```plaintext
-Repository Root
-│
-├── Python_Discord-AbbyBot/
-│   ├── Abby-bot.py
-│   └── .env
-│
-└── README.md
-```
-
-- **Create the database:** Using the same credentials as the .env except for the discord token, you must connect to a `MySQL database manager`, such as <a href="https://www.mysql.com/products/workbench/">MySQL Workbench</a>, <a href="https://www.phpmyadmin.net/">phpMyAdmin</a>, <a href="https://dbeaver.io/">DBeaver</a>, etc.
-
-You must look for a couple of files found in the `SQL_Files` directory, inside this you will find two more directories:
+A modular monolith in a [uv](https://docs.astral.sh/uv/) workspace. The Discord bot is a thin client on top of a shared core; heavy work runs in a separate worker.
 
 ```plaintext
-Repository Root
-│
-├── Python_Discord-AbbyBot/
-│   └─ SQL_Files/
-│      ├─ insert_data/
-│      └─ tables_creation/
-│
-└── README.md
-```
+Discord ──▶ bot (discord.py) ──▶ abbybot_core services ──▶ PostgreSQL
+                    │                                   └─▶ S3 storage (images)
+                    └── enqueue job ──▶ Redis ──▶ worker (Pillow)
 
-- **Use Creation data SQL file:** Inside the `tables_creation` directory, there is a .SQL file which has the script to create the tables necessary to store AbbyBot data.
+Browser ──▶ api (FastAPI) + web (React) ──▶ abbybot_core services ──▶ PostgreSQL
+                    └── "settings changed" ──▶ Redis ──▶ bot
+```
 
 ```plaintext
-Repository Root
-│
-├── Python_Discord-AbbyBot/
-│   └─ SQL_Files/
-│      └─ tables_creation/
-│         └─ abbybot.sql
-│
-└── README.md
+.
+├── core/              # abbybot-core: models, repositories, services, i18n, seed data
+├── discord-abbybot/   # abbybot-bot: Discord client (cogs, UI helpers, assets)
+├── worker/            # abbybot-worker: background jobs (image processing)
+├── api/               # abbybot-api: dashboard API (Discord login, server settings)
+├── web/               # Public website and dashboard interface (React + Vite + TypeScript)
+├── database/
+│   └── migrations/    # Alembic migrations
+├── docs/              # Installation guide and refactor plan
+├── Dockerfile         # Images for the bot, the worker and the dashboard (build targets)
+└── docker-compose.yml # Local infrastructure and the full stack
 ```
 
-Now we simply run the SQL script and the tables will be created.
+## Installation
 
-- **Insert Data:** To insert the necessary data into the database you created, we must return to the other directory, the one called `insert_data`. 
+See [docs/installation.md](docs/installation.md).
 
-Inside this, you will find different .SQL files:
+## Contributing
 
-```plaintext
-Repository Root
-│
-├── Python_Discord-AbbyBot/
-│   └─ SQL_Files/
-│      └─ insert_data/
-│         ├─ abbybot_event_messages.sql
-│         ├─ abbybot_help.sql
-│         └─ abbybot_tell_story.sql
-│
-└── README.md
-```
-Here, in short, the same thing is repeated, you must open any .SQL script (regardless of the order) and execute it so that the data is inserted, try to do it only once since the tables are auto-incrementing and duplicate data could be generated.
-
-The important thing is that ALL the .SQL files are executed
-
--Finally, the database will be ready.
-
-<p align="center">To run AbbyBot there are two ways, depending on the operating system or the Distro that you use:</p>
-
-
-
-### Windows method:
-
-- **Open "1. Create Windows environment.bat"** - will create a Python virtual environment in the path and then install AbbyBot dependencies.
-- **Open "2. Activate Windows environment.bat"** : it will activate the environment
-- **From "2. Activate Windows environment.bat" manually drag the file "3. Start Windows environment.bat" and run it**: This will start AbbyBot from the console with its environment.
-
-
-### GNU/Linux (most Distros) method:
-
-- **Check Python version:** First you have to verify the version of Python, which is at least 3.10, first we will open a terminal using alt ctrl + alt + t or simply searching for it in the applications menu.
-
-Execute 
-```plaintext
-python3 --version
-```
-the system will display the installed Python version. 
-
-- **Create virtual environment:** Using the same terminal
-
-Execute 
-```plaintext
-python3 -m venv venv
-```
-the system will display the installed Python version. 
-
-- **Start environment:** After creating the environment, run the following command to activate it:
-
-Execute 
-```plaintext
-source venv/bin/activate
-```
-
-If everything works, in your terminal you should see (venv) before the username:
-
-Execute 
-```plaintext
-(venv) user@mycomputer:
-```
-Now all that remains is to install the requirements.
-
-- **Install the requirements:** To execute all the code you must install all the requirements that AbbyBot needs, in the `requirements.txt` file located at the root of the repository you will find:
-
-```plaintext
-Repository Root
-│
-├── requirements.txt
-│
-└── README.md
-```
-
-Go to it with the terminal and the environment activated and then install the requirements using pip install:
-
-```plaintext
-pip install -r requirements.txt
-```
-
-With the `requirements already installed`, the `environment activated`, the `database created and data inserted` and the `.env with its variables ready`, all that remains is to start the main `.py` file:
-
-- **Run AbbyBot:** To run AbbyBot, we must have `all the previous steps completed`, have our `virtual environment ready and activated`, we must go to the `Python_Discord-AbbyBot` directory, within this you will find `Abby-bot.py`, which we must execute:
-
-```plaintext
-python Abby-bot.py 
-```
-And if you performed all the steps correctly, everything will be ready!
-
+See [CONTRIBUTING.md](CONTRIBUTING.md).

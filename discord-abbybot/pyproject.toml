@@ -1,0 +1,21 @@
+[project]
+name = "abbybot-bot"
+version = "1.0.0"
+description = "AbbyBot Discord client."
+requires-python = ">=3.12"
+dependencies = [
+    "abbybot-core",
+    "discord.py>=2.5",
+    "httpx>=0.28",
+    "redis>=5",
+]
+
+[project.scripts]
+abbybot-bot = "abbybot_bot.__main__:main"
+
+[tool.uv.sources]
+abbybot-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8,<0.14"]
+build-backend = "uv_build"

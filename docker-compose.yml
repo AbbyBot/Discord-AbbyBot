@@ -1,0 +1,132 @@
+# Run from the repository root.
+#   docker compose up -d                  -> redis + s3 (SeaweedFS), for running the bot with uv
+#   docker compose --profile db up -d     -> also postgres (skip it if PostgreSQL runs locally)
+#   docker compose --profile app up -d    -> everything in containers: postgres, redis, s3,
+#                                            migrations + seed, bot, worker and dashboard
+# Host ports can be moved with POSTGRES_PORT / REDIS_PORT / S3_PORT / WEB_PORT when they are already
+# taken (e.g. by a local PostgreSQL or Redis).
+
+x-app: &app
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    # Containers talk to each other by service name, not localhost.
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-abbybot}:${POSTGRES_PASSWORD:-abbybot}@postgres:5432/${POSTGRES_DB:-abbybot}
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT_URL: http://s3:8333
+    # Public address of the dashboard. WEB_URL in .env is the one used without containers.
+    WEB_URL: ${DOCKER_WEB_URL:-http://localhost:8080}
+  profiles: ["app"]
+
+services:
+  postgres:
+    image: postgres:18
+    profiles: ["db", "app"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-abbybot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-abbybot}
+      POSTGRES_DB: ${POSTGRES_DB:-abbybot}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3-compatible object storage for development (MinIO no longer publishes community
+  # images). Without an identities config SeaweedFS accepts any credentials: dev only.
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: server -dir=/data -s3 -s3.port=8333 -master.volumeSizeLimitMB=1024
+    ports:
+      - "${S3_PORT:-9000}:8333"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: apply migrations and seed reference data, then exit.
+  migrate:
+    <<: *app
+    build:
+      context: .
+      target: bot
+    image: abbybot-bot
+    command: ["sh", "-c", "alembic upgrade head && python -m abbybot_core.seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bot:
+    <<: *app
+    image: abbybot-bot
+    restart: unless-stopped
+    healthcheck:  # connected to Discord
+      test: ["CMD", "python", "-m", "abbybot_bot.heartbeat"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    build:
+      context: .
+      target: worker
+    image: abbybot-worker
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+
+  # Dashboard: API and web interface on the same port.
+  api:
+    <<: *app
+    build:
+      context: .
+      target: api
+    image: abbybot-api
+    restart: unless-stopped
+    command: ["sh", "-c", "API_HOST=0.0.0.0 API_PORT=8000 WEB_DIST_DIR=/app/web exec abbybot-api"]
+    ports:
+      - "${WEB_PORT:-8080}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
+  s3-data:

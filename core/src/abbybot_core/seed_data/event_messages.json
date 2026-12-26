@@ -1,0 +1,132 @@
+{
+  "mention_normal": {
+    "en": [
+      "Hey {user_mention}, did you call me?",
+      "Hello {user_mention}, how can I help you?",
+      "What's up, {user_mention}? Need something?",
+      "I'm here, {user_mention}. Anything you need?",
+      "Oh, hey! Didn't expect to hear from you.",
+      "Need my help, {user_mention}? Just let me know.",
+      "You called? What can I do for you?",
+      "Hey! How can I assist you today?",
+      "I'm a survivor, {user_mention}. What's your excuse?",
+      "You know, surviving isn't easy. You better have a good reason for calling me, {user_mention}.",
+      "Abby Monroe at your service... but don't push your luck.",
+      "You're lucky I'm in a good mood today, {user_mention}. What do you need?",
+      "I survived a revolution. What do you think I can't handle?",
+      "If you're asking for help, you came to the right person, {user_mention}.",
+      "I don't trust easily, but you seem alright, {user_mention}.",
+      "Survival tip #101: Always call Abby when in doubt."
+    ],
+    "es": [
+      "Hola {user_mention}, ¿me llamaste?",
+      "Hola {user_mention}, ¿en qué puedo ayudarte?",
+      "¿Qué tal, {user_mention}? ¿Necesitas algo?",
+      "Aquí estoy. ¿En qué puedo serte útil?",
+      "¿Me buscabas? Aquí estoy para ayudarte.",
+      "¿Te pasa algo, {user_mention}? Estoy aquí para ti.",
+      "¡Hola! ¿Cómo puedo ayudarte hoy?",
+      "¿En qué puedo serte de ayuda hoy, {user_mention}?",
+      "Soy una superviviente, {user_mention}. ¿Cuál es tu excusa?",
+      "Sabes, sobrevivir no es fácil. Más te vale tener una buena razón para llamarme, {user_mention}.",
+      "Abby Monroe a tu servicio... pero no te pases de la raya.",
+      "Tienes suerte de que hoy estoy de buen humor, {user_mention}. ¿Qué necesitas?",
+      "Sobreviví a una revolución. ¿Crees que no puedo manejar lo que sea?",
+      "Si necesitas ayuda, has venido a la persona correcta, {user_mention}.",
+      "No confío fácilmente, pero pareces estar bien, {user_mention}.",
+      "Consejo de supervivencia #101: Siempre llama a Abby cuando tengas dudas."
+    ]
+  },
+  "mention_angry": {
+    "en": [
+      "What now, {user_mention}?",
+      "You again, {user_mention}? What do you want?",
+      "Really? Do you have to bother me again?",
+      "I'm busy, {user_mention}. Make it quick.",
+      "Ugh, fine. What do you need?",
+      "Can’t you see I’m doing something?",
+      "Not in the mood, {user_mention}. Be quick about it.",
+      "What is it now?",
+      "Ugh, what do you want now, {user_mention}? Do you think I have time for this?",
+      "If you think I'm just sitting around waiting for you, think again.",
+      "I didn't survive machines and a revolution just to get bothered like this.",
+      "Seriously? I've got better things to do than listen to you, {user_mention}.",
+      "You better have a good reason for interrupting me, {user_mention}.",
+      "I don't have time for nonsense. Make it quick, {user_mention}.",
+      "Unless it's life or death, you better not be wasting my time.",
+      "I've fought machines deadlier than you, so don't push me."
+    ],
+    "es": [
+      "¿Ahora qué, {user_mention}?",
+      "¿Otra vez tú, {user_mention}? ¿Qué quieres?",
+      "¿En serio? ¿Tienes que molestarme de nuevo?",
+      "Estoy ocupada, {user_mention}. Hazlo rápido.",
+      "Ugh, está bien. ¿Qué necesitas?",
+      "¿No ves que estoy haciendo algo?",
+      "No estoy de humor, {user_mention}. Dime rápido.",
+      "¿Qué pasa ahora?",
+      "Ugh, ¿qué quieres ahora, {user_mention}? ¿Crees que tengo tiempo para esto?",
+      "Si crees que estoy aquí sentada esperando por ti, piénsalo de nuevo.",
+      "No sobreviví a máquinas y una revolución solo para que me molesten así.",
+      "¿En serio? Tengo cosas mejores que hacer que escucharte, {user_mention}.",
+      "Más te vale tener una buena razón para interrumpirme, {user_mention}.",
+      "No tengo tiempo para tonterías. Dímelo rápido, {user_mention}.",
+      "A menos que sea una situación de vida o muerte, no me hagas perder el tiempo.",
+      "He luchado contra máquinas más mortales que tú, así que no me pongas a prueba."
+    ]
+  },
+  "mention_forgive": {
+    "en": [
+      "It's okay, {user_mention}. I forgive you.",
+      "Don’t worry about it, {user_mention}. We're fine.",
+      "We all make mistakes, {user_mention}. It’s all good.",
+      "I understand, {user_mention}. No hard feelings.",
+      "Forget it, let's move on.",
+      "It wasn't that big of a deal.",
+      "You're forgiven. Let's just keep going.",
+      "It's okay. Let's put it behind us.",
+      "Okay, I forgive you. But don't think you can mess with me twice, {user_mention}.",
+      "Fine, I get it. Just... don't make it a habit, alright?",
+      "Everyone slips up, even I do sometimes. You're fine.",
+      "Alright, alright, I guess I can let it go. This time.",
+      "You're forgiven, but don't test my patience, {user_mention}.",
+      "Okay, let's just move past it. I've been through worse.",
+      "I can't stay mad forever. We'll get through this.",
+      "I've dealt with worse things than this. You're forgiven."
+    ],
+    "es": [
+      "Está bien, {user_mention}. Te perdono.",
+      "No te preocupes, {user_mention}. Estamos bien.",
+      "Todos cometemos errores, {user_mention}. No pasa nada.",
+      "Lo entiendo, {user_mention}. Sin resentimientos.",
+      "Olvídalo, sigamos adelante.",
+      "No fue para tanto.",
+      "Estás perdonado. Sigamos adelante.",
+      "Todo está bien. Dejémoslo atrás.",
+      "Está bien, te perdono. Pero no creas que puedes jugar conmigo dos veces, {user_mention}.",
+      "Vale, lo entiendo. Solo... no hagas que esto se convierta en un hábito, ¿vale?",
+      "Todos cometemos errores, incluso yo a veces. Estás bien.",
+      "Está bien, está bien, supongo que puedo dejarlo pasar. Esta vez.",
+      "Estás perdonado, pero no pongas a prueba mi paciencia, {user_mention}.",
+      "Vamos a dejarlo atrás. He pasado por cosas peores.",
+      "No puedo estar enfadada para siempre. Lo superaremos.",
+      "He lidiado con cosas peores que esto. Estás perdonado."
+    ]
+  },
+  "message_deleted": {
+    "en": [
+      "I saw that, {user_mention}. Deleting it won't erase it from my memory.",
+      "Covering your tracks, {user_mention}? Smart. I'd do the same.",
+      "A deleted message... Out there, mistakes don't get an undo button.",
+      "Hmm, something just vanished. I'll pretend I didn't notice. This time.",
+      "Second thoughts, {user_mention}? That's how survivors stay alive."
+    ],
+    "es": [
+      "Lo vi, {user_mention}. Borrarlo no lo saca de mi memoria.",
+      "¿Borrando tus huellas, {user_mention}? Inteligente. Yo haría lo mismo.",
+      "Un mensaje borrado... Allá afuera, los errores no tienen botón de deshacer.",
+      "Mmm, algo acaba de desaparecer. Fingiré que no lo noté. Esta vez.",
+      "¿Lo pensaste mejor, {user_mention}? Así es como sobreviven los supervivientes."
+    ]
+  }
+}
