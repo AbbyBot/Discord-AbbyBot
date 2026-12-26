@@ -102,6 +102,16 @@ The same checks run in GitHub Actions on every pull request, together with the m
 
 The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, and image jobs older than a day. Without a running worker nothing is deleted.
 
+### Changing the commands
+
+The website lists the commands from a file generated from the bot's code. After adding or changing one:
+
+```bash
+uv run python -m abbybot_bot.catalogue
+```
+
+A test fails if you forget.
+
 ### Changing the models
 
 ```bash

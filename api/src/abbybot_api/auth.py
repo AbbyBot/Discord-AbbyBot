@@ -62,20 +62,20 @@ async def callback(
         return response
 
     if code is None:  # the user pressed "Cancel" on Discord
-        return back_to("/?error=login_cancelled")
+        return back_to("/login?error=login_cancelled")
     # The state ties this callback to the browser that started the login.
     if (
         not state
         or not abbybot_oauth_state
         or not secrets.compare_digest(state.encode(), abbybot_oauth_state.encode())
     ):
-        return back_to("/?error=login_failed")
+        return back_to("/login?error=login_failed")
     try:
         token = await context.discord.exchange_code(code)
         user = await context.discord.current_user(token["access_token"])
     except DiscordError:
         log.warning("Discord login failed", exc_info=True)
-        return back_to("/?error=login_failed")
+        return back_to("/login?error=login_failed")
 
     ttl = max(1, min(MAX_SESSION_SECONDS, int(token["expires_in"])))
     session_id = await context.sessions.create(

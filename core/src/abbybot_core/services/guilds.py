@@ -123,6 +123,11 @@ class GuildService:
         async with self._database.session() as session:
             return await GuildRepository(session).active_ids(guild_ids)
 
+    async def totals(self) -> tuple[int, int]:
+        """How many guilds AbbyBot is in, and how many members they have together."""
+        async with self._database.session() as session:
+            return await GuildRepository(session).totals()
+
     async def forget(self, guild_id: int) -> None:
         """Drop the cached settings, because another process changed them."""
         await self._cache.delete(self._cache_key(guild_id))

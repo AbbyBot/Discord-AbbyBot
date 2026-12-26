@@ -1,0 +1,1056 @@
+/* The public website: a fan portal of the late 2000s, with Aero glass and an aurora behind.
+   Blue comes from AbbyBot's eyes and shirt; her hair's yellow is only for small details. */
+
+.site {
+  --glass: #0b1a33;
+  --well: #061022;
+  --edge: #24446e;
+  --soft: #a9bedb;
+  --blue: #7cc8ff;
+  --yellow: #ffe58a;
+  min-height: 100dvh;
+  padding-inline: clamp(0rem, 3vw, 2rem);
+  position: relative;
+  isolation: isolate;
+  background: #030a18;
+  color: #e8f1fd;
+}
+
+/* The aurora drifts slowly behind everything. */
+.site::before {
+  position: fixed;
+  z-index: -1;
+  inset: -12%;
+  background:
+    radial-gradient(60rem 34rem at 8% 12%, #1677b880, transparent 70%),
+    radial-gradient(46rem 40rem at 96% 38%, #1f9c8a66, transparent 70%),
+    radial-gradient(56rem 34rem at 20% 92%, #1c55b880, transparent 70%);
+  content: "";
+  animation: drift 38s ease-in-out infinite alternate;
+}
+
+.site h1,
+.site h2,
+.site .big,
+.wordmark {
+  margin: 0;
+  font-family: "Fira Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.site a {
+  color: var(--blue);
+}
+
+.site .muted,
+.site small {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.site :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.frame {
+  max-width: 72.5rem;
+  margin: 0 auto;
+  border-inline: 1px solid #3a6a9e66;
+  background: #07132ae0;
+  box-shadow: 0 0 60px #000a;
+}
+
+/* --- top --- */
+
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  padding-inline: 1.5rem;
+  background: #040b19;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+/* Buttons to the right, together. */
+.strip > span {
+  margin-right: auto;
+}
+
+.strip button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.strip button:hover {
+  text-decoration: underline;
+}
+
+.banner {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: 17.5rem;
+  overflow: clip;
+  background: linear-gradient(105deg, #04122b, #0a3a70 55%, #1b86c4);
+}
+
+.banner > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.banner > img {
+  position: absolute;
+  top: 0.75rem;
+  right: 4.5rem;
+  width: 23.5rem;
+  height: auto;
+  transform: translate(var(--lean-x, 0), var(--lean-y, 0));
+  pointer-events: none;
+}
+
+.banner > div {
+  position: relative;
+  padding-inline: 2.5rem;
+}
+
+.site .wordmark {
+  display: inline-block;
+  color: #fff;
+  font-size: clamp(3.2rem, 8vw, 5.4rem);
+  line-height: 1;
+  text-decoration: none;
+  text-shadow: 0 2px 14px #021;
+}
+
+.wordmark span {
+  color: var(--yellow);
+}
+
+.site .wordmark.small {
+  font-size: 1.6rem;
+}
+
+.slogan {
+  margin-top: 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.banner p:last-child {
+  color: #cfe2f7;
+}
+
+/* Glass lit from above: the light ends in a sharp line halfway down. */
+.bar,
+.module > header {
+  background: linear-gradient(#35557f, #1f3a5f 50%, #122745 50%, #17304f);
+}
+
+.bar {
+  display: flex;
+  align-items: stretch;
+  border-block: 1px solid #5581b0;
+}
+
+.bar > a:not(.gloss) {
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  padding-inline: 1.4rem;
+  border-right: 1px solid #0a1a31;
+  box-shadow: inset 1px 0 #ffffff14;
+  color: #fff;
+  font-family: "Fira Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.bar > a:not(.gloss):hover {
+  background: #ffffff1a;
+}
+
+.bar > a.active:not(.gloss) {
+  background: linear-gradient(#4fa9e8, #1f7dc6 50%, #0d5596 50%, #1c78bd);
+  box-shadow: inset 0 -3px #9fdcff;
+}
+
+.bar > .gloss {
+  align-self: center;
+  margin-inline: auto 0.75rem;
+}
+
+.site .gloss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 1.2rem;
+  border: 1px solid #7cc4f3;
+  border-radius: 4px;
+  background: linear-gradient(#3d96d8, #1c70b4 50%, #0a4a86 50%, #1868ab);
+  box-shadow: inset 0 1px #ffffff59;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  text-shadow: 0 1px 1px #0006;
+  cursor: pointer;
+}
+
+.site .gloss:active {
+  filter: brightness(0.92);
+}
+
+.site .gloss.grey {
+  border-color: #58789f;
+  background: linear-gradient(#486588, #304b6d 50%, #1a2f4d 50%, #263f60);
+}
+
+.site .gloss[aria-pressed="true"] {
+  border-color: #7cc4f3;
+  background: linear-gradient(#3d96d8, #1c70b4 50%, #0a4a86 50%, #1868ab);
+}
+
+.ticker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0.7rem 1.5rem;
+  background: #050e1f;
+  font-size: 0.9375rem;
+}
+
+.ticker strong {
+  color: var(--yellow);
+}
+
+.ticker a {
+  margin-left: auto;
+}
+
+/* --- body --- */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19.5rem;
+  gap: 1.5rem;
+  padding: 1.75rem 1.5rem 2.5rem;
+}
+
+.columns > main,
+.columns > aside {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.page-head h1 {
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  line-height: 1.12;
+}
+
+.page-head > p {
+  max-width: 44rem;
+  color: var(--soft);
+  font-size: 1.0625rem;
+}
+
+.crumbs {
+  margin-bottom: 0.6rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.crumbs > :not(:last-child)::after {
+  display: inline-block;
+  padding-inline: 0.5rem;
+  color: var(--soft);
+  content: "/";
+}
+
+.module {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: linear-gradient(#0e2140, var(--glass) 9rem);
+}
+
+.module > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-bottom: 1px solid #0a1a31;
+  box-shadow: inset 0 1px #ffffff26;
+}
+
+.module > header h2 {
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #0008;
+}
+
+.module > header a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.9375rem;
+}
+
+.module-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.1rem;
+}
+
+.module-body > p {
+  max-width: 44rem;
+}
+
+.capture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #3a6290;
+  background: #171f3a;
+  font-family: "Figtree Variable", system-ui, sans-serif;
+}
+
+.featured {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.125rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.feature-card {
+  display: grid;
+  align-content: start;
+}
+
+.feature-card > a {
+  display: grid;
+  gap: 0.6rem;
+  text-decoration: none;
+}
+
+.feature-card > a:hover strong,
+.feature-row h2 a:hover {
+  text-decoration: underline;
+}
+
+.feature-card > a:hover .capture {
+  border-color: var(--blue);
+}
+
+.feature-card strong {
+  color: #fff;
+  font-size: 1.0625rem;
+}
+
+.feature-card p {
+  margin-top: 0.3rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.feature-row {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  background: linear-gradient(#0e2140, var(--glass));
+}
+
+.feature-row > div:last-child {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+}
+
+.feature-row h2 {
+  font-size: 1.5rem;
+}
+
+.feature-row h2 a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.feature-row .gloss {
+  margin-top: 0.8rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-inline: 0.9rem;
+  border: 1px solid #3a6290;
+  background: var(--well);
+  box-shadow: inset 0 2px 5px #0008;
+}
+
+.search:focus-within {
+  border-color: var(--yellow);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+}
+
+.search input::placeholder {
+  color: #8fa8c8;
+}
+
+.empty {
+  padding-block: 1rem;
+}
+
+.shots {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding: clamp(0.75rem, 3vw, 1.75rem);
+  border: 1px solid var(--edge);
+  background: linear-gradient(135deg, #0a2f5c, #14689f 60%, #2b9c94);
+}
+
+.shots > .capture {
+  max-width: 33rem;
+}
+
+.shots .wide-shot {
+  width: 100%;
+}
+
+.shots[data-many] {
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  align-items: start;
+}
+
+.steps {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding-left: 1.6rem;
+}
+
+.steps li::marker {
+  color: var(--yellow);
+  font-weight: 700;
+}
+
+.command-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 0.1rem 1.5rem;
+  padding-block: 0.75rem;
+}
+
+.command-list li + li {
+  border-top: 1px solid #1c365a;
+}
+
+.command-list code {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: span 2;
+  align-content: start;
+  align-items: center;
+  gap: 0.35rem;
+  font: inherit;
+}
+
+.command-list b {
+  margin-right: 0.25rem;
+  color: var(--yellow);
+}
+
+.command-list code span {
+  padding: 0 0.45rem;
+  border: 1px solid #33557f;
+  background: #14294a;
+  font-size: 0.875rem;
+}
+
+.command-list [data-optional] {
+  background: none;
+  color: var(--soft);
+}
+
+.points {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 44rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.points li::marker {
+  color: var(--blue);
+}
+
+.now,
+.character,
+.missing {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.site .big {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  background: var(--edge);
+}
+
+.figures > div {
+  flex: 1 1 8rem;
+  padding: 0.9rem 1rem;
+  background: var(--well);
+}
+
+.figures dt {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.figures dd {
+  margin: 0;
+  font-family: "Fira Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.team,
+.follow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.team li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.team img {
+  border: 1px solid #3a6290;
+}
+
+.team a,
+.follow a {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.team p,
+.follow p {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.missing > div {
+  display: grid;
+  gap: 0.8rem;
+}
+
+/* --- side --- */
+
+.corner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.site .corner .big {
+  font-size: 1.5rem;
+}
+
+.blue {
+  color: var(--blue);
+}
+
+aside .module .gloss {
+  justify-self: stretch;
+}
+
+/* A little lamp, lit when she is connected. */
+.light {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.light::before {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #8494aa 40%, #45546b);
+  content: "";
+}
+
+.light[data-on]::before {
+  background: radial-gradient(circle at 35% 30%, #fff, #5fe39a 40%, #16854a);
+  box-shadow: 0 0 9px #5fe39a99;
+}
+
+.light a {
+  color: inherit;
+}
+
+.counter {
+  display: flex;
+  gap: 3px;
+}
+
+.counter span {
+  width: 1.9rem;
+  height: 2.5rem;
+  border: 1px solid #34567f;
+  border-radius: 3px;
+  background: linear-gradient(#1d3557 50%, #0a1830 50%);
+  overflow: clip;
+  font-family: "Fira Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+.explore {
+  margin-block: -0.5rem;
+}
+
+.explore li + li {
+  border-top: 1px solid #1c365a;
+}
+
+.explore a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.explore a:hover {
+  color: var(--blue);
+}
+
+.explore svg {
+  color: var(--blue);
+}
+
+.explore span {
+  margin-left: auto;
+  color: var(--soft);
+}
+
+.joke {
+  min-height: 3lh;
+  font-size: 1.125rem;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2.5rem;
+  padding: 1.5rem;
+  border-top: 1px solid #3f86c0;
+  background: #040b19;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.site-footer a {
+  padding-block: 0.4rem;
+}
+
+.studio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+}
+
+/* --- movement --- */
+
+/* Each digit is a strip from 0 to 9 that rolls to its place. */
+.counter i {
+  display: grid;
+  transform: translateY(calc(var(--digit) * -10%));
+  transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1);
+  font-style: normal;
+  animation: roll 1.5s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--index) * 90ms) backwards;
+}
+
+.counter b {
+  display: grid;
+  place-items: center;
+  height: calc(2.5rem - 2px);
+  font-weight: inherit;
+}
+
+.site .gloss,
+.bar > a {
+  position: relative;
+  isolation: isolate;
+}
+
+.site .gloss::before,
+.bar > a::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(5.5rem 3.5rem at var(--x, 50%) var(--y, 100%), #b5ecffb3, #6fd0ff4d 45%, transparent 75%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  content: "";
+}
+
+.site .gloss:hover::before,
+.bar > a:hover::before {
+  opacity: 1;
+}
+
+.site .gloss {
+  transition: transform 0.12s;
+}
+
+.site .gloss:active {
+  transform: translateY(1px);
+}
+
+.feature-card .capture,
+.feature-row .capture {
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.feature-card > a:hover .capture,
+.feature-row:hover .capture {
+  border-color: var(--blue);
+  box-shadow: 0 8px 22px #1f8fe066;
+  transform: translateY(-3px);
+}
+
+.corner img {
+  transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.module:hover .corner img {
+  transform: rotate(-5deg) scale(1.07);
+}
+
+.explore svg {
+  transition: transform 0.2s;
+}
+
+.explore a:hover svg {
+  transform: translateX(3px);
+}
+
+.columns > main > * {
+  animation: enter 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.columns > main > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.columns > main > :nth-child(n + 3) {
+  animation-delay: 120ms;
+}
+
+.joke span {
+  display: block;
+  animation: enter 0.3s;
+}
+
+.light[data-on]::before {
+  animation: glow 2.4s ease-in-out infinite;
+}
+
+/* A conversation: she writes, then the message arrives. */
+.arriving {
+  animation: enter 0.35s calc(0.95s + var(--turn) * 1.3s) backwards;
+}
+
+.writing {
+  opacity: 0;
+  animation: writing 0.9s calc(0.1s + var(--turn) * 1.3s);
+}
+
+.writing circle {
+  animation: hop 0.45s ease-in-out infinite alternate;
+}
+
+.writing circle:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.writing circle:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Someone writes the welcome message, sees it in the preview and can save it. */
+.typed text {
+  animation: typed 0.8s steps(26) 0.7s backwards;
+}
+
+.typed text:nth-child(2) {
+  animation-delay: 1.5s;
+}
+
+.typed text:nth-child(n + 3) {
+  animation-delay: 2.3s;
+}
+
+.previewed {
+  animation: enter 0.4s 3s backwards;
+}
+
+.unsaved {
+  animation: enter 0.4s 1.2s backwards;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(5%, -4%) scale(1.12);
+  }
+}
+
+@keyframes roll {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 16px 3px #5fe39acc;
+  }
+}
+
+@keyframes writing {
+  0%,
+  90% {
+    opacity: 1;
+  }
+}
+
+@keyframes hop {
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes typed {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+
+  to {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+
+/* Paused by the visitor, or by their system. */
+.site[data-still],
+.site[data-still] *,
+.site[data-still]::before,
+.site[data-still] ::before {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (max-width: 900px) {
+  .site {
+    padding-inline: 0;
+  }
+
+  .frame {
+    border: 0;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 1rem;
+  }
+
+  .strip,
+  .ticker,
+  .site-footer {
+    padding-inline: 1rem;
+  }
+
+  .ticker a {
+    margin-left: 0;
+  }
+
+  .banner {
+    height: 14rem;
+  }
+
+  .banner > img {
+    right: -1rem;
+    width: 17rem;
+  }
+
+  .banner > div {
+    padding-inline: 1rem;
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #0a1a31;
+    gap: 1px;
+  }
+
+  .bar > a:not(.gloss) {
+    min-height: 2.9rem;
+    padding-inline: 0.25rem;
+    border: 0;
+    background: linear-gradient(#35557f, #1f3a5f 50%, #122745 50%, #17304f);
+    font-size: 1rem;
+  }
+
+  .bar > .gloss {
+    align-self: stretch;
+    justify-self: stretch;
+    margin: 0;
+    gap: 0.35rem;
+    padding-inline: 0.25rem;
+    border-radius: 0;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .strip button > span {
+    display: none;
+  }
+
+  .strip button {
+    min-width: 1.5rem;
+    justify-content: center;
+  }
+
+  .banner {
+    align-items: end;
+    height: 13.5rem;
+  }
+
+  .banner > img {
+    right: -3.5rem;
+    width: 14.5rem;
+  }
+
+  /* The words go over the drawing: the shade keeps them readable. */
+  .banner > div {
+    padding-block: 3rem 0.9rem;
+    background: linear-gradient(transparent 35%, #04122bcc 75%);
+  }
+
+  .banner p:last-child {
+    display: none;
+  }
+
+  .feature-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .command-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .character,
+  .missing {
+    flex-wrap: wrap;
+  }
+
+  /* Too wide to shrink and still be read: it scrolls to the side. */
+  .wide-shot:not(.feature-row *, .feature-card *) {
+    overflow-x: auto;
+  }
+
+  .module-body > .wide-shot .capture,
+  .shots .wide-shot .capture {
+    width: 40rem;
+    max-width: none;
+  }
+}

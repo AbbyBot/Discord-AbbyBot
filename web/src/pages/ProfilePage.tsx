@@ -189,7 +189,7 @@ export function ProfilePage() {
   const { data, error, reload } = useLoad(api.accountSettings);
   const [changed, setChanged] = useState<AccountSettings | null>(null);
   const settings = changed ?? data;
-  if (error?.status === 401) return <Navigate to="/?error=login_required" replace />;
+  if (error?.status === 401) return <Navigate to="/login?error=login_required" replace />;
   return (
     <Shell>
       <div className="profile-page">

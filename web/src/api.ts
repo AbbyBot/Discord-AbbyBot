@@ -175,6 +175,14 @@ export interface AccountSettings {
   birthday: Birthday | null;
 }
 
+/** For the public status page. */
+export interface PublicStatus {
+  online: boolean;
+  latency_ms: number | null;
+  servers: number;
+  members: number;
+}
+
 export interface Account {
   user: Profile;
   guilds: Guild[];
@@ -227,6 +235,7 @@ export const api = {
   meta: () => request<Meta>("/meta"),
   status: () => request<BotStatus>("/status"),
   me: () => request<Profile>("/me"),
+  publicStatus: () => request<PublicStatus>("/public/status"),
   accountSettings: () => request<AccountSettings>("/me/settings"),
   setBirthday: (birthday: Birthday | null) => put<AccountSettings>("/me/birthday", { birthday }),
   setParticipation: (participates: boolean) =>

@@ -26,6 +26,7 @@ AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl
 
 - **Slash commands** for everything, with names and descriptions translated to the user's Discord language.
 - **Events:** AbbyBot reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted.
+- **Website:** the public pages (features, commands, live status, community and policies) and the dashboard live in the same web application, in English and Spanish.
 - **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions, or to remove her from the server.
 - **Moderation:** warnings with automatic penalties, timeouts, kicks, bans and bulk deletion. The rules are set in the dashboard.
 - **Birthdays:** each person sets their own, with a command or in their dashboard profile, and AbbyBot congratulates them in the servers that turned it on.
@@ -67,7 +68,7 @@ Browser ──▶ api (FastAPI) + web (React) ──▶ abbybot_core services �
 ├── discord-abbybot/   # abbybot-bot: Discord client (cogs, UI helpers, assets)
 ├── worker/            # abbybot-worker: background jobs (image processing)
 ├── api/               # abbybot-api: dashboard API (Discord login, server settings)
-├── web/               # Dashboard interface (React + Vite + TypeScript)
+├── web/               # Public website and dashboard interface (React + Vite + TypeScript)
 ├── database/
 │   └── migrations/    # Alembic migrations
 ├── docs/              # Installation guide and refactor plan

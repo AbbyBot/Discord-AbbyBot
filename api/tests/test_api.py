@@ -97,6 +97,9 @@ class Discord:
 class FakeGuilds:
     """Stands in for GuildService: ADMIN and PLAIN have the bot."""
 
+    async def totals(self) -> tuple[int, int]:
+        return 2, 170
+
     def __init__(self) -> None:
         self.actors: list[Actor] = []
         self.settings = {
@@ -624,6 +627,14 @@ async def test_bot_status(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> Non
     assert (await logged_in.get("/api/status")).json() == {"online": False, "latency_ms": None}
 
 
+async def test_public_status(client: httpx.AsyncClient, abbybot: Any) -> None:
+    abbybot.status = BotStatus(latency_ms=43)
+    expected = {"online": True, "latency_ms": 43, "servers": 2, "members": 170}
+    assert (await client.get("/api/public/status")).json() == expected
+    abbybot.status = None  # kept for a moment, so visitors do not reach the database
+    assert (await client.get("/api/public/status")).json() == expected
+
+
 # --- the user's own data -------------------------------------------------------------------------
 
 
@@ -742,3 +753,5 @@ async def test_dashboard_files(settings: ApiSettings, tmp_path: Path) -> None:
         assert (await browser.get("/servers/1/welcome")).text == "app"
         assert (await browser.get("/%2e%2e/secret.txt")).text == "app"
         assert (await browser.get("/api/nope")).status_code == 404
+        (dist / "index.html").write_text('<meta content="/preview.png">')
+        assert (await browser.get("/")).text == f'<meta content="{WEB}/preview.png">'

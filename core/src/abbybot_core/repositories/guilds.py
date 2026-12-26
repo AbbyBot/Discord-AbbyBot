@@ -82,6 +82,16 @@ class GuildRepository:
         )
         return set(result)
 
+    async def totals(self) -> tuple[int, int]:
+        """How many guilds AbbyBot is in, and how many members they have together."""
+        result = await self._session.execute(
+            select(func.count(), func.coalesce(func.sum(Guild.member_count), 0)).where(
+                Guild.left_at.is_(None)
+            )
+        )
+        servers, members = result.one()
+        return int(servers), int(members)
+
     async def celebrating(self) -> Sequence[Row[int, str, dict[str, Any], date | None]]:
         """``(id, locale, settings, birthdays_on)`` of the guilds that celebrate birthdays."""
         result = await self._session.execute(

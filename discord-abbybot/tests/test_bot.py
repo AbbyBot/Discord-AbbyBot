@@ -7,6 +7,7 @@ import pytest
 from discord import app_commands
 
 from abbybot_bot.bot import EXTENSIONS, IMAGE_EXTENSION, OPT_OUT_ALLOWED_COMMANDS, AbbyBot
+from abbybot_bot.catalogue import WEBSITE_COPY, build
 from abbybot_bot.commands_sync import publish_if_changed
 from abbybot_bot.config import BotSettings
 from abbybot_bot.ui.errors import NotParticipatingError
@@ -72,6 +73,12 @@ async def _loaded_bot() -> AbbyBot:
     for extension in (*EXTENSIONS, IMAGE_EXTENSION):
         await bot.load_extension(extension)
     return bot
+
+
+async def test_the_website_lists_the_real_commands() -> None:
+    assert WEBSITE_COPY.read_text() == await build(make_bot().settings), (
+        "run: uv run python -m abbybot_bot.catalogue"
+    )
 
 
 async def test_every_command_text_has_translations() -> None:

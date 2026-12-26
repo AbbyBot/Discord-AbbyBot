@@ -4,15 +4,16 @@ import logging
 import math
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from html import escape
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from redis.asyncio import Redis
 
-from abbybot_api import account, auth, guilds
+from abbybot_api import account, auth, guilds, public
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
@@ -151,16 +152,18 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
     app.include_router(auth.router)
     app.include_router(guilds.router)
     app.include_router(account.router)
+    app.include_router(public.router)
+    app.state.public_status = public.PublicStatusCache()
     if settings.web_dist_dir is not None:
-        _serve_dashboard(app, settings.web_dist_dir.resolve())
+        _serve_web(app, settings.web_dist_dir.resolve(), settings.web_url)
     return app
 
 
-def _serve_dashboard(app: FastAPI, dist: Path) -> None:
-    """Serve the built dashboard. Unknown paths get index.html: routing happens in the browser."""
+def _serve_web(app: FastAPI, dist: Path, web_url: str) -> None:
+    """Serve the built website. Unknown paths get index.html: routing happens in the browser."""
 
     @app.get("/{path:path}", include_in_schema=False, response_model=None)
-    async def dashboard(path: str) -> Response:
+    async def web(path: str) -> Response:
         if path.startswith("api/"):
             return JSONResponse({"detail": "not_found"}, 404)
         file = (dist / path).resolve()
@@ -168,4 +171,7 @@ def _serve_dashboard(app: FastAPI, dist: Path) -> None:
             immutable = path.startswith("assets/")  # file names contain a content hash
             cache = "public, max-age=31536000, immutable" if immutable else "no-cache"
             return FileResponse(file, headers={"Cache-Control": cache})
-        return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
+        # Link previews need the full address of their picture, only known here.
+        page = (dist / "index.html").read_text(encoding="utf-8")
+        page = page.replace('content="/preview.png"', f'content="{escape(web_url)}/preview.png"')
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})

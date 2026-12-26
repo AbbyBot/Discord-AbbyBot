@@ -40,7 +40,7 @@ interface Props {
 const POPOVER_SPACE = 340;
 
 /** Lower case and without accents: "musica" finds "Música". */
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

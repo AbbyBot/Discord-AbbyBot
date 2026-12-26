@@ -138,7 +138,7 @@ export function GuildPage() {
   const load = useCallback(() => api.guild(guildId), [guildId]);
   const { data, error, reload } = useLoad(load);
   if (!(section in SECTIONS)) return <Navigate to={`/servers/${guildId}`} replace />;
-  if (error?.status === 401) return <Navigate to="/?error=login_required" replace />;
+  if (error?.status === 401) return <Navigate to="/login?error=login_required" replace />;
   if (!data) {
     return (
       <Shell nav={error ? undefined : <GuildNav guildId={guildId} />}>

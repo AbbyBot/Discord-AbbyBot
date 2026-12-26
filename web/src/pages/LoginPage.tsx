@@ -1,5 +1,5 @@
 import { LogIn, Plus } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { api } from "../api";
 import { LanguagePicker } from "../components/LanguagePicker";
@@ -15,10 +15,10 @@ export function LoginPage() {
   return (
     <main className="login">
       <header>
-        <span className="brand">
+        <Link to="/" className="brand">
           <img src="/abby.png" alt="" />
           AbbyBot
-        </span>
+        </Link>
         <LanguagePicker hideLabel />
       </header>
       <div className="login-body">
