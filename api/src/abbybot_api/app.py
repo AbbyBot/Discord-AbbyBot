@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from redis.asyncio import Redis
 
-from abbybot_api import account, auth, guilds, public
+from abbybot_api import account, admin, auth, guilds, public
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
@@ -24,6 +24,8 @@ from abbybot_api.discord import (
     DiscordRateLimitedError,
     DiscordUnauthorizedError,
 )
+from abbybot_api.gate import RedisGate
+from abbybot_api.health import LiveHealth
 from abbybot_api.sessions import RedisSessionStore
 from abbybot_api.snapshots import RedisSnapshotStore
 from abbybot_core.cache import NullCache
@@ -33,7 +35,13 @@ from abbybot_core.departures import RedisDepartures
 from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
 from abbybot_core.requests import BotOfflineError
 from abbybot_core.samples import RedisSamples
-from abbybot_core.services import GuildService, UserService, WarningService
+from abbybot_core.services import (
+    AdminService,
+    GuildService,
+    OperationsService,
+    UserService,
+    WarningService,
+)
 from abbybot_core.signals import RedisSignals
 from abbybot_core.status import RedisStatusBoard
 
@@ -79,6 +87,10 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     departures=RedisDepartures(redis),
                     warnings=WarningService(database),
                     users=UserService(database, NullCache(), RedisSignals(redis)),
+                    admins=AdminService(database),
+                    gate=RedisGate(redis),
+                    operations=OperationsService(database),
+                    health=LiveHealth(settings, database, redis),
                 )
                 yield
         finally:
@@ -153,6 +165,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
     app.include_router(guilds.router)
     app.include_router(account.router)
     app.include_router(public.router)
+    app.include_router(admin.router)
     app.state.public_status = public.PublicStatusCache()
     if settings.web_dist_dir is not None:
         _serve_web(app, settings.web_dist_dir.resolve(), settings.web_url)

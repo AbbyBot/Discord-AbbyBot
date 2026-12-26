@@ -16,6 +16,7 @@ from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
+from abbybot_api.gate import ATTEMPTS
 from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
 from abbybot_core.deliveries import Delivery, DeliveryProblem
@@ -31,7 +32,14 @@ from abbybot_core.permissions import (
     guild_permissions,
 )
 from abbybot_core.samples import SampleKind
-from abbybot_core.services import Actor, GuildSettings, WarningEntry
+from abbybot_core.services import (
+    Actor,
+    AdminAccount,
+    GuildSettings,
+    ServerSummary,
+    Totals,
+    WarningEntry,
+)
 from abbybot_core.status import BotStatus
 
 WEB = "http://localhost:5173"
@@ -192,6 +200,54 @@ class FakeUsers:
         self.taking_part = True
 
 
+class FakePanel:
+    """The people on the list of the internal panel, and what it shows."""
+
+    PAGE = 50
+    PASSWORD = "correct horse battery"
+
+    def __init__(self) -> None:
+        self.stamps = {7: "first"}  # marie, the logged-in user
+        self.opened: dict[str, str] = {}
+        self.attempts = 0
+
+    def context(self) -> dict[str, Any]:
+        return dict.fromkeys(("admins", "gate", "operations", "health"), self)
+
+    async def get(self, user_id: int) -> AdminAccount | None:
+        stamp = self.stamps.get(user_id)
+        return None if stamp is None else AdminAccount(user_id, "a@b.cl", stamp, None)
+
+    async def check_password(self, user_id: int, password: str) -> bool:
+        return password == self.PASSWORD
+
+    async def open(self, session_id: str, stamp: str) -> None:
+        self.opened[session_id] = stamp
+
+    async def is_open(self, session_id: str, stamp: str) -> bool:
+        return self.opened.get(session_id) == stamp
+
+    async def close(self, session_id: str) -> None:
+        self.opened.pop(session_id, None)
+
+    async def attempt(self, user_id: str) -> int:
+        self.attempts += 1
+        return 0 if self.attempts <= ATTEMPTS else 60
+
+    async def forgive(self, user_id: str) -> None:
+        self.attempts = 0
+
+    async def check(self) -> dict[str, bool]:
+        return {"worker": True, "storage": False}
+
+    async def totals(self) -> Totals:
+        return Totals(2, 170, 1, 0, {"en": 1, "es": 1})
+
+    async def servers(self, **asked: Any) -> tuple[int, list[ServerSummary]]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return 1, [ServerSummary(2**60, "Home", 2**61, 170, "es", at, None, ["welcome"])]
+
+
 def fake_discord(request: httpx.Request) -> httpx.Response:
     path = request.url.path.removeprefix("/api/v10")
     auth = request.headers.get("authorization", "")
@@ -268,19 +324,28 @@ def abbybot() -> FakeBot:
 
 
 @pytest.fixture
+def panel() -> FakePanel:
+    return FakePanel()
+
+
+@pytest.fixture
 async def client(
     settings: ApiSettings,
     sessions: MemorySessions,
     store: MemoryStore,
     discord: Discord,
     abbybot: FakeBot,
+    panel: FakePanel,
 ) -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
         users: Any = FakeUsers()
         api = DiscordClient(settings, http)
         bot = (abbybot,) * 5  # deliveries, samples, status, departures and warnings
-        context = Context(settings, api, Directory(api, store), sessions, guilds, *bot, users)
+        context = Context(
+            *(settings, api, Directory(api, store), sessions, guilds, *bot, users),
+            **panel.context(),
+        )
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
         async with httpx.AsyncClient(
@@ -755,3 +820,87 @@ async def test_dashboard_files(settings: ApiSettings, tmp_path: Path) -> None:
         assert (await browser.get("/api/nope")).status_code == 404
         (dist / "index.html").write_text('<meta content="/preview.png">')
         assert (await browser.get("/")).text == f'<meta content="{WEB}/preview.png">'
+
+
+# --- internal panel ------------------------------------------------------------------------------
+
+PANEL = ["/api/admin/overview", "/api/admin/servers"]
+
+
+async def _enter(browser: httpx.AsyncClient, password: str = FakePanel.PASSWORD) -> httpx.Response:
+    return await browser.post("/api/admin/session", json={"password": password})
+
+
+async def test_the_panel_needs_discord_and_then_the_password(logged_in: httpx.AsyncClient) -> None:
+    assert (await logged_in.get("/api/admin/session")).json() == {"name": "marie", "open": False}
+    for path in PANEL:
+        response = await logged_in.get(path)
+        assert (response.status_code, response.json()["detail"]) == (403, "admin_locked")
+    assert (await _enter(logged_in)).json()["open"] is True
+    for path in PANEL:
+        assert (await logged_in.get(path)).status_code == 200
+    await logged_in.delete("/api/admin/session")
+    assert (await logged_in.get(PANEL[0])).status_code == 403
+
+
+async def test_the_panel_does_not_exist_for_anyone_else(
+    logged_in: httpx.AsyncClient, panel: FakePanel
+) -> None:
+    await _enter(logged_in)
+    panel.stamps.clear()  # removed from the list while inside
+    for path in ("/api/admin/session", *PANEL):
+        assert (await logged_in.get(path)).status_code == 404
+    assert (await _enter(logged_in)).status_code == 404
+
+
+async def test_the_panel_needs_a_session(client: httpx.AsyncClient) -> None:
+    for path in ("/api/admin/session", *PANEL):
+        assert (await client.get(path)).status_code == 401
+
+
+async def test_a_new_password_closes_the_panel(
+    logged_in: httpx.AsyncClient, panel: FakePanel
+) -> None:
+    await _enter(logged_in)
+    panel.stamps[7] = "second"
+    assert (await logged_in.get(PANEL[0])).status_code == 403
+
+
+async def test_logging_out_closes_the_panel(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    await _enter(logged_in)
+    await logged_in.post("/api/auth/logout")
+    assert not panel.opened
+
+
+async def test_wrong_passwords_are_limited(logged_in: httpx.AsyncClient) -> None:
+    for _ in range(ATTEMPTS):
+        response = await _enter(logged_in, "guess")
+        assert (response.status_code, response.json()["detail"]) == (403, "wrong_password")
+    response = await _enter(logged_in)  # not even the right one
+    assert (response.status_code, response.headers["retry-after"]) == (429, "60")
+
+
+async def test_the_password_only_comes_from_the_website(logged_in: httpx.AsyncClient) -> None:
+    response = await logged_in.post(
+        "/api/admin/session",
+        json={"password": FakePanel.PASSWORD},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert response.status_code == 403
+
+
+async def test_what_the_panel_shows(logged_in: httpx.AsyncClient) -> None:
+    await _enter(logged_in)
+    overview = (await logged_in.get("/api/admin/overview")).json()
+    assert overview["services"] == {"bot": True, "worker": True, "storage": False}
+    assert (overview["servers"], overview["latency_ms"]) == (2, 43)
+    (server,) = (await logged_in.get("/api/admin/servers")).json()["servers"]
+    assert (server["id"], server["owner_id"]) == (str(2**60), str(2**61))  # exact in JavaScript
+    assert {p["module"] for p in server["problems"]} == {"welcome", "goodbye"}
+
+
+async def test_login_returns_to_the_panel(client: httpx.AsyncClient) -> None:
+    started = await client.get("/api/auth/login", params={"admin": "true"})
+    state = parse_qs(urlparse(started.headers["location"]).query)["state"][0]
+    done = await client.get("/api/auth/callback", params={"code": "x", "state": state})
+    assert done.headers["location"] == f"{WEB}/admin"

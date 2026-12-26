@@ -9,12 +9,14 @@ from dataclasses import dataclass
 from abbybot_core.cache import Cache
 from abbybot_core.db import Database
 from abbybot_core.queue import JobQueue
+from abbybot_core.services.admins import AdminAccount, AdminService
 from abbybot_core.services.birthdays import BirthdayService
 from abbybot_core.services.guilds import Actor, GuildService, GuildSettings, HistoryEntry
 from abbybot_core.services.images import ImageJobState, ImageService
 from abbybot_core.services.maintenance import CleanupReport, MaintenanceService
 from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
+from abbybot_core.services.operations import OperationsService, ServerSummary, Totals
 from abbybot_core.services.reactions import ReactionService
 from abbybot_core.services.users import UserService
 from abbybot_core.services.warnings import WarningEntry, WarningService
@@ -59,6 +61,8 @@ class Services:
 
 __all__ = [
     "Actor",
+    "AdminAccount",
+    "AdminService",
     "BirthdayService",
     "CleanupReport",
     "GuildService",
@@ -70,9 +74,12 @@ __all__ = [
     "MemberService",
     "MentionReply",
     "MentionService",
+    "OperationsService",
     "ReactionService",
+    "ServerSummary",
     "Services",
     "SyncResult",
+    "Totals",
     "UserService",
     "WarningEntry",
     "WarningService",

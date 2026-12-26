@@ -18,12 +18,14 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 STATE_COOKIE = "abbybot_oauth_state"
 STATE_PATH = "/api/auth"
+# At the end of the state, for logins that started in the internal panel. Tokens have no dots.
+TO_ADMIN = ".admin"
 
 
 @router.get("/login")
-async def login(context: ContextDep) -> RedirectResponse:
+async def login(context: ContextDep, admin: bool = False) -> RedirectResponse:
     settings = context.settings
-    state = secrets.token_urlsafe(32)
+    state = secrets.token_urlsafe(32) + (TO_ADMIN if admin else "")
     query = urlencode(
         {
             "client_id": settings.discord_client_id,
@@ -87,7 +89,7 @@ async def callback(
         ),
         ttl,
     )
-    response = back_to("/servers")
+    response = back_to("/admin" if state.endswith(TO_ADMIN) else "/servers")
     response.set_cookie(
         SESSION_COOKIE,
         session_id,

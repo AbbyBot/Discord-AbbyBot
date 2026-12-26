@@ -89,6 +89,7 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4
+    health_check_interval = 60  # seconds; the internal panel shows whether it is running
     job_timeout = 60
     max_tries = 1  # image jobs are not retried: the user gets an error and can try again
 

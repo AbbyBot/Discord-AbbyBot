@@ -99,6 +99,18 @@ cd web && npm run build      # type check and build of the dashboard
 
 The same checks run in GitHub Actions on every pull request, together with the migrations, the seed and the Docker builds.
 
+### Internal panel
+
+`/admin` on the website shows how AbbyBot is doing and the servers she is in. Entering takes two steps: signing in with Discord as someone on the list, and then a password. The list is only managed from the terminal:
+
+```bash
+uv run abbybot-admin add      # asks for the Discord user ID, an email and a password
+uv run abbybot-admin list
+uv run abbybot-admin remove
+```
+
+To copy a user ID, turn on *Settings → Advanced → Developer Mode* in Discord and right-click the user. Run `add` again with the same ID to change the email or the password. The panel locks itself after two hours, and after five wrong passwords it waits 15 minutes. On a server with systemd, use `deploy/admin.sh` instead.
+
 ### Clean-up of old data
 
 The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, and image jobs older than a day. Without a running worker nothing is deleted.
@@ -250,5 +262,6 @@ sudo journalctl -u abbybot-bot -f                   # follow the logs of one ser
 sudo journalctl -u 'abbybot*' --since today         # or of all of them
 sudo systemctl restart abbybot.target               # after changing the settings
 sudo systemctl stop abbybot.target                  # stop everything
+sudo /var/www/abbybotproject.com/deploy/admin.sh add # give someone access to /admin
 sudo -u postgres pg_dump -Fc abbybot > abbybot.dump # back up the database
 ```

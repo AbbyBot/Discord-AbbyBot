@@ -19,6 +19,7 @@ import { GuildIcon } from "../components/Avatar";
 import { SyncButton } from "../components/SyncButton";
 import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
+import { relativeTime } from "../time";
 import { LOG_ICONS, type SectionProps, useMissingForModeration } from "./sections";
 
 type Section = "general" | "welcome" | "goodbye" | "birthday" | "autorole" | "moderation" | "logs";
@@ -152,14 +153,6 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
       ],
     },
   ];
-}
-
-function relativeTime(seconds: number, locale: string): string {
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  const minutes = Math.round((seconds - Date.now() / 1000) / 60);
-  if (minutes > -60) return format.format(minutes, "minute");
-  if (minutes > -24 * 60) return format.format(Math.round(minutes / 60), "hour");
-  return format.format(Math.round(minutes / (24 * 60)), "day");
 }
 
 /** Things that are turned on but cannot work as they are. */

@@ -102,6 +102,10 @@ class S3Storage:
         except ClientError:
             await self.client.create_bucket(Bucket=self.bucket)
 
+    async def ping(self) -> None:
+        """Raise if the bucket cannot be reached."""
+        await self.client.head_bucket(Bucket=self.bucket)
+
     async def put(self, key: str, data: bytes, *, content_type: str) -> None:
         await self.client.put_object(
             Bucket=self.bucket, Key=key, Body=data, ContentType=content_type

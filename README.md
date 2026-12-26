@@ -28,6 +28,7 @@ AbbyBot is a self-sufficient Discord application for the management and entertai
 - **Events:** AbbyBot reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted.
 - **Website:** the public pages (features, commands, live status, community and policies) and the dashboard live in the same web application, in English and Spanish.
 - **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions, or to remove her from the server.
+- **Internal panel:** the people who run AbbyBot see her services and servers at `/admin`, behind Discord and a password. It never shows members.
 - **Moderation:** warnings with automatic penalties, timeouts, kicks, bans and bulk deletion. The rules are set in the dashboard.
 - **Birthdays:** each person sets their own, with a command or in their dashboard profile, and AbbyBot congratulates them in the servers that turned it on.
 - **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.

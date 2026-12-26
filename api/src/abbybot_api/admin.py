@@ -1,0 +1,173 @@
+"""The internal panel, for the people who run AbbyBot. It only reads.
+
+Two steps: sign in with Discord as someone on the list (``abbybot-admin``), then their password.
+For everyone else none of this exists: 404.
+"""
+
+import asyncio
+import logging
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, Field
+
+from abbybot_api import __version__
+from abbybot_api.deps import Context, ContextDep, Login, LoginDep
+from abbybot_core.deliveries import Delivery
+from abbybot_core.services import AdminAccount, ServerSummary
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+async def require_account(context: ContextDep, login: LoginDep) -> AdminAccount:
+    """Checked on every request, so removing someone takes effect at once."""
+    account = await context.admins.get(int(login.session.user_id))
+    if account is None:
+        raise HTTPException(404, "not_found")
+    return account
+
+
+AccountDep = Annotated[AdminAccount, Depends(require_account)]
+
+
+async def require_open(context: ContextDep, login: LoginDep, account: AccountDep) -> None:
+    if not await context.gate.is_open(login.id, account.stamp):
+        raise HTTPException(403, "admin_locked")
+
+
+OPEN = [Depends(require_open)]
+
+
+# --- entering ------------------------------------------------------------------------------------
+
+
+class GateOut(BaseModel):
+    name: str
+    open: bool
+
+
+class PasswordIn(BaseModel):
+    password: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+async def _gate(context: Context, login: Login, account: AdminAccount) -> GateOut:
+    return GateOut(
+        name=login.session.username, open=await context.gate.is_open(login.id, account.stamp)
+    )
+
+
+@router.get("/session")
+async def session(context: ContextDep, login: LoginDep, account: AccountDep) -> GateOut:
+    return await _gate(context, login, account)
+
+
+@router.post("/session")
+async def enter(
+    context: ContextDep, login: LoginDep, account: AccountDep, body: PasswordIn
+) -> GateOut:
+    user_id = login.session.user_id
+    wait = await context.gate.attempt(user_id)
+    if wait:
+        log.warning("Internal panel: too many wrong passwords from %s", user_id)
+        raise HTTPException(429, "too_many_attempts", {"Retry-After": str(wait)})
+    if not await context.admins.check_password(account.user_id, body.password):
+        log.warning("Internal panel: wrong password from %s", user_id)
+        raise HTTPException(403, "wrong_password")
+    await context.gate.forgive(user_id)
+    await context.gate.open(login.id, account.stamp)
+    log.info("Internal panel: %s entered", user_id)
+    return await _gate(context, login, account)
+
+
+@router.delete("/session", status_code=204)
+async def close(context: ContextDep, login: LoginDep, account: AccountDep) -> Response:
+    await context.gate.close(login.id)
+    return Response(status_code=204)
+
+
+# --- what it shows -------------------------------------------------------------------------------
+
+
+class OverviewOut(BaseModel):
+    version: str
+    latency_ms: int | None
+    services: dict[str, bool]
+    servers: int
+    members: int
+    joined_lately: int
+    left: int
+    languages: dict[str, int]
+
+
+class ServerProblemOut(BaseModel):
+    module: str
+    reason: Delivery
+    at: float
+
+
+class ServerOut(BaseModel):
+    id: str
+    name: str
+    owner_id: str
+    members: int
+    locale: str
+    joined_at: datetime
+    left_at: datetime | None
+    modules: list[str]
+    problems: list[ServerProblemOut]
+
+
+class ServersOut(BaseModel):
+    total: int
+    page_size: int
+    servers: list[ServerOut]
+
+
+@router.get("/overview", dependencies=OPEN)
+async def overview(context: ContextDep) -> OverviewOut:
+    bot, health, totals = await asyncio.gather(
+        context.status.read(), context.health.check(), context.operations.totals()
+    )
+    return OverviewOut(
+        version=__version__,
+        latency_ms=bot.latency_ms if bot else None,
+        services={"bot": bot is not None, **health},
+        servers=totals.servers,
+        members=totals.members,
+        joined_lately=totals.joined_lately,
+        left=totals.left,
+        languages=totals.languages,
+    )
+
+
+async def _server(context: Context, server: ServerSummary) -> ServerOut:
+    problems = await context.deliveries.problems(server.id) if server.left_at is None else []
+    return ServerOut(
+        id=str(server.id),
+        name=server.name,
+        owner_id=str(server.owner_id),
+        members=server.members,
+        locale=server.locale,
+        joined_at=server.joined_at,
+        left_at=server.left_at,
+        modules=server.modules,
+        problems=[ServerProblemOut(module=p.module, reason=p.reason, at=p.at) for p in problems],
+    )
+
+
+@router.get("/servers", dependencies=OPEN)
+async def servers(
+    context: ContextDep,
+    search: Annotated[str, Query(max_length=100)] = "",
+    left: bool = False,
+    page: Annotated[int, Query(ge=0, le=10_000)] = 0,
+) -> ServersOut:
+    total, found = await context.operations.servers(search=search, left=left, page=page)
+    return ServersOut(
+        total=total,
+        page_size=context.operations.PAGE,
+        servers=await asyncio.gather(*(_server(context, server) for server in found)),
+    )
