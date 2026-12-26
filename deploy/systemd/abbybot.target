@@ -1,0 +1,7 @@
+# Starts and stops everything together: systemctl start|stop|restart abbybot.target
+[Unit]
+Description=AbbyBot (bot, worker and website)
+Wants=abbybot-bot.service abbybot-worker.service abbybot-api.service
+
+[Install]
+WantedBy=multi-user.target

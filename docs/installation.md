@@ -1,11 +1,12 @@
 # Installation
 
-There are two ways to run AbbyBot:
+There are three ways to run AbbyBot:
 
 - **[Development](#development):** the bot and the worker run on your machine with `uv`; PostgreSQL, Redis and S3 storage run locally or in Docker.
 - **[Docker](#docker):** everything runs in containers with one command.
+- **[Server with systemd](#server-with-systemd):** for production, as system services behind Apache.
 
-Both read their settings from a `.env` file at the repository root.
+The first two read their settings from a `.env` file at the repository root; the server has its own file, with the same variables.
 
 ## 1. Create the Discord application
 
@@ -33,7 +34,7 @@ cp .env.example .env
 | `DATABASE_URL` | yes | PostgreSQL URL, must start with `postgresql+asyncpg://`. |
 | `TEST_DATABASE_URL` | no | Enables the database tests. Each test runs in a transaction that is rolled back. |
 | `REDIS_URL` | for `/image` and the dashboard | Redis used for the job queue, dashboard sessions, cached Discord data and settings changes. |
-| `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | for `/image` | S3-compatible storage. Leave `S3_ENDPOINT_URL` empty to use AWS S3. |
+| `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION` | for `/image` | S3-compatible storage. To use AWS S3, leave `S3_ENDPOINT_URL` empty and set the region of the bucket (default `us-east-1`). |
 | `LOG_LEVEL` | no | `DEBUG`, `INFO` (default), `WARNING`... |
 
 If Redis or the storage cannot be reached at startup, the bot still runs: `/image` is disabled, and without Redis dashboard changes take up to 5 minutes to apply.
@@ -145,3 +146,109 @@ docker build --target api -t abbybot-api .
 ```
 
 > The bundled SeaweedFS storage accepts any credentials and is meant for development only. In production, serve the dashboard over HTTPS (set `DOCKER_WEB_URL` to the `https://` address, which also makes its cookies secure) and point the `S3_*` variables to a real S3-compatible service.
+
+## Server with systemd
+
+AbbyBot runs as system services on a Debian or Ubuntu server, behind Apache. Everything it needs is in [`deploy/`](../deploy):
+
+| Unit | What it runs |
+|---|---|
+| `abbybot-migrate` | Migrations and seed, once, before the rest |
+| `abbybot-bot` | The Discord bot |
+| `abbybot-worker` | The background worker |
+| `abbybot-api` | The website and the dashboard API, on `127.0.0.1:8000` |
+| `abbybot.target` | All of the above together |
+
+The project lives in `/var/www/abbybotproject.com` and its settings in `/etc/abbybot/abbybot.env`. Both paths, the user and the domain are written in the files of `deploy/`: change them there to use others.
+
+### 1. Requirements
+
+Apache, Redis, git and curl, plus:
+
+```bash
+# PostgreSQL 16 or newer (check with: apt policy postgresql). If your system has an older one,
+# use the packages of https://www.postgresql.org/download/linux/
+sudo apt install postgresql
+
+# uv, for every user. It downloads the right Python by itself.
+curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+
+node --version   # 22.12 or newer, for every user (not through nvm): https://nodejs.org/en/download
+```
+
+### 2. User, code and database
+
+```bash
+sudo adduser --system --group --home /var/lib/abbybot abbybot
+
+# The folder must be empty. Only abbybot can read it: Apache does not need to.
+sudo install -d -o abbybot -g abbybot -m 750 /var/www/abbybotproject.com
+sudo -H -u abbybot git clone https://github.com/AbbyBot/Discord-AbbyBot.git /var/www/abbybotproject.com
+
+sudo -u postgres createuser --pwprompt abbybot
+sudo -u postgres createdb --owner abbybot abbybot
+```
+
+### 3. Storage
+
+Use a **private** S3 bucket: it holds the pictures people send to `/image` while they are processed, under `images/`. If your current bucket is public, create another one. The access key needs these permissions:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::YOUR_BUCKET" },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::YOUR_BUCKET/images/*"
+    }
+  ]
+}
+```
+
+### 4. Settings
+
+```bash
+sudo install -d -m 755 /etc/abbybot
+sudo install -m 640 -g abbybot /var/www/abbybotproject.com/deploy/abbybot.env.example /etc/abbybot/abbybot.env
+sudo nano /etc/abbybot/abbybot.env
+```
+
+If other applications use the same Redis, give AbbyBot a database number of her own in `REDIS_URL`. `redis-cli info keyspace` lists the ones that have data.
+
+### 5. Start
+
+```bash
+sudo /var/www/abbybotproject.com/deploy/deploy.sh
+```
+
+This installs the packages, builds the website, installs the units, applies the migrations and starts everything, now and every time the server boots.
+
+### 6. Apache and HTTPS
+
+The domain must already point to the server.
+
+```bash
+sudo a2enmod proxy proxy_http rewrite
+sudo cp /var/www/abbybotproject.com/deploy/apache/abbybotproject.com.conf /etc/apache2/sites-available/
+sudo a2ensite abbybotproject.com
+sudo apachectl configtest && sudo systemctl reload apache2
+
+sudo apt install certbot python3-certbot-apache
+sudo certbot --apache -d abbybotproject.com -d www.abbybotproject.com
+```
+
+Certbot writes the HTTPS site next to this one, so do not copy the file again on updates. Finally, add `https://abbybotproject.com/api/auth/callback` to the redirects in the Developer Portal.
+
+### Everyday use
+
+```bash
+sudo /var/www/abbybotproject.com/deploy/deploy.sh   # update to the latest version
+systemctl status 'abbybot*'                         # how is everything?
+sudo journalctl -u abbybot-bot -f                   # follow the logs of one service
+sudo journalctl -u 'abbybot*' --since today         # or of all of them
+sudo systemctl restart abbybot.target               # after changing the settings
+sudo systemctl stop abbybot.target                  # stop everything
+sudo -u postgres pg_dump -Fc abbybot > abbybot.dump # back up the database
+```

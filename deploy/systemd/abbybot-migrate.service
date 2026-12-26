@@ -1,0 +1,27 @@
+# Runs once each time abbybot.target starts, before the applications. If it fails they still
+# start, but stop by themselves (and keep retrying) while the database is missing migrations.
+[Unit]
+Description=AbbyBot: database migrations and reference data
+PartOf=abbybot.target
+After=postgresql.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=abbybot
+Group=abbybot
+WorkingDirectory=/var/www/abbybotproject.com
+EnvironmentFile=/etc/abbybot/abbybot.env
+ExecStart=/var/www/abbybotproject.com/.venv/bin/alembic upgrade head
+ExecStart=/var/www/abbybotproject.com/.venv/bin/python -m abbybot_core.seed
+
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=

@@ -1,0 +1,29 @@
+[Unit]
+Description=AbbyBot: website and dashboard API
+PartOf=abbybot.target
+Wants=network-online.target abbybot-migrate.service
+After=network-online.target postgresql.service redis-server.service abbybot-migrate.service
+
+[Service]
+User=abbybot
+Group=abbybot
+WorkingDirectory=/var/www/abbybotproject.com
+EnvironmentFile=/etc/abbybot/abbybot.env
+Environment=PYTHONUNBUFFERED=1
+Environment=WEB_DIST_DIR=/var/www/abbybotproject.com/web/dist
+ExecStart=/var/www/abbybotproject.com/.venv/bin/abbybot-api
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+
+# The whole system is read-only for this process, its own code included.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
