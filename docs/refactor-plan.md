@@ -250,7 +250,7 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] A usage limit for every command, per user.
 - [x] Raids and mass actions: logs are grouped, greetings are summed up (`ui/bursts.py`).
 - [x] Dashboard: "send a test" for greetings and logs (`core/samples.py`), failed deliveries under *Needs attention* (`core/deliveries.py`), change history (`settings_changes`).
-- [ ] Clean-up of old data (guilds AbbyBot left, image jobs) and a health check for the bot.
+- [x] Daily clean-up in the worker (`services/maintenance.py`): guilds left 30 days ago, users without guilds, image jobs. Bot status in the dashboard, Docker health check and a watchdog for freezes (`heartbeat.py`).
 - [ ] Commands that use third-party APIs.
 
 ---

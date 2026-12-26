@@ -28,12 +28,26 @@ class GuildSync(commands.Cog):
             result.skipped,
         )
 
+    async def _forget_missing_guilds(self) -> None:
+        # With explicit shards this process only sees some of the guilds. And an empty list is
+        # more likely a problem than AbbyBot having been removed from everywhere.
+        if self.bot.shard_ids is not None or not self.bot.guilds:
+            return
+        try:
+            missing = await self.bot.services.guilds.mark_missing([g.id for g in self.bot.guilds])
+        except Exception:
+            log.exception("Could not look for guilds AbbyBot is no longer in")
+            return
+        if missing:
+            log.info("Removed from %d guilds while offline", missing)
+
     @commands.Cog.listener()
     async def on_ready(self) -> None:
         # on_ready fires again after reconnects; the full sync only needs to run once.
         if self._initial_sync_done:
             return
         self._initial_sync_done = True
+        await self._forget_missing_guilds()
         for guild in self.bot.guilds:
             try:
                 await self.sync_guild(guild)

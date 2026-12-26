@@ -97,6 +97,10 @@ cd web && npm run build      # type check and build of the dashboard
 
 The same checks run in GitHub Actions on every pull request, together with the migrations, the seed and the Docker builds.
 
+### Clean-up of old data
+
+The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, and image jobs older than a day. Without a running worker nothing is deleted.
+
 ### Changing the models
 
 ```bash

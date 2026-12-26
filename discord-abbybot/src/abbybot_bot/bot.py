@@ -12,6 +12,7 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 
 from abbybot_bot.config import BotSettings
+from abbybot_bot.heartbeat import Heartbeat
 from abbybot_bot.ui.context import AbbyInteraction
 from abbybot_bot.ui.errors import NotParticipatingError, handle_command_error
 from abbybot_bot.ui.translator import AbbyTranslator
@@ -22,6 +23,7 @@ from abbybot_core.external import ExternalApi
 from abbybot_core.queue import ArqQueue
 from abbybot_core.services import Services
 from abbybot_core.signals import RedisGuildSignals
+from abbybot_core.status import RedisStatusBoard
 from abbybot_core.storage import S3Storage
 
 log = logging.getLogger(__name__)
@@ -117,6 +119,7 @@ class AbbyBot(commands.AutoShardedBot):
         # Connects when first used. Short timeouts: results are recorded while handling events.
         self._redis = Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
         self.deliveries: Deliveries = RedisDeliveries(self._redis)
+        self.heartbeat = Heartbeat(self, RedisStatusBoard(self._redis))
         self._external_http = httpx.AsyncClient()
         self._external_cache = MemoryCache(max_entries=2_000)
 
@@ -140,6 +143,7 @@ class AbbyBot(commands.AutoShardedBot):
         log.info("Loaded %d extensions", len(extensions))
 
         await self.sync_commands_on_startup()
+        self.heartbeat.start()
 
     def external_api(
         self, name: str, base_url: str, *, headers: Mapping[str, str] | None = None
@@ -207,6 +211,7 @@ class AbbyBot(commands.AutoShardedBot):
         log.info("Ready as %s (%s) in %d guilds", self.user, self.user.id, len(self.guilds))
 
     async def close(self) -> None:
+        await self.heartbeat.stop()
         if self.signals_task is not None:
             self.signals_task.cancel()
         await super().close()

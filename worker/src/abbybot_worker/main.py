@@ -8,7 +8,7 @@ import logging
 import uuid
 from typing import Any, ClassVar
 
-from arq import run_worker
+from arq import cron, run_worker
 from arq.connections import RedisSettings
 
 from abbybot_core.config import CoreSettings, get_core_settings
@@ -16,7 +16,7 @@ from abbybot_core.db import Database
 from abbybot_core.images import ImageEffect
 from abbybot_core.log import configure_logging
 from abbybot_core.queue import PROCESS_IMAGE_JOB, MemoryQueue
-from abbybot_core.services import ImageService
+from abbybot_core.services import ImageService, MaintenanceService
 from abbybot_core.storage import S3Storage
 from abbybot_worker.effects import InvalidImageError, apply_effect
 
@@ -45,6 +45,19 @@ async def process_image(ctx: dict[str, Any], job_id: str) -> str:
     return "succeeded"
 
 
+async def clean_up(ctx: dict[str, Any]) -> str:
+    maintenance: MaintenanceService = ctx["maintenance"]
+    report = await maintenance.clean_up()
+    log.info(
+        "Clean-up: deleted %d guilds, %d users and %d image jobs; %d image jobs were stuck",
+        report.guilds,
+        report.users,
+        report.image_jobs,
+        report.stuck_jobs,
+    )
+    return "done"
+
+
 async def startup(ctx: dict[str, Any]) -> None:
     settings: CoreSettings = ctx.get("settings") or get_core_settings()
     configure_logging(settings.log_level)
@@ -55,6 +68,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx.update(database=database, storage=storage)
     # The worker never enqueues image jobs, so it does not need a real queue here.
     ctx["images"] = ImageService(database, storage, MemoryQueue())
+    ctx["maintenance"] = MaintenanceService(database, storage)
     log.info("Worker ready")
 
 
@@ -67,6 +81,10 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     functions: ClassVar[list[Any]] = [process_image]
+    # Every day, and when starting in case the worker is not on at that hour. One worker does it.
+    cron_jobs: ClassVar[list[Any]] = [
+        cron(clean_up, hour=4, minute=17, run_at_startup=True, timeout=600)
+    ]
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4

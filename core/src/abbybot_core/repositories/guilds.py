@@ -1,9 +1,9 @@
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Row, func, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import BigInteger, Row, any_, bindparam, func, not_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from abbybot_core.db.models import Guild
@@ -63,6 +63,16 @@ class GuildRepository:
         await self._session.execute(
             update(Guild).where(Guild.id == guild_id).values(left_at=func.now())
         )
+
+    async def mark_left_except(self, present: Collection[int]) -> int:
+        """Mark as left every active guild not in ``present``. Returns how many."""
+        ids = bindparam("present", list(present), type_=ARRAY(BigInteger))
+        result = await self._session.execute(
+            update(Guild)
+            .where(Guild.left_at.is_(None), not_(Guild.id == any_(ids)))
+            .values(left_at=func.now())
+        )
+        return int(result.rowcount)  # type: ignore[attr-defined]
 
     async def active_ids(self, guild_ids: Iterable[int]) -> set[int]:
         """Which of these guilds AbbyBot is currently in."""

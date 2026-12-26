@@ -187,6 +187,7 @@ function useIssues(detail: GuildDetail, settings: Settings, rows: Row[]) {
 
 export function OverviewSection({ detail, settings, sync }: SectionProps) {
   const { t, locale } = useI18n();
+  const { bot } = useSession();
   const { guild } = detail;
   const groups = useRows(detail, settings);
   const rows = groups.flatMap((group) => group.rows);
@@ -204,7 +205,18 @@ export function OverviewSection({ detail, settings, sync }: SectionProps) {
         style={banner ? { backgroundImage: `url("${banner}")` } : undefined}
       >
         <GuildIcon guild={guild} />
-        <h1>{guild.name}</h1>
+        <div className="hero-text">
+          <h1>{guild.name}</h1>
+          {bot && (
+            <p className="bot-state" data-online={bot.online || undefined}>
+              {!bot.online
+                ? t("bot.state_offline")
+                : bot.latency_ms === null
+                  ? t("bot.state_online")
+                  : t("bot.state_latency", { ms: bot.latency_ms })}
+            </p>
+          )}
+        </div>
         <SyncButton onSync={sync} />
       </header>
 

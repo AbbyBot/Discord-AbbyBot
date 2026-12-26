@@ -8,6 +8,7 @@ import { GuildNav, GuildPage } from "./pages/GuildPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ServersPage } from "./pages/ServersPage";
 import { type Account, SessionContext } from "./session";
+import { useBotStatus } from "./useBotStatus";
 import { useLoad } from "./useLoad";
 
 const loadSession = (): Promise<[Profile, Meta, Guild[]]> =>
@@ -32,6 +33,7 @@ function SessionSkeleton() {
 
 function SignedIn() {
   const { data, error, reload } = useLoad(loadSession);
+  const bot = useBotStatus();
   const [synced, setSynced] = useState<Partial<Account>>({});
   const [syncReadyAt, setSyncReadyAt] = useState(0);
   if (error?.status === 401) return <Navigate to="/" replace />;
@@ -51,6 +53,7 @@ function SignedIn() {
         guilds,
         ...synced,
         meta,
+        bot,
         updateAccount: (change) => setSynced((current) => ({ ...current, ...change })),
         syncReadyAt,
         setSyncReadyAt,

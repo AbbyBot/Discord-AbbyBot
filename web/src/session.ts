@@ -1,11 +1,13 @@
 import { createContext, useContext } from "react";
 
-import type { Account, Meta } from "./api";
+import type { Account, BotStatus, Meta } from "./api";
 
 export type { Account };
 
 export interface Session extends Account {
   meta: Meta;
+  /** Null while unknown. */
+  bot: BotStatus | null;
   /** Show newer data, after a sync. */
   updateAccount: (change: Partial<Account>) => void;
   /** When the next sync is allowed (milliseconds, as in `Date.now()`). */

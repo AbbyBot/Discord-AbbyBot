@@ -1007,6 +1007,29 @@ html {
   min-width: 0;
 }
 
+.hero-text {
+  min-width: 0;
+}
+
+.bot-state {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.bot-state::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.bot-state[data-online]::before {
+  background: var(--online);
+}
+
 .hero h1 {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1589,7 +1612,7 @@ html {
     flex-wrap: wrap;
   }
 
-  .hero h1 {
+  .hero-text {
     flex: 1;
   }
 

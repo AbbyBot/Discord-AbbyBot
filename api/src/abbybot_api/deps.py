@@ -12,6 +12,7 @@ from abbybot_api.sessions import Session, SessionStore
 from abbybot_core.deliveries import Deliveries
 from abbybot_core.samples import SampleSender
 from abbybot_core.services import GuildService
+from abbybot_core.status import StatusBoard
 
 SESSION_COOKIE = "abbybot_session"
 
@@ -27,6 +28,7 @@ class Context:
     guilds: GuildService
     deliveries: Deliveries
     samples: SampleSender
+    status: StatusBoard
 
     async def end_session(self, session_id: str) -> None:
         await self.sessions.delete(session_id)

@@ -130,6 +130,11 @@ export interface Meta {
   sync_cooldown: number;
 }
 
+export interface BotStatus {
+  online: boolean;
+  latency_ms: number | null;
+}
+
 export interface Account {
   user: Profile;
   guilds: Guild[];
@@ -173,6 +178,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   loginUrl: "/api/auth/login",
   meta: () => request<Meta>("/meta"),
+  status: () => request<BotStatus>("/status"),
   me: () => request<Profile>("/me"),
   guilds: () => request<Guild[]>("/guilds"),
   guild: (id: string) => request<GuildDetail>(`/guilds/${id}`),

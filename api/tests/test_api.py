@@ -23,6 +23,7 @@ from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
 from abbybot_core.samples import SampleKind
 from abbybot_core.services import Actor, GuildSettings
+from abbybot_core.status import BotStatus
 
 WEB = "http://localhost:5173"
 ADMIN, PLAIN, NO_BOT = "100", "200", "300"
@@ -120,12 +121,20 @@ class FakeBot:
         self.result = Delivery.SENT
         self.asked: list[tuple[int, int, SampleKind]] = []
         self.failing = {"welcome", "goodbye"}
+        self.status: BotStatus | None = BotStatus(43)
 
     async def send(self, guild_id: int, user_id: int, kind: Any, locale: Any, config: Any) -> Any:
         self.asked.append((guild_id, user_id, kind))
         return self.result
 
     async def record(self, guild_id: int, module: str, result: Delivery) -> None: ...
+
+    async def read(self) -> BotStatus | None:
+        return self.status
+
+    async def announce(self, status: BotStatus) -> None: ...
+
+    async def withdraw(self) -> None: ...
 
     async def problems(self, guild_id: int) -> list[DeliveryProblem]:
         return [DeliveryProblem(m, Delivery.FORBIDDEN, 1.0) for m in sorted(self.failing)]
@@ -220,7 +229,8 @@ async def client(
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
         api = DiscordClient(settings, http)
-        context = Context(settings, api, Directory(api, store), sessions, guilds, abbybot, abbybot)
+        bot = (abbybot, abbybot, abbybot)  # deliveries, samples and status
+        context = Context(settings, api, Directory(api, store), sessions, guilds, *bot)
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
         async with httpx.AsyncClient(
@@ -280,7 +290,7 @@ async def test_expired_discord_token_ends_the_session(
 # --- access --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("path", ["/api/me", "/api/guilds", f"/api/guilds/{ADMIN}"])
+@pytest.mark.parametrize("path", ["/api/me", "/api/status", "/api/guilds", f"/api/guilds/{ADMIN}"])
 async def test_login_is_required(client: httpx.AsyncClient, path: str) -> None:
     assert (await client.get(path)).status_code == 401
 
@@ -399,7 +409,7 @@ LIMITED = httpx.Response(429, headers={"Retry-After": "60", "Via": "1.1 google"}
 
 
 async def test_discord_is_asked_once(logged_in: httpx.AsyncClient, discord: Discord) -> None:
-    paths = ["/api/me", "/api/guilds", f"/api/guilds/{ADMIN}"]
+    paths = ["/api/me", "/api/status", "/api/guilds", f"/api/guilds/{ADMIN}"]
     await asyncio.gather(*(logged_in.get(path) for path in paths * 5))
     first = len(discord.calls)
     assert sorted(set(discord.calls)) == sorted(
@@ -557,6 +567,12 @@ async def test_problems_are_shown_until_the_module_is_saved(logged_in: httpx.Asy
     await logged_in.patch(f"/api/guilds/{ADMIN}/settings", json=patch)
     detail = (await logged_in.get(f"/api/guilds/{ADMIN}")).json()
     assert [p["module"] for p in detail["problems"]] == ["welcome"]
+
+
+async def test_bot_status(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    assert (await logged_in.get("/api/status")).json() == {"online": True, "latency_ms": 43}
+    abbybot.status = None
+    assert (await logged_in.get("/api/status")).json() == {"online": False, "latency_ms": None}
 
 
 # --- permissions and static files ----------------------------------------------------------------

@@ -120,6 +120,11 @@ class MetaOut(BaseModel):
     sync_cooldown: int  # seconds
 
 
+class StatusOut(BaseModel):
+    online: bool
+    latency_ms: int | None
+
+
 class AccountOut(BaseModel):
     user: ProfileOut
     guilds: list[GuildOut]
@@ -188,6 +193,15 @@ async def meta(context: ContextDep) -> MetaOut:
         max_autoroles=MAX_AUTOROLES,
         sync_cooldown=SYNC_COOLDOWN,
     )
+
+
+@router.get("/status")
+async def bot_status(context: ContextDep, login: LoginDep) -> StatusOut:
+    """Whether AbbyBot is connected to Discord."""
+    status = await context.status.read()
+    if status is None:
+        return StatusOut(online=False, latency_ms=None)
+    return StatusOut(online=True, latency_ms=status.latency_ms)
 
 
 @router.get("/me")

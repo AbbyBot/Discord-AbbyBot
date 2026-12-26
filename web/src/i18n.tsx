@@ -3,6 +3,10 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import type { Locale } from "./api";
 
 const en = {
+  "bot.offline": "AbbyBot is not connected right now. You can keep saving changes: they apply when she is back.",
+  "bot.state_online": "AbbyBot online",
+  "bot.state_latency": "AbbyBot online, {ms} ms",
+  "bot.state_offline": "AbbyBot offline",
   "section.history": "History",
   "test.button": "Send a test",
   "test.sending": "Sending…",
@@ -196,6 +200,10 @@ const en = {
 export type Key = keyof typeof en;
 
 const es: Record<Key, string> = {
+  "bot.offline": "AbbyBot no está conectada en este momento. Puedes seguir guardando cambios: se aplicarán cuando vuelva.",
+  "bot.state_online": "AbbyBot en línea",
+  "bot.state_latency": "AbbyBot en línea, {ms} ms",
+  "bot.state_offline": "AbbyBot desconectada",
   "section.history": "Historial",
   "test.button": "Enviar prueba",
   "test.sending": "Enviando…",

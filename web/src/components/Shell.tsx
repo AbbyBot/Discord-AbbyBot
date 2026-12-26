@@ -1,3 +1,4 @@
+import { Unplug } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -42,6 +43,7 @@ function GuildSwitcher() {
 export function Shell({ nav, children }: { nav?: ReactNode; children: ReactNode }) {
   const { t } = useI18n();
   const { guildId } = useParams();
+  const { bot } = useSession();
   return (
     <>
       <header className="topbar">
@@ -56,7 +58,15 @@ export function Shell({ nav, children }: { nav?: ReactNode; children: ReactNode 
       </header>
       <div className="page" data-nav={nav ? true : undefined}>
         {nav}
-        <main>{children}</main>
+        <main>
+          {bot?.online === false && (
+            <p className="notice" role="status">
+              <Unplug size={20} />
+              {t("bot.offline")}
+            </p>
+          )}
+          {children}
+        </main>
       </div>
     </>
   );

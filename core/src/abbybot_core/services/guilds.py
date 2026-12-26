@@ -1,6 +1,6 @@
 """Guild registration and per-guild settings (language, reactions, event modules)."""
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -114,6 +114,11 @@ class GuildService:
         async with self._database.session() as session:
             await GuildRepository(session).mark_left(guild_id)
         await self._cache.delete(self._cache_key(guild_id))
+
+    async def mark_missing(self, present: Collection[int]) -> int:
+        """Notice the guilds that removed AbbyBot while she was off."""
+        async with self._database.session() as session:
+            return await GuildRepository(session).mark_left_except(present)
 
     async def active_ids(self, guild_ids: Iterable[int]) -> set[int]:
         """Which of these guilds AbbyBot is currently in."""
