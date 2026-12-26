@@ -465,5 +465,19 @@
     "today": "today!",
     "in_day": "tomorrow",
     "in_days": "in {count} days"
+  },
+  "alerts": {
+    "down": "🔴 Not answering: {services}",
+    "back": "🟢 Working again: {services}",
+    "errors": "⚠️ New errors:",
+    "more": "…and {count} more in the internal panel.",
+    "test": "✅ This is a test: AbbyBot's alerts arrive here.",
+    "service": {
+      "bot": "Discord bot",
+      "worker": "Worker",
+      "database": "PostgreSQL",
+      "redis": "Redis",
+      "storage": "S3 storage"
+    }
   }
 }

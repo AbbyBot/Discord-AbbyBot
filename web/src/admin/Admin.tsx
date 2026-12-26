@@ -1,6 +1,6 @@
 import "./admin.css";
 
-import { Bug, LayoutDashboard, Lock, LogIn, Server, SquareSlash } from "lucide-react";
+import { Bug, LayoutDashboard, ListChecks, Lock, LogIn, Server, SquareSlash } from "lucide-react";
 import { type FormEvent, lazy, type ReactNode, useId, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router";
 
@@ -13,6 +13,7 @@ import { adminApi, type Gate } from "./api";
 import { CommandsPage } from "./Commands";
 import { fill, useCopy } from "./copy";
 import { ErrorsPage } from "./Errors";
+import { JobsPage } from "./Jobs";
 import { OverviewPage } from "./Overview";
 import { ServersPage } from "./Servers";
 
@@ -150,6 +151,12 @@ function Panel({ onClose }: { onClose: () => void }) {
                 {c.commands}
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/admin/jobs">
+                <ListChecks size={18} />
+                {c.jobs}
+              </NavLink>
+            </li>
           </ul>
         </nav>
         <main>
@@ -158,6 +165,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             <Route path="admin/servers" element={<ServersPage onLocked={onClose} />} />
             <Route path="admin/errors" element={<ErrorsPage onLocked={onClose} />} />
             <Route path="admin/commands" element={<CommandsPage onLocked={onClose} />} />
+            <Route path="admin/jobs" element={<JobsPage onLocked={onClose} />} />
           </Routes>
         </main>
       </div>

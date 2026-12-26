@@ -5,12 +5,14 @@ from typing import Annotated, Any
 
 from fastapi import Cookie, Depends, HTTPException, Path, Request
 
+from abbybot_api.alerts import Alerts
 from abbybot_api.config import ApiSettings
 from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
 from abbybot_api.gate import Gate
 from abbybot_api.health import Health
 from abbybot_api.sessions import Session, SessionStore
+from abbybot_core.chores import Chores
 from abbybot_core.deliveries import Deliveries
 from abbybot_core.departures import Departures
 from abbybot_core.samples import SampleSender
@@ -48,6 +50,8 @@ class Context:
     operations: OperationsService
     health: Health
     telemetry: TelemetryService
+    chores: Chores
+    alerts: Alerts
 
     async def end_session(self, session_id: str) -> None:
         await self.sessions.delete(session_id)

@@ -4,13 +4,15 @@ Only about servers and totals. Nothing here may tell what a person did, or list 
 server: that is what the privacy policy promises.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 
 from abbybot_core.db import Database
-from abbybot_core.db.models import Guild
+from abbybot_core.db.models import Guild, JobStatus
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.repositories.operations import OperationsRepository
+from abbybot_core.services.maintenance import KEEP_IMAGE_JOBS
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +56,17 @@ def _active_modules(config: GuildConfig) -> list[str]:
     return on
 
 
+@dataclass(frozen=True, slots=True)
+class ImageJobTotals:
+    """The /image jobs of the last 24 hours. They are deleted after that."""
+
+    waiting: int
+    running: int
+    done: int
+    failed: dict[str, int]  # by reason
+    seconds: float | None  # on average, of those that went well
+
+
 class OperationsService:
     PAGE = 50
 
@@ -65,6 +78,24 @@ class OperationsService:
             operations = OperationsRepository(session)
             servers, members, joined, left = await operations.totals()
             return Totals(servers, members, joined, left, await operations.languages())
+
+    async def image_jobs(self) -> ImageJobTotals:
+        counts: Counter[JobStatus] = Counter()
+        failed: Counter[str] = Counter()
+        async with self._database.session() as session:
+            operations = OperationsRepository(session)
+            for status, error, count in await operations.image_jobs(KEEP_IMAGE_JOBS):
+                counts[status] += count
+                if status is JobStatus.FAILED:
+                    failed[error or "unknown"] += count
+            seconds = await operations.image_seconds(KEEP_IMAGE_JOBS)
+        return ImageJobTotals(
+            waiting=counts[JobStatus.QUEUED],
+            running=counts[JobStatus.RUNNING],
+            done=counts[JobStatus.SUCCEEDED],
+            failed=dict(failed),
+            seconds=seconds,
+        )
 
     async def servers(
         self, *, search: str = "", left: bool = False, page: int = 0

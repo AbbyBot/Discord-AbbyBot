@@ -187,6 +187,25 @@ async def test_database_errors_say_their_code_and_not_the_row(database: Database
     assert SECRET not in repr(report)
 
 
+async def test_errors_are_news_until_told_and_when_they_come_back(database: Database) -> None:
+    async with database.session() as session:
+        await session.execute(delete(ErrorGroup))
+    service = TelemetryService(database)
+    report, now = _report(ValueError()), datetime.now(UTC)
+
+    async def happens(at: datetime) -> list[str]:
+        await service.save({}, [telemetry_module.RepeatedError(report, at, 1)])
+        return [error.code for error in await service.news()]
+
+    assert await happens(now) == [report.code]
+    assert await happens(now) == [report.code]  # nobody was told yet
+    await service.told([report.code])
+    assert await service.news() == []
+    assert await happens(now + timedelta(hours=23)) == []
+    assert await happens(now + timedelta(hours=46)) == []  # it never stopped for a day
+    assert await happens(now + timedelta(hours=71)) == [report.code]
+
+
 # --- forgetting ----------------------------------------------------------------------------------
 
 

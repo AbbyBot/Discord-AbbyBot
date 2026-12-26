@@ -31,6 +31,8 @@ cp .env.example .env
 | `EMOJIS` | no | Comma-separated custom emojis AbbyBot uses at random, e.g. `<:name:123>,<:other:456>`. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | for the dashboard | OAuth2 credentials of the application. |
 | `WEB_URL` | no | Address where users open the dashboard, without a trailing slash (default `http://localhost:5173`). The login redirect is built from it, and `/help` shows it. With Docker, use `DOCKER_WEB_URL` instead. |
+| `ALERTS_WEBHOOK_URL` | no | Webhook of a private Discord channel for the [alerts](#alerts). Whoever has it can write in the channel: treat it like a password. |
+| `ALERTS_LANGUAGE` | no | Language of the alerts: `en` (default) or `es`. |
 | `DATABASE_URL` | yes | PostgreSQL URL, must start with `postgresql+asyncpg://`. |
 | `TEST_DATABASE_URL` | no | Enables the database tests. Each test runs in a transaction that is rolled back. |
 | `REDIS_URL` | for `/image` and the dashboard | Redis used for the job queue, dashboard sessions, cached Discord data and settings changes. |
@@ -112,6 +114,17 @@ uv run abbybot-admin remove
 To copy a user ID, turn on *Settings → Advanced → Developer Mode* in Discord and right-click the user. Run `add` again with the same ID to change the email or the password. The panel locks itself after two hours, and after five wrong passwords it waits 15 minutes. On a server with systemd, use `deploy/admin.sh` instead.
 
 When a command fails, AbbyBot gives the user a code of six characters. Search for it in *Errors* to see what happened. The same error always has the same code, so it says which error it was, not whose. Exception messages are left out because they may carry personal data: the full text is only in the logs of the service.
+
+### Alerts
+
+The website can write in a private Discord channel when:
+
+- the bot, the worker, PostgreSQL, Redis or the storage do not answer for about three minutes, and when they work again;
+- there is a new error, or one that comes back after a day without it.
+
+In Discord, open the settings of the channel, then *Integrations → Webhooks → New Webhook → Copy Webhook URL*. Set it as `ALERTS_WEBHOOK_URL`, restart the website and press *Send a test* in `/admin/jobs`. The alerts never say who was involved or in which server.
+
+They do not need the bot to be running, but they do need the website: if the whole machine is down, nobody is told. For that, use an external monitor that visits the website.
 
 ### Clean-up of old data
 

@@ -1,7 +1,7 @@
 """Errors and command usage, as the internal panel shows them."""
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
@@ -73,6 +73,16 @@ class ErrorSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class ErrorNews:
+    """An error the team does not know about yet."""
+
+    code: str
+    place: str
+    type: str
+    detail: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class CommandTotals:
     command: str
     done: int
@@ -83,6 +93,7 @@ class CommandTotals:
 class TelemetryService:
     PAGE = 50
     SERVERS_SHOWN = 10
+    NEWS = 500
 
     def __init__(self, database: Database) -> None:
         self._database = database
@@ -114,6 +125,16 @@ class TelemetryService:
         """Different errors in the last 24 hours."""
         async with self._database.session() as session:
             return await TelemetryRepository(session).errors_since(timedelta(days=1))
+
+    async def news(self) -> list[ErrorNews]:
+        """Errors that are new, or back after a day without them. The latest first."""
+        async with self._database.session() as session:
+            rows = await TelemetryRepository(session).not_alerted(self.NEWS)
+            return [ErrorNews(row.code, row.place, row.type, row.detail) for row in rows]
+
+    async def told(self, codes: Sequence[str]) -> None:
+        async with self._database.session() as session:
+            await TelemetryRepository(session).set_alerted(codes)
 
     async def commands(self, days: int) -> list[CommandTotals]:
         """The last ``days``, today included. The most used first."""

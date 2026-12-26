@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { ErrorNotice } from "../components/feedback";
 import { RowsSkeleton } from "../components/Skeleton";
@@ -36,8 +37,12 @@ function Row({ error }: { error: AdminError }) {
           <ChevronDown size={18} className="picker-arrow" />
         </summary>
         <dl>
-          <dt>{c.location}</dt>
-          <dd>{error.location}</dd>
+          {!error.location.startsWith("?") && (
+            <>
+              <dt>{c.location}</dt>
+              <dd>{error.location}</dd>
+            </>
+          )}
           <dt>{c.source}</dt>
           <dd>{c.service[error.source]}</dd>
           <dt>{c.first_at}</dt>
@@ -70,7 +75,8 @@ function Row({ error }: { error: AdminError }) {
 export function ErrorsPage({ onLocked }: { onLocked: () => void }) {
   const c = useCopy();
   const { locale } = useI18n();
-  const [asked, setAsked] = useState({ search: "", page: 0 });
+  const [linked] = useState(useSearchParams()[0].get("search") ?? ""); // from an alert
+  const [asked, setAsked] = useState({ search: linked, page: 0 });
   const load = useCallback(() => adminApi.errors(asked.search, asked.page), [asked]);
   const { data, error, reload } = useAdminLoad(load, onLocked);
   const search = useCallback((text: string) => setAsked({ search: text, page: 0 }), []);
@@ -82,7 +88,7 @@ export function ErrorsPage({ onLocked }: { onLocked: () => void }) {
         <p className="muted">{c.errors_text}</p>
       </header>
       <div className="server-filters">
-        <SearchField label={c.search_errors} onSearch={search} />
+        <SearchField label={c.search_errors} initial={linked} onSearch={search} />
       </div>
       {error ? (
         <ErrorNotice code={error.code} onRetry={reload} />

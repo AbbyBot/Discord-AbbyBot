@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
+from abbybot_api.alerts import AlertError
 from abbybot_api.app import create_app
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
@@ -19,6 +20,7 @@ from abbybot_api.discord import DiscordClient
 from abbybot_api.gate import ATTEMPTS
 from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
+from abbybot_core.chores import LastCleanup
 from abbybot_core.deliveries import Delivery, DeliveryProblem
 from abbybot_core.departures import Departure
 from abbybot_core.errors import UserOptedOutError
@@ -36,9 +38,11 @@ from abbybot_core.services import (
     Actor,
     AdminAccount,
     AffectedServer,
+    CleanupReport,
     CommandTotals,
     ErrorSummary,
     GuildSettings,
+    ImageJobTotals,
     ServerSummary,
     Totals,
     WarningEntry,
@@ -213,9 +217,14 @@ class FakePanel:
         self.stamps = {7: "first"}  # marie, the logged-in user
         self.opened: dict[str, str] = {}
         self.attempts = 0
+        self.cleanup: LastCleanup | None = None
+        self.enabled = self.discord_answers = True  # the alerts
+        self.tests = 0
 
     def context(self) -> dict[str, Any]:
-        return dict.fromkeys(("admins", "gate", "operations", "health", "telemetry"), self)
+        return dict.fromkeys(
+            ("admins", "gate", "operations", "health", "telemetry", "chores", "alerts"), self
+        )
 
     async def get(self, user_id: int) -> AdminAccount | None:
         stamp = self.stamps.get(user_id)
@@ -253,6 +262,17 @@ class FakePanel:
         at = datetime(2026, 12, 25, tzinfo=UTC)
         text = ("X7K2QF", "bot", "/weather", "KeyError", None, "x.py:1 in y", "KeyError", "1.0.0")
         return 1, [ErrorSummary(*text, 4, at, at, [AffectedServer(2**60, "Home", 4)])]
+
+    async def image_jobs(self) -> ImageJobTotals:
+        return ImageJobTotals(1, 0, 8, {"invalid_image": 2}, 1.5)
+
+    async def last_cleanup(self) -> LastCleanup | None:
+        return self.cleanup
+
+    async def test(self) -> None:
+        if not self.discord_answers:
+            raise AlertError("404")
+        self.tests += 1
 
     async def commands(self, days: int) -> list[CommandTotals]:
         return [CommandTotals("weather", days, 2, 1)]
@@ -843,6 +863,7 @@ PANEL = [
     "/api/admin/servers",
     "/api/admin/errors",
     "/api/admin/commands?days=7",
+    "/api/admin/jobs",
 ]
 
 
@@ -927,6 +948,30 @@ async def test_the_panel_shows_errors_and_commands(logged_in: httpx.AsyncClient)
     totals = (await logged_in.get("/api/admin/commands?days=30")).json()
     assert totals == [{"command": "weather", "done": 30, "refused": 2, "failed": 1}]
     assert (await logged_in.get("/api/admin/commands?days=31")).status_code == 422
+
+
+async def test_the_panel_shows_the_jobs(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    await _enter(logged_in)
+    jobs = (await logged_in.get("/api/admin/jobs")).json()
+    assert jobs["images"]["failed"] == {"invalid_image": 2}
+    assert (jobs["cleanup"], jobs["alerts"]) == (None, True)
+    panel.cleanup = LastCleanup(1000.0, CleanupReport(1, 2, 3, 4))
+    cleanup = (await logged_in.get("/api/admin/jobs")).json()["cleanup"]
+    assert cleanup == {"at": 1000.0, "guilds": 1, "users": 2, "stuck_jobs": 3, "image_jobs": 4}
+
+
+async def test_alerts_can_be_tested(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    async def test() -> int:
+        return (await logged_in.post("/api/admin/alerts/test")).status_code
+
+    assert await test() == 403  # locked
+    await _enter(logged_in)
+    assert await test() == 204
+    panel.discord_answers = False
+    assert await test() == 502
+    panel.enabled = False
+    assert await test() == 409
+    assert panel.tests == 1
 
 
 async def test_login_returns_to_the_panel(client: httpx.AsyncClient) -> None:

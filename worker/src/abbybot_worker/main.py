@@ -11,6 +11,7 @@ from typing import Any, ClassVar
 from arq import cron, run_worker
 from arq.connections import RedisSettings
 
+from abbybot_core.chores import Chores, RedisChores
 from abbybot_core.config import CoreSettings, get_core_settings
 from abbybot_core.db import Database
 from abbybot_core.db.schema import require_current_schema
@@ -50,6 +51,8 @@ async def process_image(ctx: dict[str, Any], job_id: str) -> str:
 async def clean_up(ctx: dict[str, Any]) -> str:
     maintenance: MaintenanceService = ctx["maintenance"]
     report = await maintenance.clean_up()
+    chores: Chores = ctx["chores"]
+    await chores.record_cleanup(report)
     log.info(
         "Clean-up: deleted %d guilds, %d users and %d image jobs; %d image jobs were stuck",
         report.guilds,
@@ -73,6 +76,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     # The worker never enqueues image jobs, so it does not need a real queue here.
     ctx["images"] = ImageService(database, storage, MemoryQueue())
     ctx["maintenance"] = MaintenanceService(database, storage)
+    ctx["chores"] = RedisChores(ctx["redis"])
     log.info("Worker ready")
 
 

@@ -1,10 +1,10 @@
 from collections.abc import Sequence
 from datetime import timedelta
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Row, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from abbybot_core.db.models import Guild
+from abbybot_core.db.models import Guild, ImageJob, JobStatus
 
 LATELY = timedelta(days=7)
 _ACTIVE = Guild.left_at.is_(None)
@@ -32,6 +32,26 @@ class OperationsRepository:
             select(Guild.locale, func.count()).where(_ACTIVE).group_by(Guild.locale)
         )
         return {locale: count for locale, count in result.all()}
+
+    async def image_jobs(self, within: timedelta) -> Sequence[Row[JobStatus, str | None, int]]:
+        """``(status, error, count)``."""
+        result = await self._session.execute(
+            select(ImageJob.status, ImageJob.error, func.count())
+            .where(ImageJob.created_at > func.now() - within)
+            .group_by(ImageJob.status, ImageJob.error)
+        )
+        return result.all()
+
+    async def image_seconds(self, within: timedelta) -> float | None:
+        """How long the jobs that went well took on average, waiting included."""
+        seconds = await self._session.scalar(
+            select(
+                func.avg(func.extract("epoch", ImageJob.finished_at - ImageJob.created_at))
+            ).where(
+                ImageJob.status == JobStatus.SUCCEEDED, ImageJob.created_at > func.now() - within
+            )
+        )
+        return None if seconds is None else float(seconds)
 
     async def servers(
         self, *, search: str, left: bool, limit: int, offset: int

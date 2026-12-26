@@ -75,6 +75,28 @@ const en = {
   failed: "Errors",
   refused_text:
     "Refused: AbbyBot explained why it could not be done, for example without permission or when nothing was found. Days change at 00:00 UTC.",
+  jobs: "Jobs",
+  jobs_text: "What AbbyBot does in the background, and how the team finds out about problems.",
+  images: "Pictures from /image, last 24 hours",
+  waiting: "Waiting",
+  done: "Done",
+  not_done: "Failed",
+  seconds: "Average time: {seconds} s",
+  failure: {
+    invalid_image: "the file was not a valid picture",
+    internal_error: "AbbyBot failed",
+    abandoned: "nobody finished it",
+  } as Record<string, string>,
+  cleanup: "Clean-up of old data",
+  cleanup_text:
+    "{when}. Deleted: {guilds} servers, {users} users and {images} pictures.",
+  no_cleanup: "There is no record of one yet. The worker does it when it starts and every day.",
+  alerts: "Alerts",
+  alerts_on: "New errors and services that are down are announced in the private Discord channel.",
+  alerts_off: "They are off. To turn them on, set ALERTS_WEBHOOK_URL and restart the website.",
+  send_test: "Send a test",
+  test_sent: "Sent. It should be in the channel already.",
+  test_failed: "Discord did not accept it. Check that the webhook still exists.",
 };
 
 const es: typeof en = {
@@ -151,6 +173,29 @@ const es: typeof en = {
   failed: "Errores",
   refused_text:
     "Rechazados: AbbyBot explicó por qué no se podía, por ejemplo sin permiso o cuando no encontró nada. Los días cambian a las 00:00 UTC.",
+  jobs: "Trabajos",
+  jobs_text: "Lo que AbbyBot hace en segundo plano, y cómo se entera el equipo de los problemas.",
+  images: "Imágenes de /image, últimas 24 horas",
+  waiting: "En espera",
+  done: "Listas",
+  not_done: "Fallidas",
+  seconds: "Tiempo medio: {seconds} s",
+  failure: {
+    invalid_image: "el archivo no era una imagen válida",
+    internal_error: "falló AbbyBot",
+    abandoned: "nadie la terminó",
+  },
+  cleanup: "Limpieza de datos antiguos",
+  cleanup_text:
+    "{when}. Se borraron: {guilds} servidores, {users} usuarios y {images} imágenes.",
+  no_cleanup: "Aún no hay registro de ninguna. El worker la hace al arrancar y cada día.",
+  alerts: "Avisos",
+  alerts_on:
+    "Los errores nuevos y los servicios caídos se avisan en el canal privado de Discord.",
+  alerts_off: "Están apagados. Para activarlos, define ALERTS_WEBHOOK_URL y reinicia la web.",
+  send_test: "Enviar una prueba",
+  test_sent: "Enviado. Ya debería estar en el canal.",
+  test_failed: "Discord no lo aceptó. Revisa que el webhook siga existiendo.",
 };
 
 const tables = { en, es };

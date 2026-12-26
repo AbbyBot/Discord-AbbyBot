@@ -237,14 +237,40 @@
 @media (max-width: 30rem) {
   .admin-page .sidenav ul {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.25rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.15rem;
   }
 
   .admin-page .sidenav a {
     flex-direction: column;
     gap: 0.25rem;
-    padding: 0.5rem 0.25rem;
-    font-size: 0.8rem;
+    padding: 0.5rem 0;
+    font-size: 0.75rem;
+  }
+}
+
+.admin-jobs > section + section {
+  margin-top: 1.25rem;
+}
+
+.admin-jobs .panel h2 {
+  margin: 0;
+}
+
+.admin-jobs .panel p {
+  margin: 0;
+}
+
+@media (max-width: 22rem) {
+  .admin-tools {
+    gap: 0.5rem;
+  }
+
+  .admin-tools .field {
+    width: 7rem;
+  }
+
+  .admin-tools .button {
+    padding-inline: 0.6rem;
   }
 }

@@ -173,6 +173,7 @@ class AbbyBot(commands.AutoShardedBot):
         log.info("Loaded %d extensions", len(extensions))
 
         await publish_if_changed(self.tree, self.redis)
+        await self.heartbeat.check_last_stop()
         self.heartbeat.start()
 
     def external_api(

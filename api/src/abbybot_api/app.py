@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from redis.asyncio import Redis
 
 from abbybot_api import account, admin, auth, guilds, public
+from abbybot_api.alerts import WebhookAlerts
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
@@ -29,6 +30,7 @@ from abbybot_api.health import LiveHealth
 from abbybot_api.sessions import RedisSessionStore
 from abbybot_api.snapshots import RedisSnapshotStore
 from abbybot_core.cache import NullCache
+from abbybot_core.chores import RedisChores
 from abbybot_core.db import Database
 from abbybot_core.deliveries import RedisDeliveries
 from abbybot_core.departures import RedisDepartures
@@ -79,6 +81,12 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
             ):
                 await redis.ping()  # fail fast: there are no sessions without Redis
                 discord = DiscordClient(settings, http)
+                status = RedisStatusBoard(redis)
+                health = LiveHealth(settings, database, redis)
+                errors = TelemetryService(database)
+                alerts = WebhookAlerts(
+                    settings, http, health=health, status=status, telemetry=errors
+                )
                 app.state.context = Context(
                     settings=settings,
                     discord=discord,
@@ -87,17 +95,23 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     guilds=GuildService(database, NullCache(), RedisSignals(redis)),
                     deliveries=RedisDeliveries(redis),
                     samples=RedisSamples(redis),
-                    status=RedisStatusBoard(redis),
+                    status=status,
                     departures=RedisDepartures(redis),
                     warnings=WarningService(database),
                     users=UserService(database, NullCache(), RedisSignals(redis)),
                     admins=AdminService(database),
                     gate=RedisGate(redis),
                     operations=OperationsService(database),
-                    health=LiveHealth(settings, database, redis),
-                    telemetry=TelemetryService(database),
+                    health=health,
+                    telemetry=errors,
+                    chores=RedisChores(redis),
+                    alerts=alerts,
                 )
-                yield
+                alerts.start()
+                try:
+                    yield
+                finally:
+                    await alerts.stop()
         finally:
             await telemetry.stop()
             await database.dispose()

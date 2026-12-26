@@ -6,6 +6,7 @@ For everyone else none of this exists: 404.
 
 import asyncio
 import logging
+from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -13,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from abbybot_api import __version__
+from abbybot_api.alerts import AlertError
 from abbybot_api.deps import Context, ContextDep, Login, LoginDep
 from abbybot_core.deliveries import Delivery
 from abbybot_core.services import AdminAccount, ServerSummary
@@ -233,3 +235,47 @@ async def errors(
 @router.get("/commands", dependencies=OPEN)
 async def commands(context: ContextDep, days: Literal["1", "7", "30", "365"]) -> list[CommandOut]:
     return [CommandOut.model_validate(c) for c in await context.telemetry.commands(int(days))]
+
+
+class ImageJobsOut(_FromCore):
+    waiting: int
+    running: int
+    done: int
+    failed: dict[str, int]
+    seconds: float | None
+
+
+class CleanupOut(BaseModel):
+    at: float  # Unix time
+    guilds: int
+    users: int
+    image_jobs: int
+    stuck_jobs: int
+
+
+class JobsOut(BaseModel):
+    images: ImageJobsOut
+    cleanup: CleanupOut | None
+    alerts: bool
+
+
+@router.get("/jobs", dependencies=OPEN)
+async def jobs(context: ContextDep) -> JobsOut:
+    images, cleanup = await asyncio.gather(
+        context.operations.image_jobs(), context.chores.last_cleanup()
+    )
+    return JobsOut(
+        images=ImageJobsOut.model_validate(images),
+        cleanup=CleanupOut(at=cleanup.at, **asdict(cleanup.report)) if cleanup else None,
+        alerts=context.alerts.enabled,
+    )
+
+
+@router.post("/alerts/test", status_code=204, dependencies=OPEN)
+async def test_alerts(context: ContextDep) -> None:
+    if not context.alerts.enabled:
+        raise HTTPException(409, "alerts_off")
+    try:
+        await context.alerts.test()
+    except AlertError:
+        raise HTTPException(502, "alert_not_sent") from None

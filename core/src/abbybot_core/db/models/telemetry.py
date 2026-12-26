@@ -35,6 +35,7 @@ class ErrorGroup(Base):
     count: Mapped[int]
     first_at: Mapped[datetime]
     last_at: Mapped[datetime] = mapped_column(index=True)
+    alerted: Mapped[bool]  # whether the team was told
 
 
 class ErrorGuild(Base):

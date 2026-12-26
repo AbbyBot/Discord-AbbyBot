@@ -16,11 +16,17 @@ from abbybot_core.services.images import ImageJobState, ImageService
 from abbybot_core.services.maintenance import CleanupReport, MaintenanceService
 from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
-from abbybot_core.services.operations import OperationsService, ServerSummary, Totals
+from abbybot_core.services.operations import (
+    ImageJobTotals,
+    OperationsService,
+    ServerSummary,
+    Totals,
+)
 from abbybot_core.services.reactions import ReactionService
 from abbybot_core.services.telemetry import (
     AffectedServer,
     CommandTotals,
+    ErrorNews,
     ErrorSummary,
     Outcome,
     TelemetryService,
@@ -74,11 +80,13 @@ __all__ = [
     "BirthdayService",
     "CleanupReport",
     "CommandTotals",
+    "ErrorNews",
     "ErrorSummary",
     "GuildService",
     "GuildSettings",
     "HistoryEntry",
     "ImageJobState",
+    "ImageJobTotals",
     "ImageService",
     "MaintenanceService",
     "MemberService",

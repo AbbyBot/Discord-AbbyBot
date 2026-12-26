@@ -4,10 +4,16 @@ import { useCopy } from "./copy";
 
 const TYPING = 300; // milliseconds without typing before searching
 
-export function SearchField({ label, onSearch }: { label: string; onSearch: (text: string) => void }) {
+interface SearchFieldProps {
+  label: string;
+  initial?: string;
+  onSearch: (text: string) => void;
+}
+
+export function SearchField({ label, initial = "", onSearch }: SearchFieldProps) {
   const id = useId();
-  const [typed, setTyped] = useState("");
-  const asked = useRef("");
+  const [typed, setTyped] = useState(initial);
+  const asked = useRef(initial);
 
   useEffect(() => {
     if (typed === asked.current) return;

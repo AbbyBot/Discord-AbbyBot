@@ -2,12 +2,15 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Row, delete, func, or_, select
+from sqlalchemy import Row, and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from abbybot_core.db.models import CommandUsage, ErrorGroup, ErrorGuild, Guild
 from abbybot_core.error_reports import ErrorReport
+
+# An error is news again when it comes back after this long.
+QUIET = timedelta(days=1)
 
 
 class TelemetryRepository:
@@ -42,10 +45,16 @@ class TelemetryRepository:
                 type=report.type,
                 count=count,
                 first_at=at,
+                alerted=False,
                 **latest,
             )
             .on_conflict_do_update(
-                index_elements=[ErrorGroup.code], set_={**latest, "count": ErrorGroup.count + count}
+                index_elements=[ErrorGroup.code],
+                set_={
+                    **latest,
+                    "count": ErrorGroup.count + count,
+                    "alerted": and_(ErrorGroup.alerted, ErrorGroup.last_at > at - QUIET),
+                },
             )
         )
 
@@ -108,6 +117,23 @@ class TelemetryRepository:
             .where(ErrorGroup.last_at > func.now() - since)
         )
         return count or 0
+
+    async def not_alerted(self, limit: int) -> Sequence[ErrorGroup]:
+        rows = await self._session.scalars(
+            select(ErrorGroup)
+            .where(ErrorGroup.alerted.is_(False))
+            .order_by(ErrorGroup.last_at.desc(), ErrorGroup.code)
+            .limit(limit)
+        )
+        return rows.all()
+
+    async def set_alerted(self, codes: Sequence[str]) -> None:
+        await self._session.execute(
+            update(ErrorGroup)
+            .where(ErrorGroup.code.in_(codes))
+            .values(alerted=True)
+            .execution_options(synchronize_session=False)
+        )
 
     # --- forgetting -------------------------------------------------------------------------------
 

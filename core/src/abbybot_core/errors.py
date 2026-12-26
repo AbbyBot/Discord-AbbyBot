@@ -52,5 +52,13 @@ class ExternalUnavailableError(ExternalServiceError):
     """It is down, too slow or limiting us."""
 
 
+class ExternalRejectedError(ExternalUnavailableError):
+    """It does not accept what AbbyBot sends: a bad key or request, for the team to fix."""
+
+    def __init__(self, service: str, status: int) -> None:
+        super().__init__(service)
+        self.status = status
+
+
 class ExternalNotFoundError(ExternalServiceError):
     """It works, but does not have what was asked for."""

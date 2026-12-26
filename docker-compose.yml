@@ -80,6 +80,7 @@ services:
     <<: *app
     image: abbybot-bot
     restart: unless-stopped
+    stop_signal: SIGINT  # what the bot expects to close its connections
     healthcheck:  # connected to Discord
       test: ["CMD", "python", "-m", "abbybot_bot.heartbeat"]
       interval: 30s

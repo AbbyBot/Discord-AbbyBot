@@ -67,6 +67,24 @@ export interface AdminCommand {
   failed: number;
 }
 
+export interface AdminJobs {
+  images: {
+    waiting: number;
+    running: number;
+    done: number;
+    failed: Record<string, number>;
+    seconds: number | null;
+  };
+  cleanup: {
+    at: number;
+    guilds: number;
+    users: number;
+    image_jobs: number;
+    stuck_jobs: number;
+  } | null;
+  alerts: boolean;
+}
+
 export const PERIODS = [1, 7, 30, 365] as const; // days
 export type Period = (typeof PERIODS)[number];
 
@@ -87,5 +105,7 @@ export const adminApi = {
     ),
   errors: (search: string, page: number) =>
     request<AdminErrors>(`/admin/errors?${new URLSearchParams({ search, page: String(page) })}`),
+  jobs: () => request<AdminJobs>("/admin/jobs"),
+  testAlerts: () => request<void>("/admin/alerts/test", { method: "POST" }),
   commands: (days: Period) => request<AdminCommand[]>(`/admin/commands?days=${days}`),
 };
