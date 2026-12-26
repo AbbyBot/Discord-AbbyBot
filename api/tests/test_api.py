@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -27,6 +27,7 @@ from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
 from abbybot_core.deliveries import Delivery, DeliveryProblem
 from abbybot_core.departures import Departure
+from abbybot_core.errors import UserOptedOutError
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
 from abbybot_core.samples import SampleKind
@@ -165,6 +166,29 @@ class FakeBot:
         self.failing -= set(modules)
 
 
+class FakeUsers:
+    def __init__(self) -> None:
+        self.birthday: date | None = None
+        self.taking_part = True
+
+    async def participates(self, _: int) -> bool:
+        return self.taking_part
+
+    async def get_birthday(self, _: int) -> date | None:
+        return self.birthday
+
+    async def set_birthday(self, user_id: int, birthday: date | None) -> None:
+        if not self.taking_part:
+            raise UserOptedOutError(user_id)
+        self.birthday = birthday
+
+    async def opt_out(self, _: int) -> None:
+        self.birthday, self.taking_part = None, False
+
+    async def opt_in(self, _: int) -> None:
+        self.taking_part = True
+
+
 def fake_discord(request: httpx.Request) -> httpx.Response:
     path = request.url.path.removeprefix("/api/v10")
     auth = request.headers.get("authorization", "")
@@ -250,9 +274,10 @@ async def client(
 ) -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
+        users: Any = FakeUsers()
         api = DiscordClient(settings, http)
         bot = (abbybot,) * 5  # deliveries, samples, status, departures and warnings
-        context = Context(settings, api, Directory(api, store), sessions, guilds, *bot)
+        context = Context(settings, api, Directory(api, store), sessions, guilds, *bot, users)
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
         async with httpx.AsyncClient(
@@ -312,7 +337,9 @@ async def test_expired_discord_token_ends_the_session(
 # --- access --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("path", ["/api/me", "/api/status", "/api/guilds", f"/api/guilds/{ADMIN}"])
+@pytest.mark.parametrize(
+    "path", ["/api/me", "/api/me/settings", "/api/status", "/api/guilds", f"/api/guilds/{ADMIN}"]
+)
 async def test_login_is_required(client: httpx.AsyncClient, path: str) -> None:
     assert (await client.get(path)).status_code == 401
 
@@ -595,6 +622,34 @@ async def test_bot_status(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> Non
     assert (await logged_in.get("/api/status")).json() == {"online": True, "latency_ms": 43}
     abbybot.status = None
     assert (await logged_in.get("/api/status")).json() == {"online": False, "latency_ms": None}
+
+
+# --- the user's own data -------------------------------------------------------------------------
+
+
+async def test_birthday(logged_in: httpx.AsyncClient) -> None:
+    nothing = {"participates": True, "birthday": None}
+    assert (await logged_in.get("/api/me/settings")).json() == nothing
+    leap = {"birthday": {"day": 29, "month": 2}}
+    saved = await logged_in.put("/api/me/birthday", json=leap)
+    assert saved.json()["birthday"] == leap["birthday"]
+    for day, month in ((31, 4), (0, 1), (1, 13)):
+        wrong = {"birthday": {"day": day, "month": month}}
+        assert (await logged_in.put("/api/me/birthday", json=wrong)).status_code == 422
+    assert (await logged_in.get("/api/me/settings")).json()["birthday"] == leap["birthday"]
+    removed = await logged_in.put("/api/me/birthday", json={"birthday": None})
+    assert removed.json()["birthday"] is None
+
+
+async def test_participation(logged_in: httpx.AsyncClient) -> None:
+    body = {"birthday": {"day": 1, "month": 1}}
+    await logged_in.put("/api/me/birthday", json=body)
+    out = await logged_in.put("/api/me/participation", json={"participates": False})
+    assert out.json() == {"participates": False, "birthday": None}
+    refused = await logged_in.put("/api/me/birthday", json=body)
+    assert (refused.status_code, refused.json()["detail"]) == (409, "opted_out")
+    back = await logged_in.put("/api/me/participation", json={"participates": True})
+    assert back.json() == {"participates": True, "birthday": None}
 
 
 # --- moderation ----------------------------------------------------------------------------------

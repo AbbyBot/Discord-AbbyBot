@@ -13,14 +13,16 @@ from abbybot_core.cache import Cache
 from abbybot_core.db import Database
 from abbybot_core.errors import UserOptedOutError
 from abbybot_core.repositories import UserInfo, UserRepository
+from abbybot_core.signals import Signals
 
 
 class UserService:
     PARTICIPATION_TTL = 300.0
 
-    def __init__(self, database: Database, cache: Cache) -> None:
+    def __init__(self, database: Database, cache: Cache, signals: Signals | None = None) -> None:
         self._database = database
         self._cache = cache
+        self._signals = signals
 
     @staticmethod
     def _cache_key(user_id: int) -> str:
@@ -35,15 +37,25 @@ class UserService:
         await self._cache.set(self._cache_key(user_id), value, ttl=self.PARTICIPATION_TTL)
         return value
 
+    async def forget(self, user_id: int) -> None:
+        """Drop the cached choice, because another process changed it."""
+        await self._cache.delete(self._cache_key(user_id))
+
+    async def _announce(self, user_id: int) -> None:
+        if self._signals is not None:
+            await self._signals.user_changed(user_id)
+
     async def opt_out(self, user_id: int) -> None:
         async with self._database.session() as session:
             await UserRepository(session).opt_out(user_id)
         await self._cache.set(self._cache_key(user_id), False, ttl=self.PARTICIPATION_TTL)
+        await self._announce(user_id)
 
     async def opt_in(self, user_id: int) -> None:
         async with self._database.session() as session:
             await UserRepository(session).opt_in(user_id)
         await self._cache.set(self._cache_key(user_id), True, ttl=self.PARTICIPATION_TTL)
+        await self._announce(user_id)
 
     async def get_birthday(self, user_id: int) -> date | None:
         async with self._database.session() as session:

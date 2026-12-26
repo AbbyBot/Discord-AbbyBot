@@ -23,7 +23,7 @@ from abbybot_core.deliveries import Deliveries, RedisDeliveries
 from abbybot_core.external import ExternalApi
 from abbybot_core.queue import ArqQueue
 from abbybot_core.services import Services
-from abbybot_core.signals import RedisGuildSignals
+from abbybot_core.signals import RedisSignals
 from abbybot_core.status import RedisStatusBoard
 from abbybot_core.storage import S3Storage
 
@@ -41,6 +41,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.events",
     "abbybot_bot.cogs.greetings",
     "abbybot_bot.cogs.moderation",
+    "abbybot_bot.cogs.birthdays",
     "abbybot_bot.cogs.logs",
     "abbybot_bot.cogs.samples",
     "abbybot_bot.cogs.departures",
@@ -180,12 +181,14 @@ class AbbyBot(commands.AutoShardedBot):
         while True:
             try:
                 async with Redis.from_url(self.settings.redis_url) as redis:
-                    async for guild_id in RedisGuildSignals(redis).listen():
-                        if guild_id is None:  # (re)connected: changes may have been missed
+                    async for change in RedisSignals(redis).listen():
+                        if change is None:  # (re)connected: changes may have been missed
                             await self.cache.clear()
                             log.info("Listening for dashboard changes")
+                        elif change[0] == "guild":
+                            await self.services.guilds.forget(change[1])
                         else:
-                            await self.services.guilds.forget(guild_id)
+                            await self.services.users.forget(change[1])
             except Exception as error:
                 log.warning("Not listening for dashboard changes (%s), retrying", error)
             await asyncio.sleep(SIGNALS_RETRY_DELAY)

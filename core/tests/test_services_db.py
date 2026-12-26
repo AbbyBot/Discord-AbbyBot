@@ -90,11 +90,16 @@ async def test_updates_are_announced(database: Database, cache: MemoryCache) -> 
         async def guild_changed(self, guild_id: int) -> None:
             changed.append(guild_id)
 
+        async def user_changed(self, user_id: int) -> None:
+            changed.append(-user_id)
+
     services = Services.build(database, cache, signals=Signals())
     await services.guilds.register(GUILD)
     assert changed == []
     await services.guilds.update(GUILD.id, locale=Locale.ES)
     assert changed == [GUILD.id]
+    await services.users.opt_out(5)
+    assert changed == [GUILD.id, -5]
 
 
 async def test_active_ids(services: Services) -> None:

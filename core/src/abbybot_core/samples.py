@@ -15,6 +15,7 @@ class SampleKind(StrEnum):
     WELCOME = "welcome"
     WELCOME_DM = "welcome_dm"
     GOODBYE = "goodbye"
+    BIRTHDAY = "birthday"
     LOG_MODERATION = "log_moderation"
     LOG_MEMBERS = "log_members"
     LOG_MESSAGES = "log_messages"

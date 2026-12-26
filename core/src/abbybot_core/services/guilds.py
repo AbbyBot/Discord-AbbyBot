@@ -14,7 +14,7 @@ from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
 from abbybot_core.repositories import GuildInfo, GuildRepository, HistoryRepository, UserRepository
 from abbybot_core.repositories.guilds import SettingsRow
-from abbybot_core.signals import GuildSignals
+from abbybot_core.signals import Signals
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,9 +77,7 @@ def settings_diff(before: GuildSettings, after: GuildSettings) -> dict[str, dict
 class GuildService:
     SETTINGS_TTL = 300.0
 
-    def __init__(
-        self, database: Database, cache: Cache, signals: GuildSignals | None = None
-    ) -> None:
+    def __init__(self, database: Database, cache: Cache, signals: Signals | None = None) -> None:
         self._database = database
         self._cache = cache
         self._signals = signals

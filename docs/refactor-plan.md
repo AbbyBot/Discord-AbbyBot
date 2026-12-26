@@ -254,6 +254,7 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] Commands that use third-party APIs (`core/sources/`): `/anime`, `/manga`, `/character`, `/animal`, `/react` and `/weather`.
 - [x] Dashboard: remove AbbyBot from a server, with a goodbye message and an optional reason (`core/departures.py`).
 - [x] Moderation commands (`cogs/moderation.py`), with their rules and the latest warnings in the dashboard.
+- [x] Birthdays (`services/birthdays.py`, `cogs/birthdays.py`) and a personal profile page in the dashboard, with the birthday and the privacy choice.
 
 ---
 

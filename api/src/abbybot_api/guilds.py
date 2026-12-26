@@ -31,6 +31,7 @@ from abbybot_core.guild_config import (
     MAX_AUTOROLES,
     MAX_MESSAGE_LENGTH,
     AutoroleConfig,
+    BirthdayConfig,
     GoodbyeConfig,
     GuildConfig,
     LogCategory,
@@ -141,6 +142,7 @@ class SettingsPatch(BaseModel):
     events_enabled: bool | None = None
     welcome: WelcomeConfig | None = None
     goodbye: GoodbyeConfig | None = None
+    birthday: BirthdayConfig | None = None
     autorole: AutoroleConfig | None = None
     moderation: ModerationConfig | None = None
     log_moderation: LogConfig | None = None
@@ -207,7 +209,8 @@ async def meta(context: ContextDep) -> MetaOut:
         log_categories=[LogCategoryOut(id=c, events=events_of(c)) for c in LogCategory],
         default_messages={
             locale.value: {
-                kind: messages(locale)[f"greetings.{kind}"] for kind in ("welcome", "goodbye", "dm")
+                kind: messages(locale)[f"greetings.{kind}"]
+                for kind in ("welcome", "goodbye", "dm", "birthday")
             }
             for locale in Locale
         },

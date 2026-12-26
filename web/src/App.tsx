@@ -3,9 +3,10 @@ import { Navigate, Outlet, Route, Routes, useMatch } from "react-router";
 
 import { api, type Guild, type Meta, type Profile } from "./api";
 import { ErrorNotice } from "./components/feedback";
-import { GuildSkeleton, PageSkeleton, ServersSkeleton } from "./components/Skeleton";
+import { GuildSkeleton, PageSkeleton, RowsSkeleton, ServersSkeleton } from "./components/Skeleton";
 import { GuildNav, GuildPage } from "./pages/GuildPage";
 import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { ServersPage } from "./pages/ServersPage";
 import { type Account, SessionContext } from "./session";
 import { useBotStatus } from "./useBotStatus";
@@ -17,6 +18,14 @@ const loadSession = (): Promise<[Profile, Meta, Guild[]]> =>
 function SessionSkeleton() {
   const { guildId, section = "overview" } =
     useMatch("/servers/:guildId/:section?")?.params ?? {};
+  const profile = useMatch("/profile") !== null;
+  if (profile) {
+    return (
+      <PageSkeleton>
+        <RowsSkeleton />
+      </PageSkeleton>
+    );
+  }
   if (!guildId) {
     return (
       <PageSkeleton>
@@ -69,6 +78,7 @@ export function App() {
     <Routes>
       <Route index element={<LoginPage />} />
       <Route element={<SignedIn />}>
+        <Route path="profile" element={<ProfilePage />} />
         <Route path="servers" element={<ServersPage />} />
         <Route path="servers/:guildId/:section?" element={<GuildPage />} />
       </Route>

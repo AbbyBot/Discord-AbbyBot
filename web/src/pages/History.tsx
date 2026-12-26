@@ -26,6 +26,7 @@ function useValueText(detail: GuildDetail) {
     if (option === "events" && value === null) return t("history.all");
     if (option.endsWith("message") && value === null) return t("history.default_message");
     if (value === null && option.endsWith("_at")) return t("moderation.never");
+    if (option === "hour") return `${String(value)}:00`;
     if (option === "timeout_minutes") return t(`duration.${String(value)}` as Key);
     if (value === null || (Array.isArray(value) && value.length === 0)) return t("history.none");
     if (option === "channel_id") return channel(value);

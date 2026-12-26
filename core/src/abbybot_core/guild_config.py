@@ -8,7 +8,9 @@ why adding a module or an option does not need a migration.
 import logging
 import re
 from enum import StrEnum
+from functools import cache
 from typing import Annotated, Any, Literal, Self
+from zoneinfo import available_timezones
 
 from pydantic import (
     BaseModel,
@@ -112,6 +114,24 @@ class WelcomeConfig(GoodbyeConfig):
         return value if value and value.strip() else None
 
 
+@cache
+def timezones() -> frozenset[str]:
+    return frozenset(available_timezones())
+
+
+class BirthdayConfig(GoodbyeConfig):
+    # When the message is sent: at this hour, on the clock of this place.
+    timezone: str = "UTC"
+    hour: Annotated[int, Field(ge=0, le=23)] = 9
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_timezone(cls, value: str) -> str:
+        if value not in timezones():
+            raise ValueError("unknown_timezone")
+        return value
+
+
 class AutoroleConfig(_Module):
     enabled: bool = False
     role_ids: list[DiscordId] = Field(default_factory=list, max_length=MAX_AUTOROLES)
@@ -171,6 +191,7 @@ class GuildConfig(BaseModel):
     welcome: WelcomeConfig = Field(default_factory=WelcomeConfig)
     goodbye: GoodbyeConfig = Field(default_factory=GoodbyeConfig)
     autorole: AutoroleConfig = Field(default_factory=AutoroleConfig)
+    birthday: BirthdayConfig = Field(default_factory=BirthdayConfig)
     moderation: ModerationConfig = Field(default_factory=ModerationConfig)
     log_moderation: LogConfig = Field(default_factory=LogConfig)
     log_members: LogConfig = Field(default_factory=LogConfig)

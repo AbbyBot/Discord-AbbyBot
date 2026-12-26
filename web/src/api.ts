@@ -67,6 +67,12 @@ export interface WelcomeConfig extends GoodbyeConfig {
   dm_message: string | null;
 }
 
+export interface BirthdayConfig extends GoodbyeConfig {
+  /** IANA name, like "America/Santiago" */
+  timezone: string;
+  hour: number;
+}
+
 export interface AutoroleConfig {
   enabled: boolean;
   role_ids: string[];
@@ -103,6 +109,7 @@ export interface Warning {
 export type Modules = {
   welcome: WelcomeConfig;
   goodbye: GoodbyeConfig;
+  birthday: BirthdayConfig;
   autorole: AutoroleConfig;
   moderation: ModerationConfig;
 } & Record<`log_${LogCategory}`, LogConfig>;
@@ -139,13 +146,13 @@ export interface HistoryEntry {
   at: string;
 }
 
-export type TestKind = "welcome" | "welcome_dm" | "goodbye" | `log_${LogCategory}`;
+export type TestKind = "welcome" | "welcome_dm" | "goodbye" | "birthday" | `log_${LogCategory}`;
 
 export interface Meta {
   invite_url: string;
   locales: Record<Locale, string>;
   log_categories: { id: LogCategory; events: string[] }[];
-  default_messages: Record<Locale, { welcome: string; goodbye: string; dm: string }>;
+  default_messages: Record<Locale, Record<"welcome" | "goodbye" | "dm" | "birthday", string>>;
   max_message_length: number;
   max_autoroles: number;
   max_reason_length: number;
@@ -155,6 +162,17 @@ export interface Meta {
 export interface BotStatus {
   online: boolean;
   latency_ms: number | null;
+}
+
+export interface Birthday {
+  day: number;
+  month: number;
+}
+
+/** What AbbyBot knows about the signed-in user. */
+export interface AccountSettings {
+  participates: boolean;
+  birthday: Birthday | null;
 }
 
 export interface Account {
@@ -197,11 +215,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+const put = <T,>(path: string, body: unknown) =>
+  request<T>(path, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
 export const api = {
   loginUrl: "/api/auth/login",
   meta: () => request<Meta>("/meta"),
   status: () => request<BotStatus>("/status"),
   me: () => request<Profile>("/me"),
+  accountSettings: () => request<AccountSettings>("/me/settings"),
+  setBirthday: (birthday: Birthday | null) => put<AccountSettings>("/me/birthday", { birthday }),
+  setParticipation: (participates: boolean) =>
+    put<AccountSettings>("/me/participation", { participates }),
   guilds: () => request<Guild[]>("/guilds"),
   guild: (id: string) => request<GuildDetail>(`/guilds/${id}`),
   sync: () => request<Account>("/sync", { method: "POST" }),

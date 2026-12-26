@@ -32,7 +32,11 @@
     "kick": "Expulsa a un miembro del servidor.",
     "ban": "Banea a alguien, aunque ya se haya ido.",
     "unban": "Retira el baneo de alguien.",
-    "clear": "Borra los últimos mensajes de este canal."
+    "clear": "Borra los últimos mensajes de este canal.",
+    "birthday": "Tu cumpleaños y los del servidor.",
+    "birthday_set": "Dile a AbbyBot cuándo es tu cumpleaños.",
+    "birthday_remove": "Haz que AbbyBot olvide tu cumpleaños.",
+    "birthday_upcoming": "Mira los próximos cumpleaños de este servidor."
   },
   "help": {
     "title": "Ayuda",
@@ -111,7 +115,9 @@
     "goodbye": "**{user_name}** dejó {server}. Buen viaje.",
     "dm": "¡Hola, {user_name}! Te damos la bienvenida a **{server}**.",
     "many_welcome": "¡Cuánta gente nueva! Miembros que entraron en los últimos momentos: **{count}**.",
-    "many_goodbye": "Miembros que se fueron en los últimos momentos: **{count}**."
+    "many_goodbye": "Miembros que se fueron en los últimos momentos: **{count}**.",
+    "birthday": "¡Feliz cumpleaños, {user_mention}! Que tengas un gran día. 🎂",
+    "many_birthday": "¡Y feliz cumpleaños también a {users}!"
   },
   "logs": {
     "title": {
@@ -194,7 +200,9 @@
     "delete": "Borrar también sus últimos mensajes",
     "user_id": "Su ID de usuario",
     "amount": "Cuántos, hasta 100",
-    "only_from": "Solo los mensajes de esta persona"
+    "only_from": "Solo los mensajes de esta persona",
+    "day": "Día",
+    "month": "Mes"
   },
   "animal": {
     "kind": {
@@ -414,5 +422,30 @@
       "not_banned": "Ese usuario no está baneado.",
       "no_messages": "No encontré mensajes para borrar. No toco los fijados ni los de hace más de dos semanas."
     }
+  },
+  "month": {
+    "1": "enero",
+    "2": "febrero",
+    "3": "marzo",
+    "4": "abril",
+    "5": "mayo",
+    "6": "junio",
+    "7": "julio",
+    "8": "agosto",
+    "9": "septiembre",
+    "10": "octubre",
+    "11": "noviembre",
+    "12": "diciembre"
+  },
+  "birthday": {
+    "date": "{day} de {month}",
+    "invalid": "Ese día no existe.",
+    "saved": "Anotado: **{date}**. Te felicitaré en los servidores que compartimos y que celebran cumpleaños, y ahí otros miembros pueden ver la fecha. Usa /birthday remove para deshacerlo.",
+    "removed": "Listo. Ya no sé cuándo es tu cumpleaños.",
+    "upcoming": "Próximos cumpleaños",
+    "none": "Aquí nadie me ha dicho su cumpleaños todavía. Usa /birthday set y empieza tú.",
+    "today": "¡hoy!",
+    "in_day": "mañana",
+    "in_days": "en {count} días"
   }
 }

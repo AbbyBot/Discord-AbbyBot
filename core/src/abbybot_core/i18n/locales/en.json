@@ -32,7 +32,11 @@
     "kick": "Kick a member out of the server.",
     "ban": "Ban someone, even if they already left.",
     "unban": "Lift someone's ban.",
-    "clear": "Delete the latest messages of this channel."
+    "clear": "Delete the latest messages of this channel.",
+    "birthday": "Your birthday, and those of the server.",
+    "birthday_set": "Tell AbbyBot your birthday.",
+    "birthday_remove": "Make AbbyBot forget your birthday.",
+    "birthday_upcoming": "See the next birthdays of this server."
   },
   "help": {
     "title": "Help",
@@ -111,7 +115,9 @@
     "goodbye": "**{user_name}** has left {server}. Safe travels.",
     "dm": "Hi {user_name}! Welcome to **{server}**.",
     "many_welcome": "Lots of new faces! Members who joined in the last moments: **{count}**.",
-    "many_goodbye": "Members who left in the last moments: **{count}**."
+    "many_goodbye": "Members who left in the last moments: **{count}**.",
+    "birthday": "Happy birthday, {user_mention}! Have a great day. 🎂",
+    "many_birthday": "And happy birthday also to {users}!"
   },
   "logs": {
     "title": {
@@ -194,7 +200,9 @@
     "delete": "Also delete their latest messages",
     "user_id": "Their user ID",
     "amount": "How many, up to 100",
-    "only_from": "Only messages of this person"
+    "only_from": "Only messages of this person",
+    "day": "Day",
+    "month": "Month"
   },
   "animal": {
     "kind": {
@@ -414,5 +422,30 @@
       "not_banned": "That user is not banned.",
       "no_messages": "I found no messages to delete. Pinned messages and those older than two weeks are left alone."
     }
+  },
+  "month": {
+    "1": "January",
+    "2": "February",
+    "3": "March",
+    "4": "April",
+    "5": "May",
+    "6": "June",
+    "7": "July",
+    "8": "August",
+    "9": "September",
+    "10": "October",
+    "11": "November",
+    "12": "December"
+  },
+  "birthday": {
+    "date": "{month} {day}",
+    "invalid": "That day does not exist.",
+    "saved": "Got it: **{date}**. I will congratulate you in the servers we share that celebrate birthdays, and other members can see the date there. Use /birthday remove to undo it.",
+    "removed": "Done. I no longer know your birthday.",
+    "upcoming": "Next birthdays",
+    "none": "Nobody here has told me their birthday yet. Use /birthday set to be the first.",
+    "today": "today!",
+    "in_day": "tomorrow",
+    "in_days": "in {count} days"
   }
 }

@@ -1,4 +1,5 @@
 import {
+  Cake,
   DoorOpen,
   Hand,
   History,
@@ -32,6 +33,7 @@ import { HistorySection } from "./History";
 import { OverviewSection } from "./Overview";
 import {
   AutoroleSection,
+  BirthdaySection,
   GeneralSection,
   GoodbyeSection,
   LogsSection,
@@ -45,6 +47,7 @@ const SECTIONS = {
   general: GeneralSection,
   welcome: WelcomeSection,
   goodbye: GoodbyeSection,
+  birthday: BirthdaySection,
   autorole: AutoroleSection,
   moderation: ModerationSection,
   logs: LogsSection,
@@ -57,6 +60,7 @@ const SECTION_ICONS: Record<SectionName, LucideIcon> = {
   general: SlidersHorizontal,
   welcome: Hand,
   goodbye: DoorOpen,
+  birthday: Cake,
   autorole: Tags,
   moderation: ShieldCheck,
   logs: ScrollText,
@@ -65,7 +69,7 @@ const SECTION_ICONS: Record<SectionName, LucideIcon> = {
 
 const GROUPS: { title: Key | null; sections: SectionName[] }[] = [
   { title: null, sections: ["overview", "general"] },
-  { title: "group.members", sections: ["welcome", "goodbye", "autorole", "moderation"] },
+  { title: "group.members", sections: ["welcome", "goodbye", "birthday", "autorole", "moderation"] },
   { title: "group.activity", sections: ["logs", "history"] },
 ];
 
@@ -74,6 +78,7 @@ function activeSections({ modules }: Settings): Set<SectionName> {
   const active = new Set<SectionName>();
   if (modules.welcome.enabled || modules.welcome.dm_enabled) active.add("welcome");
   if (modules.goodbye.enabled) active.add("goodbye");
+  if (modules.birthday.enabled) active.add("birthday");
   if (modules.autorole.enabled) active.add("autorole");
   if (modules.moderation.enabled) active.add("moderation");
   const logs = Object.entries(modules).filter(([name]) => name.startsWith("log_"));

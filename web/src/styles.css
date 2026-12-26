@@ -1066,7 +1066,7 @@ html {
   white-space: nowrap;
 }
 
-.profile-card {
+.popover.profile-card {
   top: calc(100% + 0.5rem);
   right: 0;
   width: min(19rem, calc(100vw - 2rem));
@@ -1113,6 +1113,57 @@ html {
   align-items: center;
   gap: 0.5rem;
   color: var(--muted);
+}
+
+.profile-page {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.profile-page > .profile-card {
+  margin-bottom: 1rem;
+  border-radius: var(--radius);
+  background: var(--deep);
+}
+
+.profile-page .toggle h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .profile-page .toggle:has(> .button) {
+    flex-wrap: wrap;
+  }
+
+  .profile-page .toggle > div {
+    flex: 1 1 calc(100% - 4rem);
+  }
+
+  .profile-page .toggle > .button {
+    width: 100%;
+  }
+}
+
+.profile-page .actions {
+  align-items: center;
+}
+
+.result {
+  color: var(--online);
+  font-size: 0.875rem;
+}
+
+.result[data-failed] {
+  color: var(--danger);
+}
+
+.date-fields {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
 }
 
 /* --- overview --- */

@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from redis.asyncio import Redis
 
-from abbybot_api import auth, guilds
+from abbybot_api import account, auth, guilds
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
@@ -29,11 +29,11 @@ from abbybot_core.cache import NullCache
 from abbybot_core.db import Database
 from abbybot_core.deliveries import RedisDeliveries
 from abbybot_core.departures import RedisDepartures
-from abbybot_core.errors import GuildNotRegisteredError
+from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
 from abbybot_core.requests import BotOfflineError
 from abbybot_core.samples import RedisSamples
-from abbybot_core.services import GuildService, WarningService
-from abbybot_core.signals import RedisGuildSignals
+from abbybot_core.services import GuildService, UserService, WarningService
+from abbybot_core.signals import RedisSignals
 from abbybot_core.status import RedisStatusBoard
 
 log = logging.getLogger(__name__)
@@ -71,12 +71,13 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     discord=discord,
                     directory=Directory(discord, RedisSnapshotStore(redis)),
                     sessions=RedisSessionStore(redis),
-                    guilds=GuildService(database, NullCache(), RedisGuildSignals(redis)),
+                    guilds=GuildService(database, NullCache(), RedisSignals(redis)),
                     deliveries=RedisDeliveries(redis),
                     samples=RedisSamples(redis),
                     status=RedisStatusBoard(redis),
                     departures=RedisDepartures(redis),
                     warnings=WarningService(database),
+                    users=UserService(database, NullCache(), RedisSignals(redis)),
                 )
                 yield
         finally:
@@ -124,6 +125,10 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
         log.info("Guild not reachable: %s", error)
         return JSONResponse({"detail": "bot_not_in_guild"}, 404)
 
+    @app.exception_handler(UserOptedOutError)
+    async def opted_out(_: Request, __: Exception) -> JSONResponse:
+        return JSONResponse({"detail": "opted_out"}, 409)
+
     @app.exception_handler(BotOfflineError)
     async def bot_offline(_: Request, __: Exception) -> JSONResponse:
         return JSONResponse({"detail": "bot_offline"}, 503)
@@ -145,6 +150,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
 
     app.include_router(auth.router)
     app.include_router(guilds.router)
+    app.include_router(account.router)
     if settings.web_dist_dir is not None:
         _serve_dashboard(app, settings.web_dist_dir.resolve())
     return app

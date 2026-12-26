@@ -42,7 +42,11 @@ export interface SectionProps {
   updateModule: <K extends keyof Modules>(name: K, change: Partial<Modules[K]>) => void;
 }
 
-function Heading({ name }: { name: "general" | "welcome" | "goodbye" | "autorole" | "moderation" | "logs" }) {
+function Heading({
+  name,
+}: {
+  name: "general" | "welcome" | "goodbye" | "birthday" | "autorole" | "moderation" | "logs";
+}) {
   const { t } = useI18n();
   return (
     <header className="section-heading">
@@ -128,7 +132,8 @@ function ChannelMessage({
   settings,
   updateModule,
   test,
-}: SectionProps & { name: "welcome" | "goodbye" }) {
+  children,
+}: SectionProps & { name: "welcome" | "goodbye" | "birthday"; children?: ReactNode }) {
   const { t } = useI18n();
   const { meta } = useSession();
   const config = settings.modules[name];
@@ -137,18 +142,25 @@ function ChannelMessage({
       icon={MessageSquareText}
       label={t("welcome.channel_message")}
       enabled={config.enabled}
-      onToggle={(enabled) => updateModule(name, { enabled })}
+      onToggle={(enabled) => {
+        updateModule(name, { enabled });
+        // A first guess: whoever sets it up is probably on the server's clock.
+        if (name === "birthday" && enabled && settings.modules.birthday.timezone === "UTC") {
+          updateModule("birthday", { timezone: hereNow() });
+        }
+      }}
     >
       <ChannelPicker
         channels={detail.channels}
         value={config.channel_id}
         onChange={(channel_id) => updateModule(name, { channel_id })}
       />
+      {children}
       <MessageEditor
         value={config.message}
         fallback={meta.default_messages[settings.locale][name]}
         embed={config.embed}
-        mention={name === "welcome"}
+        mention={name !== "goodbye"}
         detail={detail}
         onChange={(message) => updateModule(name, { message })}
       />
@@ -196,6 +208,43 @@ export function GoodbyeSection(props: SectionProps) {
     <>
       <Heading name="goodbye" />
       <ChannelMessage {...props} name="goodbye" />
+    </>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const hereNow = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export function BirthdaySection(props: SectionProps) {
+  const { t, locale } = useI18n();
+  const { settings, updateModule } = props;
+  const { timezone, hour } = settings.modules.birthday;
+  const zones = [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone"), timezone])];
+  const clock = (value: number) =>
+    new Date(2000, 0, 1, value).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  return (
+    <>
+      <Heading name="birthday" />
+      <ChannelMessage {...props} name="birthday">
+        <div className="date-fields">
+          <Picker
+            label={t("option.hour")}
+            options={HOURS.map((value) => ({ id: String(value), label: clock(value) }))}
+            value={[String(hour)]}
+            placeholder=""
+            onChange={([id]) => updateModule("birthday", { hour: Number(id) })}
+          />
+          <Picker
+            label={t("option.timezone")}
+            options={zones.map((id) => ({ id, label: id.replaceAll("_", " ") }))}
+            value={[timezone]}
+            placeholder=""
+            searchLabel={t("birthday.search_zone")}
+            onChange={([id]) => updateModule("birthday", { timezone: id })}
+          />
+        </div>
+      </ChannelMessage>
+      <p className="hint">{t("birthday.how")}</p>
     </>
   );
 }

@@ -73,6 +73,22 @@ class UserRepository:
         )
         return bool(result.rowcount)  # type: ignore[attr-defined]
 
+    async def born_on(self, dates: Collection[date]) -> set[int]:
+        result = await self._session.scalars(
+            select(User.id).where(User.birthday.in_(dates), User.participates.is_(True))
+        )
+        return set(result)
+
+    async def birthdays_of(self, user_ids: Collection[int]) -> dict[int, date]:
+        """The birthdays known among these users."""
+        ids = bindparam("ids", list(user_ids), type_=ARRAY(BigInteger))
+        result = await self._session.execute(
+            select(User.id, User.birthday).where(
+                User.id == any_(ids), User.birthday.is_not(None), User.participates.is_(True)
+            )
+        )
+        return {row.id: row.birthday for row in result}
+
     async def opt_out(self, user_id: int) -> None:
         """Stop participating and erase everything stored about the user except the choice.
 

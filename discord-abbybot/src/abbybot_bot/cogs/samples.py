@@ -10,7 +10,13 @@ from abbybot_bot.cogs.logs import COLOURS
 from abbybot_bot.requests import RequestListener
 from abbybot_bot.ui.channels import configured_channel, send_safely
 from abbybot_core.deliveries import Delivery
-from abbybot_core.guild_config import GoodbyeConfig, LogCategory, LogConfig, WelcomeConfig
+from abbybot_core.guild_config import (
+    BirthdayConfig,
+    GoodbyeConfig,
+    LogCategory,
+    LogConfig,
+    WelcomeConfig,
+)
 from abbybot_core.i18n import t
 from abbybot_core.samples import RedisSamples, SampleKind, SampleRequest
 
@@ -48,6 +54,11 @@ class Samples(commands.Cog):
                 text = greeting_text(goodbye.message, "greetings.goodbye", locale, member)
                 result = await greet(member, goodbye, text, mention=False)
                 channel_id = goodbye.channel_id
+            elif request.kind is SampleKind.BIRTHDAY:
+                birthday = BirthdayConfig.model_validate(request.config)
+                text = greeting_text(birthday.message, "greetings.birthday", locale, member)
+                result = await greet(member, birthday, text, mention=True)
+                channel_id = birthday.channel_id
             else:
                 logs = LogConfig.model_validate(request.config)
                 result = await self._send_log(guild, member, request, logs)

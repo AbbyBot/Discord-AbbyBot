@@ -1,4 +1,5 @@
 import {
+  Cake,
   ChevronRight,
   CircleCheck,
   DoorOpen,
@@ -20,7 +21,7 @@ import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
 import { LOG_ICONS, type SectionProps, useMissingForModeration } from "./sections";
 
-type Section = "general" | "welcome" | "goodbye" | "autorole" | "moderation" | "logs";
+type Section = "general" | "welcome" | "goodbye" | "birthday" | "autorole" | "moderation" | "logs";
 
 interface Row {
   key: string;
@@ -39,7 +40,7 @@ interface Row {
 function useRows(detail: GuildDetail, settings: Settings): { title: string; rows: Row[] }[] {
   const { t } = useI18n();
   const { meta } = useSession();
-  const { welcome, goodbye, autorole } = settings.modules;
+  const { welcome, goodbye, birthday, autorole } = settings.modules;
   const channelName = (id: string | null) => {
     if (id === null) return t("overview.no_channel");
     const channel = detail.channels.find((candidate) => candidate.id === id);
@@ -95,6 +96,16 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
           detail: goodbye.enabled ? channelName(goodbye.channel_id) : t("goodbye.text"),
           on: goodbye.enabled,
           channel: goodbye.channel_id,
+        },
+        {
+          key: "birthday",
+          module: "birthday",
+          section: "birthday",
+          icon: Cake,
+          name: t("section.birthday"),
+          detail: birthday.enabled ? channelName(birthday.channel_id) : t("birthday.text"),
+          on: birthday.enabled,
+          channel: birthday.channel_id,
         },
         {
           key: "autorole",

@@ -1,5 +1,6 @@
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import BigInteger, Row, any_, bindparam, func, not_, select, update
@@ -80,6 +81,24 @@ class GuildRepository:
             select(Guild.id).where(Guild.id.in_(list(guild_ids)), Guild.left_at.is_(None))
         )
         return set(result)
+
+    async def celebrating(self) -> Sequence[Row[int, str, dict[str, Any], date | None]]:
+        """``(id, locale, settings, birthdays_on)`` of the guilds that celebrate birthdays."""
+        result = await self._session.execute(
+            select(Guild.id, Guild.locale, Guild.settings, Guild.birthdays_on).where(
+                Guild.left_at.is_(None), Guild.settings.contains({"birthday": {"enabled": True}})
+            )
+        )
+        return result.all()
+
+    async def claim_birthdays(self, guild_id: int, today: date) -> bool:
+        """Only the first caller of each day gets ``True``."""
+        result = await self._session.execute(
+            update(Guild)
+            .where(Guild.id == guild_id, Guild.birthdays_on.is_distinct_from(today))
+            .values(birthdays_on=today)
+        )
+        return bool(result.rowcount)  # type: ignore[attr-defined]
 
     async def update_settings(
         self, guild_id: int, *, modules: dict[str, Any] | None = None, **values: object

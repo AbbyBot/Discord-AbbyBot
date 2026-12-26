@@ -1,6 +1,6 @@
 """Languages, guilds (Discord servers) and guild memberships."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import ForeignKey, String, text, true
@@ -35,6 +35,8 @@ class Guild(TimestampMixin, Base):
     events_enabled: Mapped[bool] = mapped_column(server_default=true())
     # Event modules (welcome, autorole, logs...). See abbybot_core.guild_config.GuildConfig.
     settings: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # The last day, on the guild's clock, when birthdays were celebrated.
+    birthdays_on: Mapped[date | None]
     joined_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
     # Set when AbbyBot is removed from the guild; cleared if it is added back.
     left_at: Mapped[datetime | None]
