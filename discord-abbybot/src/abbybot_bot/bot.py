@@ -40,6 +40,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.weather",
     "abbybot_bot.cogs.privacy",
     "abbybot_bot.cogs.events",
+    "abbybot_bot.cogs.direct_messages",
     "abbybot_bot.cogs.greetings",
     "abbybot_bot.cogs.moderation",
     "abbybot_bot.cogs.birthdays",
@@ -61,6 +62,7 @@ def build_intents() -> discord.Intents:
     intents.guilds = True
     intents.members = True  # member sync, joins and leaves
     intents.guild_messages = True  # mentions, deleted-message reactions, message logs
+    intents.dm_messages = True  # to explain that AbbyBot only works in servers
     intents.moderation = True  # audit log entries: bans, kicks, server changes
     intents.voice_states = True  # voice logs
     return intents
@@ -76,7 +78,14 @@ COMMANDS_PER_USER = app_commands.Cooldown(5, 10.0)
 
 class AbbyCommandTree(app_commands.CommandTree["AbbyBot"]):
     def __init__(self, client: "AbbyBot") -> None:
-        super().__init__(client)
+        # Discord does not offer the commands in private messages. /privacy says otherwise, for
+        # people who no longer share a server with AbbyBot.
+        super().__init__(
+            client,
+            allowed_contexts=app_commands.AppCommandContext(
+                guild=True, dm_channel=False, private_channel=False
+            ),
+        )
         self._usage: commands.CooldownMapping[AbbyInteraction] = (
             commands.CooldownMapping.from_cooldown(
                 COMMANDS_PER_USER.rate, COMMANDS_PER_USER.per, lambda i: i.user.id

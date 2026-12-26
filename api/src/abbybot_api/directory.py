@@ -9,9 +9,9 @@ from abbybot_api.discord import (
     DiscordNotFoundError,
     DiscordUnauthorizedError,
 )
-from abbybot_api.permissions import can_configure
 from abbybot_api.profiles import ProfileOut, profile_from_user
 from abbybot_api.snapshots import Lifetime, Snapshots, SnapshotStore
+from abbybot_core.permissions import can_configure
 
 MINUTE, HOUR = 60, 3600
 

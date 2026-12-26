@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from typing import Annotated, Any
-from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,13 +16,6 @@ from abbybot_api.deps import (
     find_guild,
 )
 from abbybot_api.directory import SYNC_COOLDOWN
-from abbybot_api.permissions import (
-    INVITE_PERMISSIONS,
-    NEEDED,
-    POST_EMBEDS,
-    channel_permissions,
-    guild_permissions,
-)
 from abbybot_api.profiles import BotOut, ProfileOut, bot_from_member
 from abbybot_core.deliveries import Delivery, DeliveryProblem
 from abbybot_core.departures import MAX_REASON_LENGTH, Departure
@@ -42,6 +34,13 @@ from abbybot_core.guild_config import (
     events_of,
 )
 from abbybot_core.i18n import Locale, messages
+from abbybot_core.permissions import (
+    NEEDED,
+    POST_EMBEDS,
+    channel_permissions,
+    guild_permissions,
+    invite_url,
+)
 from abbybot_core.samples import SampleKind
 from abbybot_core.services import Actor, GuildSettings
 
@@ -196,15 +195,8 @@ class HistoryOut(BaseModel):
 @router.get("/meta")
 async def meta(context: ContextDep) -> MetaOut:
     """Static data for the UI. Public."""
-    query = urlencode(
-        {
-            "client_id": context.settings.discord_client_id,
-            "scope": "bot applications.commands",
-            "permissions": INVITE_PERMISSIONS,
-        }
-    )
     return MetaOut(
-        invite_url=f"{context.settings.discord_authorize_url}?{query}",
+        invite_url=invite_url(context.settings.discord_client_id),
         locales={locale.value: locale.native_name for locale in Locale},
         log_categories=[LogCategoryOut(id=c, events=events_of(c)) for c in LogCategory],
         default_messages={

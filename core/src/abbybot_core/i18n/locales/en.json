@@ -86,6 +86,11 @@
       "mention_forgive": "Fine, {user_mention}. I forgive you this time."
     }
   },
+  "direct_messages": {
+    "only_servers": "**I only work in servers!** I can't chat over here, but you can add me to your server, or use my commands in one we share. The only one that works here is `/privacy`, to manage your data.",
+    "invite": "Add AbbyBot",
+    "website": "Website"
+  },
   "privacy": {
     "status_in": "You are participating in AbbyBot. Use /privacy opt_out to stop at any time.",
     "status_out": "You are not participating in AbbyBot: nothing about you is stored except the warnings a server's moderators gave you, and only moderation logs may mention you. Use /privacy opt_in to take part again.",

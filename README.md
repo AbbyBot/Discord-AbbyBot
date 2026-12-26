@@ -31,6 +31,7 @@ AbbyBot is a self-sufficient Discord application for the management and entertai
 - **Moderation:** warnings with automatic penalties, timeouts, kicks, bans and bulk deletion. The rules are set in the dashboard.
 - **Birthdays:** each person sets their own, with a command or in their dashboard profile, and AbbyBot congratulates them in the servers that turned it on.
 - **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
+- **Servers only:** AbbyBot answers private messages with a link to add her to a server. The only command that works there is `/privacy`.
 - **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in. The only exception is moderation: a server's moderation log (bans, kicks, timeouts, warnings) and the warnings it gave them. Message logs never include the text of a message.
 
 | Command | Who | What it does |

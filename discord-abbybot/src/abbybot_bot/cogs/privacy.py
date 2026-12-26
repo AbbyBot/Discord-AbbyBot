@@ -9,6 +9,7 @@ from abbybot_bot.ui.views import ConfirmView
 from abbybot_core.i18n import t
 
 
+@app_commands.allowed_contexts(guilds=True, dms=True, private_channels=False)
 class Privacy(
     commands.GroupCog,
     group_name="privacy",
