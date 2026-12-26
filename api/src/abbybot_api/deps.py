@@ -18,6 +18,7 @@ from abbybot_core.services import (
     AdminService,
     GuildService,
     OperationsService,
+    TelemetryService,
     UserService,
     WarningService,
 )
@@ -46,6 +47,7 @@ class Context:
     gate: Gate
     operations: OperationsService
     health: Health
+    telemetry: TelemetryService
 
     async def end_session(self, session_id: str) -> None:
         await self.sessions.delete(session_id)

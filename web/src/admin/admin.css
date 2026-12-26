@@ -80,6 +80,14 @@
   color: var(--danger);
 }
 
+.admin-errors {
+  margin-top: 1.5rem;
+}
+
+.admin-errors a {
+  color: inherit;
+}
+
 .server-filters {
   display: flex;
   flex-wrap: wrap;
@@ -159,4 +167,84 @@
 
 .servers .notice {
   margin: 0 1rem 1rem;
+}
+
+.errors code {
+  color: var(--hair);
+  font-size: 0.95rem;
+}
+
+.error-type {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.errors pre {
+  max-height: 24rem;
+  margin: 0 1rem 1rem;
+  padding: 0.9rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--night);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.usage {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.usage :is(th, td) {
+  padding: 0.7rem 1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage :is(th, td):first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.usage thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.usage tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.usage [data-failed="true"] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+@media (max-width: 30rem) {
+  .usage :is(th, td) {
+    padding: 0.7rem 0.5rem;
+  }
+}
+
+/* Every section fits on a phone, instead of leaving the last one off the screen. */
+@media (max-width: 30rem) {
+  .admin-page .sidenav ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .admin-page .sidenav a {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.8rem;
+  }
 }

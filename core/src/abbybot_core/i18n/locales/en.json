@@ -4,7 +4,7 @@
     "administrators_only": "Only the owner and the administrators of this server can do that.",
     "guild_only": "This command can only be used inside a server.",
     "cooldown": "Easy there! Try again in {seconds} seconds.",
-    "unexpected": "Something went wrong on my side. Please try again later.",
+    "unexpected": "Something went wrong on my side. Please try again later. If it keeps happening, tell my team this code: `{code}`",
     "opted_out": "You are not participating in AbbyBot, so this does nothing. Use /privacy join to take part again.",
     "not_found": "I could not find anything for that.",
     "service_unavailable": "{service} is not answering right now. Try again in a moment."

@@ -1,5 +1,5 @@
 import { ChevronDown, TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useState } from "react";
 
 import type { Modules, Problem } from "../api";
 import { ErrorNotice } from "../components/feedback";
@@ -8,10 +8,10 @@ import { type Key, useI18n } from "../i18n";
 import { relativeTime } from "../time";
 import { adminApi, type AdminServer } from "./api";
 import { fill, useCopy } from "./copy";
+import { Pager, SearchField } from "./pieces";
 import { useAdminLoad } from "./useAdminLoad";
 
 const LANGUAGES = { en: "English", es: "Español" };
-const TYPING = 300; // milliseconds without typing before searching
 
 function useModuleName() {
   const { t } = useI18n();
@@ -78,8 +78,6 @@ function Row({ server }: { server: AdminServer }) {
 export function ServersPage({ onLocked }: { onLocked: () => void }) {
   const c = useCopy();
   const { locale } = useI18n();
-  const id = useId();
-  const [typed, setTyped] = useState("");
   const [asked, setAsked] = useState({ search: "", left: false, page: 0 });
   const load = useCallback(
     () => adminApi.servers(asked.search, asked.left, asked.page),
@@ -87,13 +85,11 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
   );
   const { data, error, reload } = useAdminLoad(load, onLocked);
 
-  useEffect(() => {
-    if (typed === asked.search) return;
-    const timer = setTimeout(() => setAsked({ ...asked, search: typed, page: 0 }), TYPING);
-    return () => clearTimeout(timer);
-  }, [typed, asked]);
+  const search = useCallback(
+    (text: string) => setAsked((now) => ({ ...now, search: text, page: 0 })),
+    [],
+  );
 
-  const pages = data ? Math.ceil(data.total / data.page_size) : 0;
   return (
     <>
       <header className="section-heading">
@@ -101,16 +97,7 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
         <p className="muted">{c.servers_text}</p>
       </header>
       <div className="server-filters">
-        <div className="field">
-          <label htmlFor={id}>{c.search}</label>
-          <input
-            id={id}
-            type="search"
-            maxLength={100}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        </div>
+        <SearchField label={c.search} onSearch={search} />
         <div className="actions">
           {[false, true].map((left) => (
             <button
@@ -118,7 +105,7 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
               type="button"
               className="button"
               aria-pressed={asked.left === left}
-              onClick={() => setAsked({ search: typed, left, page: 0 })}
+              onClick={() => setAsked({ ...asked, left, page: 0 })}
             >
               {left ? c.gone : c.active}
             </button>
@@ -141,26 +128,12 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
               <Row key={server.id} server={server} />
             ))}
           </ul>
-          {pages > 1 && (
-            <div className="actions">
-              <button
-                type="button"
-                className="button"
-                disabled={asked.page === 0}
-                onClick={() => setAsked({ ...asked, page: asked.page - 1 })}
-              >
-                {c.previous}
-              </button>
-              <button
-                type="button"
-                className="button"
-                disabled={asked.page + 1 >= pages}
-                onClick={() => setAsked({ ...asked, page: asked.page + 1 })}
-              >
-                {c.next}
-              </button>
-            </div>
-          )}
+          <Pager
+            page={asked.page}
+            total={data.total}
+            pageSize={data.page_size}
+            onPage={(page) => setAsked({ ...asked, page })}
+          />
         </>
       )}
     </>

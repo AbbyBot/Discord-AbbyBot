@@ -1,4 +1,5 @@
-import { CircleCheck, CircleX, RefreshCw } from "lucide-react";
+import { CircleCheck, CircleX, RefreshCw, TriangleAlert } from "lucide-react";
+import { Link } from "react-router";
 
 import { ErrorNotice } from "../components/feedback";
 import { RowsSkeleton } from "../components/Skeleton";
@@ -52,6 +53,15 @@ export function OverviewPage({ onLocked }: { onLocked: () => void }) {
               );
             })}
           </ul>
+          {data.errors_lately > 0 && (
+            <p className="notice admin-errors">
+              <TriangleAlert size={18} />
+              <span>
+                {fill(c.errors_lately, { count: number(data.errors_lately) })}{" "}
+                <Link to="/admin/errors">{c.see_errors}</Link>
+              </span>
+            </p>
+          )}
           <dl className="stats">
             <div>
               <dt>{c.servers}</dt>

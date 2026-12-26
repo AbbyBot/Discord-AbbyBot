@@ -83,7 +83,11 @@ class Birthdays(
                     result = await self._congratulate(guild, members, celebration)
                     await self.bot.deliveries.record(guild.id, "birthday", result)
                 except Exception:
-                    log.exception("Could not celebrate birthdays in guild %s", guild.id)
+                    log.exception(
+                        "Could not celebrate birthdays in guild %s",
+                        guild.id,
+                        extra={"guild_id": guild.id},
+                    )
 
     @staticmethod
     async def _congratulate(

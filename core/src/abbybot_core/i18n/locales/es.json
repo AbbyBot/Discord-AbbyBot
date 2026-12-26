@@ -4,7 +4,7 @@
     "administrators_only": "Solo el dueño y los administradores de este servidor pueden hacer eso.",
     "guild_only": "Este comando solo se puede usar dentro de un servidor.",
     "cooldown": "¡Calma! Vuelve a intentarlo en {seconds} segundos.",
-    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde.",
+    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde. Si sigue pasando, dile este código a mi equipo: `{code}`",
     "opted_out": "No estás participando en AbbyBot, así que esto no hace nada. Usa /privacy join para volver a participar.",
     "not_found": "No encontré nada con eso.",
     "service_unavailable": "{service} no responde en este momento. Inténtalo de nuevo en un rato."

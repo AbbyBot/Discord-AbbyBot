@@ -39,11 +39,13 @@ from abbybot_core.services import (
     AdminService,
     GuildService,
     OperationsService,
+    TelemetryService,
     UserService,
     WarningService,
 )
 from abbybot_core.signals import RedisSignals
 from abbybot_core.status import RedisStatusBoard
+from abbybot_core.telemetry import Telemetry
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +70,8 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
             yield
             return
         database = Database.connect(settings.database_url, echo=settings.database_echo)
+        telemetry = Telemetry(database, "api")
+        telemetry.start()
         try:
             async with (
                 Redis.from_url(settings.redis_url) as redis,
@@ -91,9 +95,11 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     gate=RedisGate(redis),
                     operations=OperationsService(database),
                     health=LiveHealth(settings, database, redis),
+                    telemetry=TelemetryService(database),
                 )
                 yield
         finally:
+            await telemetry.stop()
             await database.dispose()
 
     app = FastAPI(

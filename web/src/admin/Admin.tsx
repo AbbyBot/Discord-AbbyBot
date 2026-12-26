@@ -1,6 +1,6 @@
 import "./admin.css";
 
-import { LayoutDashboard, Lock, LogIn, Server } from "lucide-react";
+import { Bug, LayoutDashboard, Lock, LogIn, Server, SquareSlash } from "lucide-react";
 import { type FormEvent, lazy, type ReactNode, useId, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router";
 
@@ -10,7 +10,9 @@ import { LanguagePicker } from "../components/LanguagePicker";
 import { useI18n } from "../i18n";
 import { useLoad } from "../useLoad";
 import { adminApi, type Gate } from "./api";
+import { CommandsPage } from "./Commands";
 import { fill, useCopy } from "./copy";
+import { ErrorsPage } from "./Errors";
 import { OverviewPage } from "./Overview";
 import { ServersPage } from "./Servers";
 
@@ -121,7 +123,7 @@ function Panel({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       </header>
-      <div className="page" data-nav>
+      <div className="page admin-page" data-nav>
         <nav className="sidenav" aria-label={c.nav}>
           <ul>
             <li>
@@ -136,12 +138,26 @@ function Panel({ onClose }: { onClose: () => void }) {
                 {c.servers}
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/admin/errors">
+                <Bug size={18} />
+                {c.errors}
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/admin/commands">
+                <SquareSlash size={18} />
+                {c.commands}
+              </NavLink>
+            </li>
           </ul>
         </nav>
         <main>
           <Routes>
             <Route path="admin" element={<OverviewPage onLocked={onClose} />} />
             <Route path="admin/servers" element={<ServersPage onLocked={onClose} />} />
+            <Route path="admin/errors" element={<ErrorsPage onLocked={onClose} />} />
+            <Route path="admin/commands" element={<CommandsPage onLocked={onClose} />} />
           </Routes>
         </main>
       </div>

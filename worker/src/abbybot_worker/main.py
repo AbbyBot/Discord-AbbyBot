@@ -19,6 +19,7 @@ from abbybot_core.log import configure_logging
 from abbybot_core.queue import PROCESS_IMAGE_JOB, MemoryQueue
 from abbybot_core.services import ImageService, MaintenanceService
 from abbybot_core.storage import S3Storage
+from abbybot_core.telemetry import Telemetry
 from abbybot_worker.effects import InvalidImageError, apply_effect
 
 log = logging.getLogger("abbybot_worker")
@@ -63,6 +64,8 @@ async def startup(ctx: dict[str, Any]) -> None:
     settings: CoreSettings = ctx.get("settings") or get_core_settings()
     configure_logging(settings.log_level)
     database = Database.connect(settings.database_url, echo=settings.database_echo)
+    telemetry = ctx["telemetry"] = Telemetry(database, "worker")
+    telemetry.start()
     storage = S3Storage.from_settings(settings)
     await storage.open()
     await storage.ensure_bucket()
@@ -76,6 +79,8 @@ async def startup(ctx: dict[str, Any]) -> None:
 async def shutdown(ctx: dict[str, Any]) -> None:
     if "storage" in ctx:
         await ctx["storage"].close()
+    if "telemetry" in ctx:
+        await ctx["telemetry"].stop()
     if "database" in ctx:
         await ctx["database"].dispose()
 

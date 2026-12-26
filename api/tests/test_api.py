@@ -35,6 +35,9 @@ from abbybot_core.samples import SampleKind
 from abbybot_core.services import (
     Actor,
     AdminAccount,
+    AffectedServer,
+    CommandTotals,
+    ErrorSummary,
     GuildSettings,
     ServerSummary,
     Totals,
@@ -212,7 +215,7 @@ class FakePanel:
         self.attempts = 0
 
     def context(self) -> dict[str, Any]:
-        return dict.fromkeys(("admins", "gate", "operations", "health"), self)
+        return dict.fromkeys(("admins", "gate", "operations", "health", "telemetry"), self)
 
     async def get(self, user_id: int) -> AdminAccount | None:
         stamp = self.stamps.get(user_id)
@@ -242,6 +245,17 @@ class FakePanel:
 
     async def totals(self) -> Totals:
         return Totals(2, 170, 1, 0, {"en": 1, "es": 1})
+
+    async def errors_lately(self) -> int:
+        return 3
+
+    async def errors(self, **asked: Any) -> tuple[int, list[ErrorSummary]]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        text = ("X7K2QF", "bot", "/weather", "KeyError", None, "x.py:1 in y", "KeyError", "1.0.0")
+        return 1, [ErrorSummary(*text, 4, at, at, [AffectedServer(2**60, "Home", 4)])]
+
+    async def commands(self, days: int) -> list[CommandTotals]:
+        return [CommandTotals("weather", days, 2, 1)]
 
     async def servers(self, **asked: Any) -> tuple[int, list[ServerSummary]]:
         at = datetime(2026, 12, 25, tzinfo=UTC)
@@ -824,7 +838,12 @@ async def test_dashboard_files(settings: ApiSettings, tmp_path: Path) -> None:
 
 # --- internal panel ------------------------------------------------------------------------------
 
-PANEL = ["/api/admin/overview", "/api/admin/servers"]
+PANEL = [
+    "/api/admin/overview",
+    "/api/admin/servers",
+    "/api/admin/errors",
+    "/api/admin/commands?days=7",
+]
 
 
 async def _enter(browser: httpx.AsyncClient, password: str = FakePanel.PASSWORD) -> httpx.Response:
@@ -897,6 +916,17 @@ async def test_what_the_panel_shows(logged_in: httpx.AsyncClient) -> None:
     (server,) = (await logged_in.get("/api/admin/servers")).json()["servers"]
     assert (server["id"], server["owner_id"]) == (str(2**60), str(2**61))  # exact in JavaScript
     assert {p["module"] for p in server["problems"]} == {"welcome", "goodbye"}
+
+
+async def test_the_panel_shows_errors_and_commands(logged_in: httpx.AsyncClient) -> None:
+    await _enter(logged_in)
+    assert (await logged_in.get("/api/admin/overview")).json()["errors_lately"] == 3
+    (error,) = (await logged_in.get("/api/admin/errors?search=x7k")).json()["errors"]
+    assert (error["code"], error["place"], error["count"]) == ("X7K2QF", "/weather", 4)
+    assert error["servers"] == [{"id": str(2**60), "name": "Home", "count": 4}]
+    totals = (await logged_in.get("/api/admin/commands?days=30")).json()
+    assert totals == [{"command": "weather", "done": 30, "refused": 2, "failed": 1}]
+    assert (await logged_in.get("/api/admin/commands?days=31")).status_code == 422
 
 
 async def test_login_returns_to_the_panel(client: httpx.AsyncClient) -> None:

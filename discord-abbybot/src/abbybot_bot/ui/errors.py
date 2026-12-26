@@ -9,6 +9,7 @@ from discord import app_commands
 
 from abbybot_bot.ui.context import AbbyInteraction, resolve_locale
 from abbybot_bot.ui.convert import locale_from_discord
+from abbybot_core.error_reports import describe_error
 from abbybot_core.errors import (
     ExternalNotFoundError,
     ExternalUnavailableError,
@@ -79,6 +80,7 @@ async def _locale_for_error(interaction: AbbyInteraction) -> Locale:
 async def handle_command_error(interaction: AbbyInteraction, error: Exception) -> None:
     """Reply to a failed command, modal or button with a translated, ephemeral message."""
     reply = classify(error)
+    params = dict(reply.params)
     if isinstance(error, app_commands.CommandNotFound):
         command = " ".join([*error.parents, error.name])
         # Discord still lists a command this code no longer has (an old registration).
@@ -93,9 +95,23 @@ async def handle_command_error(interaction: AbbyInteraction, error: Exception) -
         if reply.expected:
             log.info("/%s rejected for user %s: %s", command, interaction.user.id, error)
         else:
-            log.error("Unhandled error in /%s", command, exc_info=error)
+            cause = error.original if isinstance(error, app_commands.CommandInvokeError) else error
+            report = describe_error(
+                cause,
+                source="bot",
+                place=f"/{command}" if interaction.command else "button or form",
+                guild_id=interaction.guild_id,
+            )
+            params["code"] = report.code  # to find it in the internal panel
+            log.error(
+                "Unhandled error in /%s [%s]",
+                command,
+                report.code,
+                exc_info=error,
+                extra={"report": report},
+            )
 
-    text = t(reply.key, await _locale_for_error(interaction), **reply.params)
+    text = t(reply.key, await _locale_for_error(interaction), **params)
     try:
         if interaction.response.is_done():
             await interaction.followup.send(text, ephemeral=True)

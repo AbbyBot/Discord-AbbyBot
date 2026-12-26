@@ -82,7 +82,9 @@ class DeparturesCog(commands.Cog, name="Departures"):
                 if sent is Delivery.SENT:
                     return True
         except Exception:
-            log.exception("Could not say goodbye in guild %s", guild.id)
+            log.exception(
+                "Could not say goodbye in guild %s", guild.id, extra={"guild_id": guild.id}
+            )
         return False
 
 

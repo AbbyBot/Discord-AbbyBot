@@ -1,5 +1,5 @@
 import { useI18n } from "../i18n";
-import type { ServiceName } from "./api";
+import type { Period, ServiceName } from "./api";
 
 const en = {
   title: "Internal panel",
@@ -25,7 +25,8 @@ const en = {
     database: "PostgreSQL",
     redis: "Redis",
     storage: "S3 storage",
-  } satisfies Record<ServiceName, string>,
+    api: "Website",
+  } satisfies Record<ServiceName | "api", string>,
   works: "Working",
   fails: "Not answering",
   latency: "{ms} ms",
@@ -49,6 +50,31 @@ const en = {
   problems: "Problems: {count}",
   previous: "Previous",
   next: "Next",
+  errors: "Errors",
+  errors_text:
+    "What failed, without repeating. Neither the people involved nor what they wrote is stored. Each one is deleted 30 days after the last time it happened.",
+  search_errors: "Code, command or type",
+  errors_found: "Different errors: {count}",
+  no_errors: "No errors. Everything is going well.",
+  no_error_matches: "No errors match.",
+  errors_lately: "Different errors in the last 24 hours: {count}.",
+  see_errors: "See them",
+  times: "Times: {count}",
+  location: "Where",
+  source: "Part",
+  first_at: "First time",
+  last_at: "Last time",
+  trace: "How it got there",
+  commands: "Commands",
+  commands_text: "How much each command is used, in all servers together. Who uses it is not stored.",
+  no_commands: "No command has been used in this period.",
+  period: { 1: "Today", 7: "7 days", 30: "30 days", 365: "1 year" } satisfies Record<Period, string>,
+  command: "Command",
+  uses: "Uses",
+  refused: "Refused",
+  failed: "Errors",
+  refused_text:
+    "Refused: AbbyBot explained why it could not be done, for example without permission or when nothing was found. Days change at 00:00 UTC.",
 };
 
 const es: typeof en = {
@@ -75,6 +101,7 @@ const es: typeof en = {
     database: "PostgreSQL",
     redis: "Redis",
     storage: "Almacenamiento S3",
+    api: "Web",
   },
   works: "Funciona",
   fails: "No responde",
@@ -99,6 +126,31 @@ const es: typeof en = {
   problems: "Problemas: {count}",
   previous: "Anterior",
   next: "Siguiente",
+  errors: "Errores",
+  errors_text:
+    "Lo que falló, sin repetidos. No se guarda a las personas ni lo que escribieron. Cada uno se borra 30 días después de la última vez que ocurrió.",
+  search_errors: "Código, comando o tipo",
+  errors_found: "Errores distintos: {count}",
+  no_errors: "Sin errores. Todo va bien.",
+  no_error_matches: "Ningún error coincide.",
+  errors_lately: "Errores distintos en las últimas 24 horas: {count}.",
+  see_errors: "Verlos",
+  times: "Veces: {count}",
+  location: "Dónde",
+  source: "Parte",
+  first_at: "Primera vez",
+  last_at: "Última vez",
+  trace: "Cómo llegó hasta ahí",
+  commands: "Comandos",
+  commands_text: "Cuánto se usa cada comando, en todos los servidores juntos. No se guarda quién lo usa.",
+  no_commands: "No se ha usado ningún comando en este período.",
+  period: { 1: "Hoy", 7: "7 días", 30: "30 días", 365: "1 año" },
+  command: "Comando",
+  uses: "Usos",
+  refused: "Rechazados",
+  failed: "Errores",
+  refused_text:
+    "Rechazados: AbbyBot explicó por qué no se podía, por ejemplo sin permiso o cuando no encontró nada. Los días cambian a las 00:00 UTC.",
 };
 
 const tables = { en, es };

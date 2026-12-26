@@ -52,7 +52,9 @@ class GuildSync(commands.Cog):
             try:
                 await self.sync_guild(guild)
             except Exception:
-                log.exception("Initial sync failed for guild %s", guild.id)
+                log.exception(
+                    "Initial sync failed for guild %s", guild.id, extra={"guild_id": guild.id}
+                )
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:

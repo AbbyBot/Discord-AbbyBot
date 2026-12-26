@@ -18,6 +18,7 @@ export interface AdminOverview {
   joined_lately: number;
   left: number;
   languages: Partial<Record<Locale, number>>;
+  errors_lately: number;
 }
 
 export interface AdminServer {
@@ -38,6 +39,37 @@ export interface AdminServers {
   servers: AdminServer[];
 }
 
+export interface AdminError {
+  code: string;
+  source: "bot" | "worker" | "api";
+  place: string;
+  type: string;
+  detail: string | null;
+  location: string;
+  trace: string;
+  version: string;
+  count: number;
+  first_at: string;
+  last_at: string;
+  servers: { id: string; name: string; count: number }[];
+}
+
+export interface AdminErrors {
+  total: number;
+  page_size: number;
+  errors: AdminError[];
+}
+
+export interface AdminCommand {
+  command: string;
+  done: number;
+  refused: number;
+  failed: number;
+}
+
+export const PERIODS = [1, 7, 30, 365] as const; // days
+export type Period = (typeof PERIODS)[number];
+
 export const adminApi = {
   loginUrl: "/api/auth/login?admin=true",
   gate: () => request<Gate>("/admin/session"),
@@ -53,4 +85,7 @@ export const adminApi = {
     request<AdminServers>(
       `/admin/servers?${new URLSearchParams({ search, left: String(left), page: String(page) })}`,
     ),
+  errors: (search: string, page: number) =>
+    request<AdminErrors>(`/admin/errors?${new URLSearchParams({ search, page: String(page) })}`),
+  commands: (days: Period) => request<AdminCommand[]>(`/admin/commands?days=${days}`),
 };

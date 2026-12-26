@@ -30,6 +30,7 @@ const en: Documents = {
           "Its ID, name, owner and number of members, its settings, and who changed them in the dashboard.",
           "Logs are posted in the channel the server chooses, not stored by us. They never include the text of a message.",
           "The people who run AbbyBot have a private panel to look after her. It shows the servers she is in, with their owner’s ID, number of members, language, what is turned on and whether something is failing. It does not show who the members are or what they do.",
+          "When something fails, we store which error it was, in which part of AbbyBot and in which servers, for 30 days after the last time. We also count how many times a day each command is used, in all servers together, for a year. Neither includes who was involved or what they wrote.",
         ],
       ],
       [
@@ -135,6 +136,7 @@ const es: Documents = {
           "Su ID, nombre, dueño y cantidad de miembros, sus ajustes, y quién los cambió en el panel.",
           "Los logs se publican en el canal que elija el servidor; nosotros no los guardamos. Nunca incluyen el texto de un mensaje.",
           "Quienes administran AbbyBot tienen un panel privado para cuidarla. Muestra los servidores donde está, con el ID del dueño, la cantidad de miembros, el idioma, qué tienen activado y si algo falla. No muestra quiénes son los miembros ni lo que hacen.",
+          "Cuando algo falla, guardamos qué error fue, en qué parte de AbbyBot y en qué servidores, hasta 30 días después de la última vez. También contamos cuántas veces al día se usa cada comando, en todos los servidores juntos, durante un año. En ningún caso guardamos quién fue ni qué escribió.",
         ],
       ],
       [

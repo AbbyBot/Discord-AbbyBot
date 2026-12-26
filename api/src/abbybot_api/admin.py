@@ -7,10 +7,10 @@ For everyone else none of this exists: 404.
 import asyncio
 import logging
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from abbybot_api import __version__
 from abbybot_api.deps import Context, ContextDep, Login, LoginDep
@@ -100,6 +100,7 @@ class OverviewOut(BaseModel):
     joined_lately: int
     left: int
     languages: dict[str, int]
+    errors_lately: int
 
 
 class ServerProblemOut(BaseModel):
@@ -128,8 +129,11 @@ class ServersOut(BaseModel):
 
 @router.get("/overview", dependencies=OPEN)
 async def overview(context: ContextDep) -> OverviewOut:
-    bot, health, totals = await asyncio.gather(
-        context.status.read(), context.health.check(), context.operations.totals()
+    bot, health, totals, errors_lately = await asyncio.gather(
+        context.status.read(),
+        context.health.check(),
+        context.operations.totals(),
+        context.telemetry.errors_lately(),
     )
     return OverviewOut(
         version=__version__,
@@ -140,6 +144,7 @@ async def overview(context: ContextDep) -> OverviewOut:
         joined_lately=totals.joined_lately,
         left=totals.left,
         languages=totals.languages,
+        errors_lately=errors_lately,
     )
 
 
@@ -171,3 +176,60 @@ async def servers(
         page_size=context.operations.PAGE,
         servers=await asyncio.gather(*(_server(context, server) for server in found)),
     )
+
+
+class _FromCore(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AffectedServerOut(_FromCore):
+    id: Annotated[str, Field(coerce_numbers_to_str=True)]
+    name: str
+    count: int
+
+
+class ErrorOut(_FromCore):
+    code: str
+    source: str
+    place: str
+    type: str
+    detail: str | None
+    location: str
+    trace: str
+    version: str
+    count: int
+    first_at: datetime
+    last_at: datetime
+    servers: list[AffectedServerOut]
+
+
+class ErrorsOut(BaseModel):
+    total: int
+    page_size: int
+    errors: list[ErrorOut]
+
+
+class CommandOut(_FromCore):
+    command: str
+    done: int
+    refused: int
+    failed: int
+
+
+@router.get("/errors", dependencies=OPEN)
+async def errors(
+    context: ContextDep,
+    search: Annotated[str, Query(max_length=100)] = "",
+    page: Annotated[int, Query(ge=0, le=10_000)] = 0,
+) -> ErrorsOut:
+    total, found = await context.telemetry.errors(search=search, page=page)
+    return ErrorsOut(
+        total=total,
+        page_size=context.telemetry.PAGE,
+        errors=[ErrorOut.model_validate(error) for error in found],
+    )
+
+
+@router.get("/commands", dependencies=OPEN)
+async def commands(context: ContextDep, days: Literal["1", "7", "30", "365"]) -> list[CommandOut]:
+    return [CommandOut.model_validate(c) for c in await context.telemetry.commands(int(days))]

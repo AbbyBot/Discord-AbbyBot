@@ -18,6 +18,13 @@ from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
 from abbybot_core.services.operations import OperationsService, ServerSummary, Totals
 from abbybot_core.services.reactions import ReactionService
+from abbybot_core.services.telemetry import (
+    AffectedServer,
+    CommandTotals,
+    ErrorSummary,
+    Outcome,
+    TelemetryService,
+)
 from abbybot_core.services.users import UserService
 from abbybot_core.services.warnings import WarningEntry, WarningService
 from abbybot_core.signals import Signals
@@ -63,8 +70,11 @@ __all__ = [
     "Actor",
     "AdminAccount",
     "AdminService",
+    "AffectedServer",
     "BirthdayService",
     "CleanupReport",
+    "CommandTotals",
+    "ErrorSummary",
     "GuildService",
     "GuildSettings",
     "HistoryEntry",
@@ -75,10 +85,12 @@ __all__ = [
     "MentionReply",
     "MentionService",
     "OperationsService",
+    "Outcome",
     "ReactionService",
     "ServerSummary",
     "Services",
     "SyncResult",
+    "TelemetryService",
     "Totals",
     "UserService",
     "WarningEntry",

@@ -101,7 +101,7 @@ The same checks run in GitHub Actions on every pull request, together with the m
 
 ### Internal panel
 
-`/admin` on the website shows how AbbyBot is doing and the servers she is in. Entering takes two steps: signing in with Discord as someone on the list, and then a password. The list is only managed from the terminal:
+`/admin` on the website shows how AbbyBot is doing, the servers she is in, the errors and how much each command is used. Entering takes two steps: signing in with Discord as someone on the list, and then a password. The list is only managed from the terminal:
 
 ```bash
 uv run abbybot-admin add      # asks for the Discord user ID, an email and a password
@@ -111,9 +111,11 @@ uv run abbybot-admin remove
 
 To copy a user ID, turn on *Settings → Advanced → Developer Mode* in Discord and right-click the user. Run `add` again with the same ID to change the email or the password. The panel locks itself after two hours, and after five wrong passwords it waits 15 minutes. On a server with systemd, use `deploy/admin.sh` instead.
 
+When a command fails, AbbyBot gives the user a code of six characters. Search for it in *Errors* to see what happened. The same error always has the same code, so it says which error it was, not whose. Exception messages are left out because they may carry personal data: the full text is only in the logs of the service.
+
 ### Clean-up of old data
 
-The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, and image jobs older than a day. Without a running worker nothing is deleted.
+The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, image jobs older than a day, errors that have not happened for 30 days and command counts older than a year. Without a running worker nothing is deleted.
 
 ### Changing the commands
 
