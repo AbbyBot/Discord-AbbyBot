@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 
 from abbybot_bot.bot import AbbyBot
+from abbybot_bot.cogs.departures import leave_if_blocked
 from abbybot_bot.ui.convert import guild_info, member_info
 
 log = logging.getLogger(__name__)
@@ -48,9 +49,10 @@ class GuildSync(commands.Cog):
             return
         self._initial_sync_done = True
         await self._forget_missing_guilds()
-        for guild in self.bot.guilds:
+        for guild in list(self.bot.guilds):  # it changes when she leaves one
             try:
-                await self.sync_guild(guild)
+                if not await leave_if_blocked(self.bot, guild):
+                    await self.sync_guild(guild)
             except Exception:
                 log.exception(
                     "Initial sync failed for guild %s", guild.id, extra={"guild_id": guild.id}
@@ -59,7 +61,8 @@ class GuildSync(commands.Cog):
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:
         log.info("Joined guild %s (%s)", guild.name, guild.id)
-        await self.sync_guild(guild)
+        if not await leave_if_blocked(self.bot, guild):
+            await self.sync_guild(guild)
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:

@@ -115,6 +115,8 @@ To copy a user ID, turn on *Settings → Advanced → Developer Mode* in Discord
 
 When a command fails, AbbyBot gives the user a code of six characters. Search for it in *Errors* to see what happened. The same error always has the same code, so it says which error it was, not whose. Exception messages are left out because they may carry personal data: the full text is only in the logs of the service.
 
+From *Servers*, AbbyBot can be removed from a server or the server can be blocked, always with a reason that stays in *History* together with who did it. If a blocked server adds her again, she leaves at once. When the bot is off, she leaves a blocked server on her next start.
+
 ### Alerts
 
 The website can write in a private Discord channel when:
@@ -128,7 +130,7 @@ They do not need the bot to be running, but they do need the website: if the who
 
 ### Clean-up of old data
 
-The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, image jobs older than a day, errors that have not happened for 30 days and command counts older than a year. Without a running worker nothing is deleted.
+The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, image jobs older than a day, errors that have not happened for 30 days and command counts and history of the internal panel older than a year. Blocked servers stay blocked. Without a running worker nothing is deleted.
 
 ### Changing the commands
 

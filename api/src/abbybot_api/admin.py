@@ -1,4 +1,6 @@
-"""The internal panel, for the people who run AbbyBot. It only reads.
+"""The internal panel, for the people who run AbbyBot.
+
+It reads, except for removing AbbyBot from servers: that always leaves a trace in the history.
 
 Two steps: sign in with Discord as someone on the list (``abbybot-admin``), then their password.
 For everyone else none of this exists: 404.
@@ -10,14 +12,16 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from abbybot_api import __version__
 from abbybot_api.alerts import AlertError
 from abbybot_api.deps import Context, ContextDep, Login, LoginDep
 from abbybot_core.deliveries import Delivery
-from abbybot_core.services import AdminAccount, ServerSummary
+from abbybot_core.departures import MAX_REASON_LENGTH, Departure
+from abbybot_core.requests import BotOfflineError
+from abbybot_core.services import Action, ActionOutcome, AdminAccount, ServerSummary
 
 log = logging.getLogger(__name__)
 
@@ -121,6 +125,7 @@ class ServerOut(BaseModel):
     left_at: datetime | None
     modules: list[str]
     problems: list[ServerProblemOut]
+    blocked: bool
 
 
 class ServersOut(BaseModel):
@@ -150,7 +155,7 @@ async def overview(context: ContextDep) -> OverviewOut:
     )
 
 
-async def _server(context: Context, server: ServerSummary) -> ServerOut:
+async def _server(context: Context, server: ServerSummary, blocked: bool) -> ServerOut:
     problems = await context.deliveries.problems(server.id) if server.left_at is None else []
     return ServerOut(
         id=str(server.id),
@@ -162,6 +167,7 @@ async def _server(context: Context, server: ServerSummary) -> ServerOut:
         left_at=server.left_at,
         modules=server.modules,
         problems=[ServerProblemOut(module=p.module, reason=p.reason, at=p.at) for p in problems],
+        blocked=blocked,
     )
 
 
@@ -173,10 +179,11 @@ async def servers(
     page: Annotated[int, Query(ge=0, le=10_000)] = 0,
 ) -> ServersOut:
     total, found = await context.operations.servers(search=search, left=left, page=page)
+    blocked = await context.oversight.blocked_among([server.id for server in found])
     return ServersOut(
         total=total,
         page_size=context.operations.PAGE,
-        servers=await asyncio.gather(*(_server(context, server) for server in found)),
+        servers=await asyncio.gather(*(_server(context, s, s.id in blocked) for s in found)),
     )
 
 
@@ -279,3 +286,122 @@ async def test_alerts(context: ContextDep) -> None:
         await context.alerts.test()
     except AlertError:
         raise HTTPException(502, "alert_not_sent") from None
+
+
+# --- acting on servers ---------------------------------------------------------------------------
+
+
+GuildId = Annotated[int, Path(ge=1, lt=2**63)]
+
+
+class RemovalIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    block: bool
+    # For the history of the panel. The server only gets ``message``.
+    reason: Annotated[str, Field(min_length=1, max_length=500)]
+    announce: bool = True
+    message: Annotated[str, Field(max_length=MAX_REASON_LENGTH)] = ""
+
+
+class RemovalOut(BaseModel):
+    left: bool  # false: blocked, but the bot could not be asked and will leave later
+    announced: bool
+
+
+@router.post("/servers/{guild_id}/removal", dependencies=OPEN)
+async def remove_from_server(
+    context: ContextDep, login: LoginDep, guild_id: GuildId, body: RemovalIn
+) -> RemovalOut:
+    server = await context.operations.server(guild_id)
+    if server is None:
+        raise HTTPException(404, "not_found")
+    inside = server.left_at is None
+    if not inside and not body.block:
+        raise HTTPException(409, "not_there")
+
+    action = Action.BLOCK if body.block else Action.REMOVE
+    admin_id = int(login.session.user_id)
+    action_id = await context.oversight.begin(
+        action,
+        admin_id=admin_id,
+        admin_name=login.session.username,
+        guild_id=guild_id,
+        guild_name=server.name,
+        reason=body.reason,
+    )
+    log.warning("Internal panel: %s asked to %s guild %s", admin_id, action, guild_id)
+    if not inside:
+        await context.oversight.finish(action_id, ActionOutcome.DONE)
+        return RemovalOut(left=True, announced=False)
+
+    offline = False
+    try:
+        result = await context.departures.expel(
+            guild_id, admin_id, announce=body.announce, message=body.message or None
+        )
+    except BotOfflineError:
+        offline, result = True, Departure.FAILED
+    if result is not Departure.FAILED:
+        await context.oversight.finish(action_id, ActionOutcome.DONE)
+        await context.directory.forget_guild(guild_id)
+        return RemovalOut(left=True, announced=result is Departure.LEFT)
+    if body.block:  # the bot looks for blocked servers when it starts and from time to time
+        await context.oversight.finish(action_id, ActionOutcome.PENDING)
+        return RemovalOut(left=False, announced=False)
+    await context.oversight.finish(action_id, ActionOutcome.FAILED)
+    if offline:
+        raise BotOfflineError
+    raise HTTPException(409, "leave_failed")
+
+
+class BlockedServerOut(_FromCore):
+    id: Annotated[str, Field(coerce_numbers_to_str=True)]
+    name: str
+    reason: str
+    blocked_at: datetime
+
+
+@router.get("/blocks", dependencies=OPEN)
+async def blocks(context: ContextDep) -> list[BlockedServerOut]:
+    return [BlockedServerOut.model_validate(server) for server in await context.oversight.blocked()]
+
+
+@router.delete("/blocks/{guild_id}", status_code=204, dependencies=OPEN)
+async def unblock(context: ContextDep, login: LoginDep, guild_id: GuildId) -> None:
+    admin_id = int(login.session.user_id)
+    if not await context.oversight.unblock(
+        guild_id, admin_id=admin_id, admin_name=login.session.username
+    ):
+        raise HTTPException(404, "not_blocked")
+    log.warning("Internal panel: %s unblocked guild %s", admin_id, guild_id)
+
+
+class ActionOut(_FromCore):
+    id: Annotated[str, Field(coerce_numbers_to_str=True)]
+    admin_id: Annotated[str, Field(coerce_numbers_to_str=True)]
+    admin_name: str
+    action: str
+    outcome: str
+    server_id: Annotated[str, Field(coerce_numbers_to_str=True)]
+    server_name: str
+    reason: str | None
+    at: datetime
+
+
+class HistoryOut(BaseModel):
+    total: int
+    page_size: int
+    actions: list[ActionOut]
+
+
+@router.get("/history", dependencies=OPEN)
+async def history(
+    context: ContextDep, page: Annotated[int, Query(ge=0, le=10_000)] = 0
+) -> HistoryOut:
+    total, found = await context.oversight.history(page)
+    return HistoryOut(
+        total=total,
+        page_size=context.oversight.PAGE,
+        actions=[ActionOut.model_validate(entry) for entry in found],
+    )

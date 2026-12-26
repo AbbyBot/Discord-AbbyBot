@@ -1,6 +1,6 @@
 import "./admin.css";
 
-import { Bug, LayoutDashboard, ListChecks, Lock, LogIn, Server, SquareSlash } from "lucide-react";
+import { Bug, History, LayoutDashboard, ListChecks, Lock, LogIn, Server, SquareSlash } from "lucide-react";
 import { type FormEvent, lazy, type ReactNode, useId, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router";
 
@@ -13,6 +13,7 @@ import { adminApi, type Gate } from "./api";
 import { CommandsPage } from "./Commands";
 import { fill, useCopy } from "./copy";
 import { ErrorsPage } from "./Errors";
+import { HistoryPage } from "./History";
 import { JobsPage } from "./Jobs";
 import { OverviewPage } from "./Overview";
 import { ServersPage } from "./Servers";
@@ -157,6 +158,12 @@ function Panel({ onClose }: { onClose: () => void }) {
                 {c.jobs}
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/admin/history">
+                <History size={18} />
+                {c.history}
+              </NavLink>
+            </li>
           </ul>
         </nav>
         <main>
@@ -166,6 +173,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             <Route path="admin/errors" element={<ErrorsPage onLocked={onClose} />} />
             <Route path="admin/commands" element={<CommandsPage onLocked={onClose} />} />
             <Route path="admin/jobs" element={<JobsPage onLocked={onClose} />} />
+            <Route path="admin/history" element={<HistoryPage onLocked={onClose} />} />
           </Routes>
         </main>
       </div>

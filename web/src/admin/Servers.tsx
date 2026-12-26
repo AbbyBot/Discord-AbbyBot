@@ -6,9 +6,10 @@ import { ErrorNotice } from "../components/feedback";
 import { RowsSkeleton } from "../components/Skeleton";
 import { type Key, useI18n } from "../i18n";
 import { relativeTime } from "../time";
-import { adminApi, type AdminServer } from "./api";
+import { adminApi, type AdminServer, type Removal } from "./api";
 import { fill, useCopy } from "./copy";
 import { Pager, SearchField } from "./pieces";
+import { RemovalButton } from "./Removal";
 import { useAdminLoad } from "./useAdminLoad";
 
 const LANGUAGES = { en: "English", es: "Español" };
@@ -21,7 +22,7 @@ function useModuleName() {
       : t(`section.${module}` as Key);
 }
 
-function Row({ server }: { server: AdminServer }) {
+function Row({ server, onRemoved }: { server: AdminServer; onRemoved: (text: string) => void }) {
   const c = useCopy();
   const { t, locale } = useI18n();
   const moduleName = useModuleName();
@@ -30,11 +31,19 @@ function Row({ server }: { server: AdminServer }) {
   const problemText = ({ module, reason, at }: Problem) =>
     t(`problem.${reason}`, { module: moduleName(module), when: relativeTime(at, locale) });
 
+  const removed = (block: boolean) => (removal: Removal) =>
+    onRemoved(
+      fill(!removal.left ? c.will_leave : block ? c.blocked_done : c.removed_done, {
+        server: server.name,
+      }),
+    );
+
   return (
     <li>
       <details>
         <summary>
           <strong>{server.name}</strong>
+          {server.blocked && <span className="server-blocked">{c.is_blocked}</span>}
           {server.problems.length > 0 && (
             <span className="server-problems">
               <TriangleAlert size={16} />
@@ -70,6 +79,12 @@ function Row({ server }: { server: AdminServer }) {
             {problemText(problem)}
           </p>
         ))}
+        {!server.blocked && (
+          <div className="actions">
+            {!server.left_at && <RemovalButton server={server} block={false} onDone={removed(false)} />}
+            <RemovalButton server={server} block onDone={removed(true)} />
+          </div>
+        )}
       </details>
     </li>
   );
@@ -79,6 +94,7 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
   const c = useCopy();
   const { locale } = useI18n();
   const [asked, setAsked] = useState({ search: "", left: false, page: 0 });
+  const [notice, setNotice] = useState<string | null>(null);
   const load = useCallback(
     () => adminApi.servers(asked.search, asked.left, asked.page),
     [asked],
@@ -112,6 +128,7 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
           ))}
         </div>
       </div>
+      <div role="status">{notice && <p className="notice done">{notice}</p>}</div>
       {error ? (
         <ErrorNotice code={error.code} onRetry={reload} />
       ) : !data ? (
@@ -125,7 +142,14 @@ export function ServersPage({ onLocked }: { onLocked: () => void }) {
           </p>
           <ul className="servers">
             {data.servers.map((server) => (
-              <Row key={server.id} server={server} />
+              <Row
+                key={server.id}
+                server={server}
+                onRemoved={(text) => {
+                  setNotice(text);
+                  reload();
+                }}
+              />
             ))}
           </ul>
           <Pager

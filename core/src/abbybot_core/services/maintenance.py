@@ -9,6 +9,7 @@ from datetime import timedelta
 from abbybot_core.db import Database
 from abbybot_core.images import input_key, output_key
 from abbybot_core.repositories.maintenance import MaintenanceRepository
+from abbybot_core.repositories.oversight import OversightRepository
 from abbybot_core.repositories.telemetry import TelemetryRepository
 from abbybot_core.storage import Storage
 
@@ -19,6 +20,7 @@ KEEP_LEFT_GUILDS = timedelta(days=30)
 KEEP_IMAGE_JOBS = timedelta(days=1)
 KEEP_ERRORS = timedelta(days=30)  # since the last time each one happened
 KEEP_USAGE = timedelta(days=365)
+KEEP_ACTIONS = timedelta(days=365)  # of the internal panel
 STUCK_JOB = timedelta(hours=1)  # the worker allows a job one minute
 BATCH = 200
 
@@ -43,6 +45,7 @@ class MaintenanceService:
             users = await repo.delete_unrelated_users(KEEP_LEFT_GUILDS)
             stuck = await repo.fail_stuck_jobs(STUCK_JOB)
             await TelemetryRepository(session).forget(errors=KEEP_ERRORS, usage=KEEP_USAGE)
+            await OversightRepository(session).forget_actions(KEEP_ACTIONS)
         return CleanupReport(guilds, users, stuck, await self._delete_image_jobs())
 
     async def _delete_image_jobs(self) -> int:

@@ -20,6 +20,7 @@ from abbybot_core.services import (
     AdminService,
     GuildService,
     OperationsService,
+    OversightService,
     TelemetryService,
     UserService,
     WarningService,
@@ -52,6 +53,7 @@ class Context:
     telemetry: TelemetryService
     chores: Chores
     alerts: Alerts
+    oversight: OversightService
 
     async def end_session(self, session_id: str) -> None:
         await self.sessions.delete(session_id)

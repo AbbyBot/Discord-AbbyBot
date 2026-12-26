@@ -33,11 +33,16 @@ from abbybot_core.permissions import (
     channel_permissions,
     guild_permissions,
 )
+from abbybot_core.requests import BotOfflineError
 from abbybot_core.samples import SampleKind
 from abbybot_core.services import (
+    Action,
+    ActionEntry,
+    ActionOutcome,
     Actor,
     AdminAccount,
     AffectedServer,
+    BlockedServer,
     CleanupReport,
     CommandTotals,
     ErrorSummary,
@@ -150,6 +155,7 @@ class FakeBot:
         self.failing = {"welcome", "goodbye"}
         self.status: BotStatus | None = BotStatus(43)
         self.departure = Departure.LEFT
+        self.offline = False
         self.departures: list[tuple[Any, ...]] = []
         self.removed: list[tuple[int, int]] = []
 
@@ -175,6 +181,12 @@ class FakeBot:
 
     async def leave(self, *request: Any) -> Departure:
         self.departures.append(request)
+        return self.departure
+
+    async def expel(self, *request: Any, **options: Any) -> Departure:
+        if self.offline:
+            raise BotOfflineError
+        self.departures.append((*request, options))
         return self.departure
 
     async def problems(self, guild_id: int) -> list[DeliveryProblem]:
@@ -220,11 +232,13 @@ class FakePanel:
         self.cleanup: LastCleanup | None = None
         self.enabled = self.discord_answers = True  # the alerts
         self.tests = 0
+        self.left_at: datetime | None = None
+        self.done: list[Any] = []
+        self.blocks: set[int] = set()
 
     def context(self) -> dict[str, Any]:
-        return dict.fromkeys(
-            ("admins", "gate", "operations", "health", "telemetry", "chores", "alerts"), self
-        )
+        names = "admins gate operations health telemetry chores alerts oversight"
+        return dict.fromkeys(names.split(), self)
 
     async def get(self, user_id: int) -> AdminAccount | None:
         stamp = self.stamps.get(user_id)
@@ -273,6 +287,35 @@ class FakePanel:
         if not self.discord_answers:
             raise AlertError("404")
         self.tests += 1
+
+    async def server(self, guild_id: int) -> ServerSummary | None:
+        (server,) = (await self.servers())[1]
+        return replace(server, left_at=self.left_at) if guild_id == server.id else None
+
+    async def blocked_among(self, guild_ids: list[int]) -> set[int]:
+        return self.blocks & set(guild_ids)
+
+    async def blocked(self) -> list[BlockedServer]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return [BlockedServer(id_, "Home", "spam", at) for id_ in self.blocks]
+
+    async def begin(self, action: Action, **what: Any) -> int:
+        if action is Action.BLOCK:
+            self.blocks.add(what["guild_id"])
+        self.done.append((action.value, what["admin_id"], what["guild_name"], what["reason"]))
+        return 1
+
+    async def finish(self, action_id: int, outcome: ActionOutcome) -> None:
+        self.done.append(outcome.value)
+
+    async def unblock(self, guild_id: int, *, admin_id: int, admin_name: str) -> bool:
+        blocked = guild_id in self.blocks
+        self.blocks.discard(guild_id)
+        return blocked
+
+    async def history(self, page: int) -> tuple[int, list[ActionEntry]]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return 1, [ActionEntry(1, 7, "marie", "block", "done", 2**60, "Home", "spam", at)]
 
     async def commands(self, days: int) -> list[CommandTotals]:
         return [CommandTotals("weather", days, 2, 1)]
@@ -864,6 +907,8 @@ PANEL = [
     "/api/admin/errors",
     "/api/admin/commands?days=7",
     "/api/admin/jobs",
+    "/api/admin/blocks",
+    "/api/admin/history",
 ]
 
 
@@ -972,6 +1017,71 @@ async def test_alerts_can_be_tested(logged_in: httpx.AsyncClient, panel: FakePan
     panel.enabled = False
     assert await test() == 409
     assert panel.tests == 1
+
+
+REMOVAL = f"/api/admin/servers/{2**60}/removal"
+
+
+async def test_removing_from_a_server(
+    logged_in: httpx.AsyncClient, panel: FakePanel, abbybot: FakeBot
+) -> None:
+    body = {"block": False, "reason": " spam ", "message": "Sorry"}
+    assert (await logged_in.post(REMOVAL, json=body)).status_code == 403  # locked
+    await _enter(logged_in)
+    response = await logged_in.post(REMOVAL, json=body)
+    assert response.json() == {"left": True, "announced": True}
+    # The server gets the message. The reason and the name of the admin stay here.
+    assert abbybot.departures == [(2**60, 7, {"announce": True, "message": "Sorry"})]
+    assert panel.done == [("remove", 7, "Home", "spam"), "done"]
+    assert not panel.blocks
+
+
+@pytest.mark.parametrize("trouble", ["offline", "failed"])
+async def test_a_block_does_not_need_the_bot(
+    logged_in: httpx.AsyncClient, panel: FakePanel, abbybot: FakeBot, trouble: str
+) -> None:
+    await _enter(logged_in)
+    abbybot.offline = trouble == "offline"
+    abbybot.departure = Departure.FAILED
+    response = await logged_in.post(REMOVAL, json={"block": False, "reason": "x"})
+    assert response.status_code == (503 if abbybot.offline else 409)
+    response = await logged_in.post(REMOVAL, json={"block": True, "reason": "x"})
+    assert response.json() == {"left": False, "announced": False}
+    assert [step for step in panel.done if isinstance(step, str)] == ["failed", "pending"]
+    (server,) = (await logged_in.get("/api/admin/servers")).json()["servers"]
+    assert server["blocked"] is True
+
+
+async def test_blocking_a_server_she_already_left(
+    logged_in: httpx.AsyncClient, panel: FakePanel, abbybot: FakeBot
+) -> None:
+    await _enter(logged_in)
+    panel.left_at = datetime(2026, 12, 26, tzinfo=UTC)
+    body = {"block": False, "reason": "x"}
+    assert (await logged_in.post(REMOVAL, json=body)).status_code == 409
+    assert (await logged_in.post(REMOVAL, json=body | {"block": True})).status_code == 200
+    assert panel.blocks == {2**60} and not abbybot.departures
+
+
+async def test_removals_need_a_reason_and_a_known_server(logged_in: httpx.AsyncClient) -> None:
+    await _enter(logged_in)
+    body = {"block": True, "reason": "x"}
+    assert (await logged_in.post(REMOVAL, json=body | {"reason": "  "})).status_code == 422
+    for unknown, status in ((5, 404), (2**64, 422)):
+        path = f"/api/admin/servers/{unknown}/removal"
+        assert (await logged_in.post(path, json=body)).status_code == status
+
+
+async def test_unblocking(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    await _enter(logged_in)
+    panel.blocks.add(2**60)
+    (server,) = (await logged_in.get("/api/admin/blocks")).json()
+    assert (server["id"], server["reason"]) == (str(2**60), "spam")
+    path = f"/api/admin/blocks/{2**60}"
+    assert (await logged_in.delete(path)).status_code == 204
+    assert (await logged_in.delete(path)).status_code == 404
+    (entry,) = (await logged_in.get("/api/admin/history")).json()["actions"]
+    assert (entry["admin_name"], entry["server_id"]) == ("marie", str(2**60))
 
 
 async def test_login_returns_to_the_panel(client: httpx.AsyncClient) -> None:

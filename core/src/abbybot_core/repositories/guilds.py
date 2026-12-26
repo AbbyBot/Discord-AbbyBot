@@ -61,8 +61,11 @@ class GuildRepository:
         return (await self._session.execute(stmt)).one()
 
     async def mark_left(self, guild_id: int) -> None:
+        """Keeps the first date: a blocked server that insists must not delay its clean-up."""
         await self._session.execute(
-            update(Guild).where(Guild.id == guild_id).values(left_at=func.now())
+            update(Guild)
+            .where(Guild.id == guild_id, Guild.left_at.is_(None))
+            .values(left_at=func.now())
         )
 
     async def mark_left_except(self, present: Collection[int]) -> int:

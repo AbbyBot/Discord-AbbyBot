@@ -378,7 +378,9 @@
     "title": "Adiós a todos",
     "text": "{user} me sacó de este servidor desde el panel. ¡Gracias por recibirme!",
     "reason": "Motivo",
-    "someone": "Alguien de la administración"
+    "someone": "Alguien de la administración",
+    "team": "Quienes administran AbbyBot me sacaron de este servidor.",
+    "blocked": "Quienes administran AbbyBot no me permiten estar en este servidor, así que debo irme."
   },
   "duration": {
     "5": "5 minutos",

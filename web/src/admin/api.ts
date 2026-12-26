@@ -31,6 +31,42 @@ export interface AdminServer {
   left_at: string | null;
   modules: (keyof Modules)[];
   problems: Problem[];
+  blocked: boolean;
+}
+
+export interface RemovalRequest {
+  block: boolean;
+  reason: string;
+  announce: boolean;
+  message: string;
+}
+
+export interface Removal {
+  left: boolean;
+  announced: boolean;
+}
+
+export interface BlockedServer {
+  id: string;
+  name: string;
+  reason: string;
+  blocked_at: string;
+}
+
+export interface AdminHistory {
+  total: number;
+  page_size: number;
+  actions: {
+    id: string;
+    admin_id: string;
+    admin_name: string;
+    action: "remove" | "block" | "unblock";
+    outcome: "started" | "done" | "pending" | "failed" | "cancelled";
+    server_id: string;
+    server_name: string;
+    reason: string | null;
+    at: string;
+  }[];
 }
 
 export interface AdminServers {
@@ -105,6 +141,15 @@ export const adminApi = {
     ),
   errors: (search: string, page: number) =>
     request<AdminErrors>(`/admin/errors?${new URLSearchParams({ search, page: String(page) })}`),
+  remove: (id: string, body: RemovalRequest) =>
+    request<Removal>(`/admin/servers/${id}/removal`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  blocks: () => request<BlockedServer[]>("/admin/blocks"),
+  unblock: (id: string) => request<void>(`/admin/blocks/${id}`, { method: "DELETE" }),
+  history: (page: number) => request<AdminHistory>(`/admin/history?page=${page}`),
   jobs: () => request<AdminJobs>("/admin/jobs"),
   testAlerts: () => request<void>("/admin/alerts/test", { method: "POST" }),
   commands: (days: Period) => request<AdminCommand[]>(`/admin/commands?days=${days}`),

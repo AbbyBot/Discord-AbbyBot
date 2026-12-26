@@ -378,7 +378,9 @@
     "title": "Goodbye, everyone",
     "text": "{user} removed me from this server through the dashboard. Thank you for having me!",
     "reason": "Reason",
-    "someone": "An administrator"
+    "someone": "An administrator",
+    "team": "The people who run AbbyBot removed me from this server.",
+    "blocked": "The people who run AbbyBot do not allow me to be in this server, so I have to go."
   },
   "duration": {
     "5": "5 minutes",

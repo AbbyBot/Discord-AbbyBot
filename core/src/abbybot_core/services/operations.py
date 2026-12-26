@@ -97,6 +97,11 @@ class OperationsService:
             seconds=seconds,
         )
 
+    async def server(self, guild_id: int) -> ServerSummary | None:
+        async with self._database.session() as session:
+            row = await OperationsRepository(session).server(guild_id)
+            return None if row is None else ServerSummary.of(row)
+
     async def servers(
         self, *, search: str = "", left: bool = False, page: int = 0
     ) -> tuple[int, list[ServerSummary]]:

@@ -46,6 +46,7 @@ const en: Documents = {
           "Use /privacy leave in Discord, or your profile in the dashboard. AbbyBot erases what she knows about you and ignores you in every server until you come back.",
           "Moderation is the exception: each server keeps the warnings it gave you, and its moderation log may still mention you.",
           "When a server removes AbbyBot, its data is deleted after 30 days.",
+          "We may remove AbbyBot from a server, or block it, for example because of abuse. We keep the name and ID of a blocked server and the reason while it is blocked, and a record of what our team did for a year.",
         ],
       ],
       [
@@ -152,6 +153,7 @@ const es: Documents = {
           "Usa /privacy leave en Discord, o tu perfil en el panel. AbbyBot borra lo que sabe de ti y te ignora en todos los servidores hasta que vuelvas.",
           "La moderación es la excepción: cada servidor conserva las advertencias que te dio, y su log de moderación todavía puede mencionarte.",
           "Cuando un servidor saca a AbbyBot, sus datos se eliminan a los 30 días.",
+          "Podemos sacar a AbbyBot de un servidor o bloquearlo, por ejemplo por abuso. Guardamos el nombre y el ID del servidor bloqueado, y el motivo, mientras siga bloqueado, y un registro de lo que hizo nuestro equipo durante un año.",
         ],
       ],
       [

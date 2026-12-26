@@ -41,6 +41,7 @@ from abbybot_core.services import (
     AdminService,
     GuildService,
     OperationsService,
+    OversightService,
     TelemetryService,
     UserService,
     WarningService,
@@ -106,6 +107,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     telemetry=errors,
                     chores=RedisChores(redis),
                     alerts=alerts,
+                    oversight=OversightService(database),
                 )
                 alerts.start()
                 try:

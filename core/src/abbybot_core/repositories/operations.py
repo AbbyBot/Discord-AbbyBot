@@ -53,6 +53,9 @@ class OperationsRepository:
         )
         return None if seconds is None else float(seconds)
 
+    async def server(self, guild_id: int) -> Guild | None:
+        return await self._session.get(Guild, guild_id)
+
     async def servers(
         self, *, search: str, left: bool, limit: int, offset: int
     ) -> tuple[int, Sequence[Guild]]:

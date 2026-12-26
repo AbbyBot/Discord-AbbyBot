@@ -22,6 +22,13 @@ from abbybot_core.services.operations import (
     ServerSummary,
     Totals,
 )
+from abbybot_core.services.oversight import (
+    Action,
+    ActionEntry,
+    ActionOutcome,
+    BlockedServer,
+    OversightService,
+)
 from abbybot_core.services.reactions import ReactionService
 from abbybot_core.services.telemetry import (
     AffectedServer,
@@ -46,6 +53,7 @@ class Services:
     reactions: ReactionService
     warnings: WarningService
     birthdays: BirthdayService
+    oversight: OversightService
     # Only when object storage and the job queue are available.
     images: ImageService | None = None
 
@@ -68,16 +76,21 @@ class Services:
             reactions=ReactionService(database),
             warnings=WarningService(database),
             birthdays=BirthdayService(database),
+            oversight=OversightService(database),
             images=images,
         )
 
 
 __all__ = [
+    "Action",
+    "ActionEntry",
+    "ActionOutcome",
     "Actor",
     "AdminAccount",
     "AdminService",
     "AffectedServer",
     "BirthdayService",
+    "BlockedServer",
     "CleanupReport",
     "CommandTotals",
     "ErrorNews",
@@ -94,6 +107,7 @@ __all__ = [
     "MentionService",
     "OperationsService",
     "Outcome",
+    "OversightService",
     "ReactionService",
     "ServerSummary",
     "Services",
