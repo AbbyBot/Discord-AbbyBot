@@ -47,6 +47,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.samples",
     "abbybot_bot.cogs.departures",
     "abbybot_bot.cogs.owner",
+    "abbybot_bot.cogs.presence",
 )
 # Loaded only when object storage and the job queue are reachable.
 IMAGE_EXTENSION = "abbybot_bot.cogs.images"
@@ -120,7 +121,6 @@ class AbbyBot(commands.AutoShardedBot):
             intents=build_intents(),
             tree_cls=AbbyCommandTree,
             allowed_mentions=discord.AllowedMentions(everyone=False, roles=False),
-            activity=discord.Activity(type=discord.ActivityType.watching, name="Bocchi the Rock!"),
         )
         self.settings = settings
         self.cache = MemoryCache()
