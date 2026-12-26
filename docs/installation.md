@@ -16,7 +16,7 @@ Both read their settings from a `.env` file at the repository root.
    - `http://localhost:5173/api/auth/callback` (development)
    - `http://localhost:8080/api/auth/callback` (Docker)
    - `https://<your domain>/api/auth/callback` (production)
-5. Invite the bot with the *Add AbbyBot to a server* button of the dashboard, which asks for every permission it uses. **View Audit Log** is needed for moderation and server logs, and **Manage Roles** for automatic roles. If AbbyBot is already in your server, give these permissions to her role, and place that role above the ones she should hand out.
+5. Invite the bot with the *Add AbbyBot to a server* button of the dashboard, which asks for every permission it uses. **View Audit Log** is needed for moderation and server logs, **Manage Roles** for automatic roles, and **Timeout Members**, **Kick Members**, **Ban Members** and **Manage Messages** for the moderation commands. If AbbyBot is already in your server, give these permissions to her role, and place that role above the ones she should hand out.
 
 ## 2. Configure the environment
 

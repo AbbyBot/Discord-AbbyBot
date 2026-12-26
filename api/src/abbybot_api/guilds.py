@@ -1,10 +1,10 @@
 """The logged-in user, their servers and each server's configuration."""
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from abbybot_api.deps import (
@@ -19,9 +19,8 @@ from abbybot_api.deps import (
 from abbybot_api.directory import SYNC_COOLDOWN
 from abbybot_api.permissions import (
     INVITE_PERMISSIONS,
-    MANAGE_ROLES,
+    NEEDED,
     POST_EMBEDS,
-    VIEW_AUDIT_LOG,
     channel_permissions,
     guild_permissions,
 )
@@ -37,6 +36,7 @@ from abbybot_core.guild_config import (
     LogCategory,
     LogConfig,
     LogEvent,
+    ModerationConfig,
     WelcomeConfig,
     events_of,
 )
@@ -142,6 +142,7 @@ class SettingsPatch(BaseModel):
     welcome: WelcomeConfig | None = None
     goodbye: GoodbyeConfig | None = None
     autorole: AutoroleConfig | None = None
+    moderation: ModerationConfig | None = None
     log_moderation: LogConfig | None = None
     log_members: LogConfig | None = None
     log_messages: LogConfig | None = None
@@ -161,6 +162,15 @@ class TestIn(BaseModel):
     kind: SampleKind
     locale: Locale
     settings: SettingsPatch
+
+
+class WarningOut(BaseModel):
+    id: str
+    user_id: str
+    user_name: str
+    moderator_name: str | None
+    reason: str | None
+    at: datetime
 
 
 class LeaveIn(BaseModel):
@@ -302,8 +312,7 @@ async def _discord_side(
         for r in sorted(roles, key=lambda r: -r["position"])
         if int(r["id"]) != guild_id  # @everyone
     ]
-    needed = {"view_audit_log": VIEW_AUDIT_LOG, "manage_roles": MANAGE_ROLES}
-    missing = [name for name, bit in needed.items() if not base & bit]
+    missing = [name for name, bit in NEEDED.items() if not base & bit]
     return channels_out, roles_out, missing, bot_from_member(bot)
 
 
@@ -364,6 +373,33 @@ async def guild_history(context: ContextDep, guild: GuildDep, guild_id: int) -> 
         HistoryOut(id=e.id, user_name=e.user_name, module=e.module, changes=e.changes, at=e.at)
         for e in await context.guilds.history(guild_id)
     ]
+
+
+@router.get("/guilds/{guild_id}/warnings")
+async def list_warnings(context: ContextDep, guild: GuildDep, guild_id: int) -> list[WarningOut]:
+    """The latest warnings of every member."""
+    return [
+        WarningOut(
+            id=str(w.id),
+            user_id=str(w.user_id),
+            user_name=w.user_name,
+            moderator_name=w.moderator_name,
+            reason=w.reason,
+            at=w.at,
+        )
+        for w in await context.warnings.latest(guild_id)
+    ]
+
+
+@router.delete("/guilds/{guild_id}/warnings/{warning_id}", status_code=204)
+async def remove_warning(
+    context: ContextDep,
+    guild: GuildDep,
+    guild_id: int,
+    warning_id: Annotated[int, Path(gt=0, lt=2**63)],
+) -> None:
+    """Also fine if someone else removed it before."""
+    await context.warnings.remove(guild_id, warning_id)
 
 
 @router.post("/guilds/{guild_id}/test", status_code=204)

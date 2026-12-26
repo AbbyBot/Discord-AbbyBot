@@ -5,6 +5,7 @@ from abbybot_core.db.models.content import EventMessage, EventMessageType
 from abbybot_core.db.models.guilds import Guild, Language, Member
 from abbybot_core.db.models.history import SettingsChange
 from abbybot_core.db.models.jobs import ImageJob, JobStatus
+from abbybot_core.db.models.moderation import MemberWarning
 from abbybot_core.db.models.users import User
 
 __all__ = [
@@ -15,6 +16,7 @@ __all__ = [
     "JobStatus",
     "Language",
     "Member",
+    "MemberWarning",
     "MentionCounter",
     "SettingsChange",
     "User",

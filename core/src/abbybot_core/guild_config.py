@@ -8,7 +8,7 @@ why adding a module or an option does not need a migration.
 import logging
 import re
 from enum import StrEnum
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -48,6 +48,7 @@ class LogEvent(StrEnum):
     UNBAN = "moderation.unban"
     KICK = "moderation.kick"
     TIMEOUT = "moderation.timeout"
+    WARN = "moderation.warn"
     MEMBER_JOIN = "members.join"
     MEMBER_LEAVE = "members.leave"
     MEMBER_NICKNAME = "members.nickname"
@@ -134,12 +135,43 @@ class LogConfig(_ChannelModule):
         return self.enabled and (self.events is None or event in self.events)
 
 
+class Penalty(StrEnum):
+    """What happens to a member with too many warnings, from mildest to harshest."""
+
+    TIMEOUT = "timeout"
+    KICK = "kick"
+    BAN = "ban"
+
+
+WarningCount = Annotated[int, Field(ge=1, le=20)]
+
+
+class ModerationConfig(_Module):
+    enabled: bool = True
+    notify: bool = True  # tell members privately what was done, and why
+    require_reason: bool = False
+    # From how many warnings on each penalty applies. ``None``: never.
+    timeout_at: WarningCount | None = None
+    kick_at: WarningCount | None = None
+    ban_at: WarningCount | None = None
+    timeout_minutes: Literal[10, 60, 1440, 10080] = 60
+
+    def penalty(self, warnings: int) -> Penalty | None:
+        """The harshest one that applies."""
+        for penalty in reversed(Penalty):
+            limit: int | None = getattr(self, f"{penalty.value}_at")
+            if limit is not None and warnings >= limit:
+                return penalty
+        return None
+
+
 class GuildConfig(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     welcome: WelcomeConfig = Field(default_factory=WelcomeConfig)
     goodbye: GoodbyeConfig = Field(default_factory=GoodbyeConfig)
     autorole: AutoroleConfig = Field(default_factory=AutoroleConfig)
+    moderation: ModerationConfig = Field(default_factory=ModerationConfig)
     log_moderation: LogConfig = Field(default_factory=LogConfig)
     log_members: LogConfig = Field(default_factory=LogConfig)
     log_messages: LogConfig = Field(default_factory=LogConfig)

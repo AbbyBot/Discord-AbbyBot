@@ -23,7 +23,16 @@
     "character": "Busca un personaje de anime o manga.",
     "animal": "Mira una foto al azar de un gato o un perro.",
     "react": "Reacciona con un GIF de anime, por tu cuenta o hacia alguien.",
-    "weather": "Mira el clima de una ciudad."
+    "weather": "Mira el clima de una ciudad.",
+    "warn": "Da una advertencia a un miembro.",
+    "warnings": "Mira las advertencias de un miembro.",
+    "unwarn": "Quita una advertencia.",
+    "timeout": "Aísla a un miembro por un tiempo.",
+    "untimeout": "Termina el aislamiento de un miembro.",
+    "kick": "Expulsa a un miembro del servidor.",
+    "ban": "Banea a alguien, aunque ya se haya ido.",
+    "unban": "Retira el baneo de alguien.",
+    "clear": "Borra los últimos mensajes de este canal."
   },
   "help": {
     "title": "Ayuda",
@@ -70,8 +79,8 @@
   },
   "privacy": {
     "status_in": "Estás participando en AbbyBot. Usa /privacy opt_out para dejar de hacerlo cuando quieras.",
-    "status_out": "No estás participando en AbbyBot: no se guarda nada sobre ti y solo los logs de moderación pueden mencionarte. Usa /privacy opt_in para volver a participar.",
-    "confirm_opt_out": "Si dejas de participar, borraré todo lo que sé de ti (membresías en servidores, cumpleaños, historial de menciones) y te ignoraré en todas las funciones, incluidos los mensajes de bienvenida y los roles automáticos. La única excepción: los baneos, expulsiones y aislamientos siguen apareciendo en el log de moderación del servidor. ¿Continuar?",
+    "status_out": "No estás participando en AbbyBot: no se guarda nada sobre ti salvo las advertencias que te dio la moderación de un servidor, y solo los logs de moderación pueden mencionarte. Usa /privacy opt_in para volver a participar.",
+    "confirm_opt_out": "Si dejas de participar, borraré todo lo que sé de ti (membresías en servidores, cumpleaños, historial de menciones) y te ignoraré en todas las funciones, incluidos los mensajes de bienvenida y los roles automáticos. La única excepción es la moderación: los baneos, expulsiones, aislamientos y advertencias siguen apareciendo en el log de moderación del servidor, y cada servidor conserva las advertencias que te dio. ¿Continuar?",
     "opted_out": "Listo. Tus datos fueron borrados y te dejaré en paz.",
     "opted_in": "¡Qué bueno tenerte de vuelta! Vuelves a participar en AbbyBot.",
     "already_out": "Ya no estás participando.",
@@ -137,7 +146,9 @@
       "sticker_delete": "Sticker eliminado",
       "invite_create": "Invitación creada",
       "invite_delete": "Invitación eliminada",
-      "server_update": "Ajustes del servidor modificados"
+      "server_update": "Ajustes del servidor modificados",
+      "moderation_warn": "Advertencia a un miembro",
+      "moderation_warn_removed": "Advertencia retirada"
     },
     "field": {
       "user": "Usuario",
@@ -157,12 +168,13 @@
       "sent": "Enviado",
       "count": "Mensajes",
       "target": "Elemento",
-      "changes": "Cambios"
+      "changes": "Cambios",
+      "warnings": "Advertencias"
     },
     "omitted": "Pasaron demasiadas cosas a la vez. Eventos sin mostrar: **{count}**.",
     "sample_title": "Mensaje de prueba",
     "sample": {
-      "moderation": "Todo funciona. Aquí se registrarán los baneos, expulsiones y aislamientos. Pedido por {user} desde el panel.",
+      "moderation": "Todo funciona. Aquí se registrarán los baneos, expulsiones, aislamientos y advertencias. Pedido por {user} desde el panel.",
       "members": "Todo funciona. Aquí se registrarán las entradas, salidas y cambios de perfil. Pedido por {user} desde el panel.",
       "messages": "Todo funciona. Aquí se registrarán los mensajes editados y borrados. Pedido por {user} desde el panel.",
       "server": "Todo funciona. Aquí se registrarán los cambios del servidor. Pedido por {user} desde el panel.",
@@ -174,7 +186,15 @@
     "animal": "Qué animal",
     "action": "Qué haces",
     "to_whom": "A quién (opcional)",
-    "city": "Por ejemplo: Santiago, o Santiago, Cuba"
+    "city": "Por ejemplo: Santiago, o Santiago, Cuba",
+    "member": "Quién",
+    "reason": "Por qué. AbbyBot puede decírselo al miembro",
+    "warning": "Su número, como aparece en /warnings",
+    "duration": "Por cuánto tiempo",
+    "delete": "Borrar también sus últimos mensajes",
+    "user_id": "Su ID de usuario",
+    "amount": "Cuántos, hasta 100",
+    "only_from": "Solo los mensajes de esta persona"
   },
   "animal": {
     "kind": {
@@ -334,5 +354,65 @@
     "text": "{user} me sacó de este servidor desde el panel. ¡Gracias por recibirme!",
     "reason": "Motivo",
     "someone": "Alguien de la administración"
+  },
+  "duration": {
+    "5": "5 minutos",
+    "10": "10 minutos",
+    "60": "1 hora",
+    "1440": "1 día",
+    "10080": "1 semana",
+    "40320": "4 semanas"
+  },
+  "moderation": {
+    "done": {
+      "warn": "{user} recibió una advertencia. Total: **{count}**.",
+      "unwarn": "Se quitó la advertencia #{number} de {user}.",
+      "timeout": "{user} está en aislamiento por {duration}.",
+      "untimeout": "Terminó el aislamiento de {user}.",
+      "kick": "{user} fue expulsado del servidor.",
+      "ban": "{user} fue baneado.",
+      "unban": "{user} ya no está baneado.",
+      "clear": "Mensajes borrados: **{count}**."
+    },
+    "dm": {
+      "warn": "Recibiste una advertencia en **{server}**. Ahora tienes **{count}**.",
+      "timeout": "Estás en aislamiento en **{server}** por {duration}.",
+      "kick": "Te expulsaron de **{server}**.",
+      "ban": "Te banearon de **{server}**."
+    },
+    "not_told": "No pude avisarle por mensaje directo.",
+    "automatic": "Llegó a {count} advertencias",
+    "automatic_failed": "No se aplicó la sanción automática: {why}",
+    "list": {
+      "title": "Advertencias de {user}: {count}",
+      "empty": "Sin advertencias. ¡Bien ahí!",
+      "no_reason": "Sin motivo",
+      "more": "Se muestran las últimas {count}. El resto está en el panel.",
+      "someone": "Alguien de la moderación"
+    },
+    "permission": {
+      "moderate_members": "Aislar temporalmente a miembros",
+      "kick_members": "Expulsar miembros",
+      "ban_members": "Banear miembros",
+      "manage_messages": "Gestionar mensajes",
+      "read_message_history": "Leer el historial de mensajes"
+    },
+    "refused": {
+      "disabled": "Los comandos de moderación están desactivados en este servidor.",
+      "no_reason": "Este servidor pide un motivo. Escríbelo e inténtalo de nuevo.",
+      "self": "No puedes hacerte eso a ti mismo.",
+      "abbybot": "A mí no, por favor.",
+      "owner": "No puedes hacerle eso al dueño del servidor.",
+      "bot": "Los bots no pueden recibir advertencias.",
+      "same_role": "El rol más alto de ese miembro es igual o superior al tuyo.",
+      "above_abbybot": "Mi rol no está por encima del de ese miembro. Súbelo en los ajustes del servidor.",
+      "administrator": "Discord no permite aislar a administradores.",
+      "permission": "Necesito el permiso **{permission}** para eso.",
+      "forbidden": "Discord no me dejó hacerlo. Revisa mis permisos y la posición de mi rol.",
+      "no_warning": "Este servidor no tiene una advertencia #{number}.",
+      "not_timed_out": "Ese miembro no está en aislamiento.",
+      "not_banned": "Ese usuario no está baneado.",
+      "no_messages": "No encontré mensajes para borrar. No toco los fijados ni los de hace más de dos semanas."
+    }
   }
 }

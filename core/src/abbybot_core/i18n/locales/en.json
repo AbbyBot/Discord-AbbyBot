@@ -23,7 +23,16 @@
     "character": "Look up an anime or manga character.",
     "animal": "See a random photo of a cat or a dog.",
     "react": "React with an anime GIF, alone or to someone.",
-    "weather": "See the weather of a city."
+    "weather": "See the weather of a city.",
+    "warn": "Give a member a warning.",
+    "warnings": "See the warnings of a member.",
+    "unwarn": "Remove a warning.",
+    "timeout": "Stop a member from talking for a while.",
+    "untimeout": "End a member's timeout.",
+    "kick": "Kick a member out of the server.",
+    "ban": "Ban someone, even if they already left.",
+    "unban": "Lift someone's ban.",
+    "clear": "Delete the latest messages of this channel."
   },
   "help": {
     "title": "Help",
@@ -70,8 +79,8 @@
   },
   "privacy": {
     "status_in": "You are participating in AbbyBot. Use /privacy opt_out to stop at any time.",
-    "status_out": "You are not participating in AbbyBot: nothing about you is stored, and only moderation logs may mention you. Use /privacy opt_in to take part again.",
-    "confirm_opt_out": "If you stop participating, I will erase everything I know about you (server memberships, birthday, mention history) and ignore you in every feature, including welcome messages and automatic roles. The one exception: bans, kicks and timeouts still appear in a server's moderation log. Continue?",
+    "status_out": "You are not participating in AbbyBot: nothing about you is stored except the warnings a server's moderators gave you, and only moderation logs may mention you. Use /privacy opt_in to take part again.",
+    "confirm_opt_out": "If you stop participating, I will erase everything I know about you (server memberships, birthday, mention history) and ignore you in every feature, including welcome messages and automatic roles. The one exception is moderation: bans, kicks, timeouts and warnings still appear in a server's moderation log, and each server keeps the warnings it gave you. Continue?",
     "opted_out": "Done. Your data has been erased and I will leave you alone.",
     "opted_in": "Welcome back! You are participating in AbbyBot again.",
     "already_out": "You are already not participating.",
@@ -137,7 +146,9 @@
       "sticker_delete": "Sticker deleted",
       "invite_create": "Invite created",
       "invite_delete": "Invite deleted",
-      "server_update": "Server settings changed"
+      "server_update": "Server settings changed",
+      "moderation_warn": "Member warned",
+      "moderation_warn_removed": "Warning removed"
     },
     "field": {
       "user": "User",
@@ -157,12 +168,13 @@
       "sent": "Sent",
       "count": "Messages",
       "target": "Item",
-      "changes": "Changes"
+      "changes": "Changes",
+      "warnings": "Warnings"
     },
     "omitted": "Too much happened at once. Events not shown: **{count}**.",
     "sample_title": "Test message",
     "sample": {
-      "moderation": "Everything works. Bans, kicks and timeouts will be logged here. Requested by {user} from the dashboard.",
+      "moderation": "Everything works. Bans, kicks, timeouts and warnings will be logged here. Requested by {user} in the dashboard.",
       "members": "Everything works. Joins, leaves and profile changes will be logged here. Requested by {user} from the dashboard.",
       "messages": "Everything works. Edited and deleted messages will be logged here. Requested by {user} from the dashboard.",
       "server": "Everything works. Changes to the server will be logged here. Requested by {user} from the dashboard.",
@@ -174,7 +186,15 @@
     "animal": "Which animal",
     "action": "What you do",
     "to_whom": "To whom (optional)",
-    "city": "For example: Santiago, or Santiago, Cuba"
+    "city": "For example: Santiago, or Santiago, Cuba",
+    "member": "Who",
+    "reason": "Why. AbbyBot may tell the member",
+    "warning": "Its number, as shown by /warnings",
+    "duration": "For how long",
+    "delete": "Also delete their latest messages",
+    "user_id": "Their user ID",
+    "amount": "How many, up to 100",
+    "only_from": "Only messages of this person"
   },
   "animal": {
     "kind": {
@@ -334,5 +354,65 @@
     "text": "{user} removed me from this server through the dashboard. Thank you for having me!",
     "reason": "Reason",
     "someone": "An administrator"
+  },
+  "duration": {
+    "5": "5 minutes",
+    "10": "10 minutes",
+    "60": "1 hour",
+    "1440": "1 day",
+    "10080": "1 week",
+    "40320": "4 weeks"
+  },
+  "moderation": {
+    "done": {
+      "warn": "{user} got a warning. Total: **{count}**.",
+      "unwarn": "Warning #{number} of {user} was removed.",
+      "timeout": "{user} is in timeout for {duration}.",
+      "untimeout": "The timeout of {user} is over.",
+      "kick": "{user} was kicked.",
+      "ban": "{user} was banned.",
+      "unban": "{user} is no longer banned.",
+      "clear": "Deleted messages: **{count}**."
+    },
+    "dm": {
+      "warn": "You got a warning in **{server}**. You now have **{count}**.",
+      "timeout": "You are in timeout in **{server}** for {duration}.",
+      "kick": "You were kicked from **{server}**.",
+      "ban": "You were banned from **{server}**."
+    },
+    "not_told": "I could not tell them privately.",
+    "automatic": "Reached {count} warnings",
+    "automatic_failed": "The automatic penalty was not applied: {why}",
+    "list": {
+      "title": "Warnings of {user}: {count}",
+      "empty": "No warnings. Well done!",
+      "no_reason": "No reason given",
+      "more": "Showing the latest {count}. The rest is in the dashboard.",
+      "someone": "A moderator"
+    },
+    "permission": {
+      "moderate_members": "Timeout Members",
+      "kick_members": "Kick Members",
+      "ban_members": "Ban Members",
+      "manage_messages": "Manage Messages",
+      "read_message_history": "Read Message History"
+    },
+    "refused": {
+      "disabled": "Moderation commands are turned off in this server.",
+      "no_reason": "This server asks for a reason. Fill it in and try again.",
+      "self": "You cannot do that to yourself.",
+      "abbybot": "Not to me, please.",
+      "owner": "You cannot do that to the server owner.",
+      "bot": "Bots cannot get warnings.",
+      "same_role": "That member's highest role is equal to or above yours.",
+      "above_abbybot": "My role is not above that member's. Move it higher in the server settings.",
+      "administrator": "Discord does not allow timeouts for administrators.",
+      "permission": "I need the **{permission}** permission for that.",
+      "forbidden": "Discord did not let me do that. Check my permissions and the position of my role.",
+      "no_warning": "This server has no warning #{number}.",
+      "not_timed_out": "That member is not in timeout.",
+      "not_banned": "That user is not banned.",
+      "no_messages": "I found no messages to delete. Pinned messages and those older than two weeks are left alone."
+    }
   }
 }

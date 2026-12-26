@@ -40,6 +40,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.privacy",
     "abbybot_bot.cogs.events",
     "abbybot_bot.cogs.greetings",
+    "abbybot_bot.cogs.moderation",
     "abbybot_bot.cogs.logs",
     "abbybot_bot.cogs.samples",
     "abbybot_bot.cogs.departures",

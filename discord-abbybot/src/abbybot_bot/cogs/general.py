@@ -88,23 +88,16 @@ class General(commands.Cog):
     )
     async def help(self, interaction: AbbyInteraction) -> None:
         locale = await resolve_locale(interaction)
-        embed = abby_embed(t("help.title", locale), t("help.description", locale))
+        lines = [t("help.description", locale), ""]
         for command in sorted(self.bot.tree.get_commands(), key=lambda c: c.name):
             if not isinstance(command, app_commands.Command | app_commands.Group):
                 continue  # context menus
-            if isinstance(command, app_commands.Group):
-                for sub in command.commands:
-                    embed.add_field(
-                        name=f"/{sub.qualified_name}",
-                        value=describe_command(sub, locale),
-                        inline=False,
-                    )
-            else:
-                embed.add_field(
-                    name=f"/{command.name}",
-                    value=describe_command(command, locale),
-                    inline=False,
-                )
+            needed = command.default_permissions
+            if needed is not None and not interaction.permissions >= needed:
+                continue  # moderation commands, for those who cannot use them
+            shown = command.commands if isinstance(command, app_commands.Group) else [command]
+            lines += [f"**/{c.qualified_name}**: {describe_command(c, locale)}" for c in shown]
+        embed = abby_embed(t("help.title", locale), "\n".join(lines))
         if self.bot.settings.web_url:
             embed.add_field(
                 name=t("help.dashboard", locale), value=self.bot.settings.web_url, inline=False

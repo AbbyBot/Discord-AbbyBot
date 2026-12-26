@@ -6,6 +6,7 @@ import {
   MessageSquare,
   MessageSquareText,
   Server,
+  ShieldCheck,
   Sparkles,
   Tags,
   TriangleAlert,
@@ -26,6 +27,7 @@ import { MessageEditor } from "../components/MessageEditor";
 import { Picker } from "../components/Picker";
 import { RemoveBot } from "../components/RemoveBot";
 import { TestButton } from "../components/TestButton";
+import { Warnings } from "../components/Warnings";
 import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
 
@@ -40,7 +42,7 @@ export interface SectionProps {
   updateModule: <K extends keyof Modules>(name: K, change: Partial<Modules[K]>) => void;
 }
 
-function Heading({ name }: { name: "general" | "welcome" | "goodbye" | "autorole" | "logs" }) {
+function Heading({ name }: { name: "general" | "welcome" | "goodbye" | "autorole" | "moderation" | "logs" }) {
   const { t } = useI18n();
   return (
     <header className="section-heading">
@@ -230,6 +232,108 @@ export function AutoroleSection({ detail, settings, updateModule }: SectionProps
           </p>
         </div>
       </Panel>
+    </>
+  );
+}
+
+const MODERATION_PERMISSIONS = [
+  "moderate_members",
+  "kick_members",
+  "ban_members",
+  "manage_messages",
+];
+
+/** Names of the permissions AbbyBot lacks for her moderation commands. Empty: none. */
+export function useMissingForModeration(detail: GuildDetail): string {
+  const { t } = useI18n();
+  return MODERATION_PERMISSIONS.filter((name) => detail.missing_permissions.includes(name))
+    .map((name) => t(`permission.${name}` as Key))
+    .join(", ");
+}
+
+const PENALTIES = ["timeout_at", "kick_at", "ban_at"] as const;
+const MOST_WARNINGS = 10;
+const NEVER = "never";
+const TIMEOUT_MINUTES = [10, 60, 1440, 10080] as const;
+
+export function ModerationSection({ detail, settings, updateModule }: SectionProps) {
+  const { t } = useI18n();
+  const config = settings.modules.moderation;
+  const missing = useMissingForModeration(detail);
+  const counts = [
+    { id: NEVER, label: t("moderation.never") },
+    ...Array.from({ length: MOST_WARNINGS }, (_, index) => ({
+      id: String(index + 1),
+      label: t(index === 0 ? "moderation.from_one" : "moderation.from", { count: index + 1 }),
+    })),
+  ];
+  return (
+    <>
+      <Heading name="moderation" />
+      {config.enabled && missing && (
+        <p className="notice">
+          <TriangleAlert size={20} />
+          {t("missing.moderation", { permissions: missing })}
+        </p>
+      )}
+      <Panel
+        icon={ShieldCheck}
+        label={t("moderation.enable")}
+        hint={t("moderation.enable_hint")}
+        enabled={config.enabled}
+        onToggle={(enabled) => updateModule("moderation", { enabled })}
+      >
+        <p className="hint">{t("moderation.who")}</p>
+        <Toggle
+          label={t("option.notify")}
+          hint={t("moderation.notify_hint")}
+          checked={config.notify}
+          onChange={(notify) => updateModule("moderation", { notify })}
+        />
+        <Toggle
+          label={t("option.require_reason")}
+          hint={t("moderation.require_reason_hint")}
+          checked={config.require_reason}
+          onChange={(require_reason) => updateModule("moderation", { require_reason })}
+        />
+      </Panel>
+      {config.enabled && (
+        <section className="panel penalties">
+          <h2>{t("moderation.penalties")}</h2>
+          <p className="hint">{t("moderation.penalties_hint")}</p>
+          <div>
+            {PENALTIES.map((name) => (
+              <Picker
+                key={name}
+                label={t(`option.${name}`)}
+                options={counts}
+                value={[config[name] === null ? NEVER : String(config[name])]}
+                placeholder={String(config[name] ?? "")}
+                onChange={([id]) =>
+                  updateModule("moderation", { [name]: id === NEVER ? null : Number(id) })
+                }
+              />
+            ))}
+            {config.timeout_at !== null && (
+              <Picker
+                label={t("option.timeout_minutes")}
+                options={TIMEOUT_MINUTES.map((minutes) => ({
+                  id: String(minutes),
+                  label: t(`duration.${minutes}`),
+                }))}
+                value={[String(config.timeout_minutes)]}
+                placeholder=""
+                onChange={([id]) =>
+                  updateModule("moderation", {
+                    timeout_minutes: Number(id) as (typeof TIMEOUT_MINUTES)[number],
+                  })
+                }
+              />
+            )}
+          </div>
+        </section>
+      )}
+      <Warnings guildId={detail.guild.id} />
     </>
   );
 }

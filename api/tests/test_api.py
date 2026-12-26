@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -15,7 +16,13 @@ from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
-from abbybot_api.permissions import ALL, POST_EMBEDS, channel_permissions, guild_permissions
+from abbybot_api.permissions import (
+    ALL,
+    NEEDED,
+    POST_EMBEDS,
+    channel_permissions,
+    guild_permissions,
+)
 from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
 from abbybot_core.deliveries import Delivery, DeliveryProblem
@@ -23,7 +30,7 @@ from abbybot_core.departures import Departure
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
 from abbybot_core.samples import SampleKind
-from abbybot_core.services import Actor, GuildSettings
+from abbybot_core.services import Actor, GuildSettings, WarningEntry
 from abbybot_core.status import BotStatus
 
 WEB = "http://localhost:5173"
@@ -125,6 +132,7 @@ class FakeBot:
         self.status: BotStatus | None = BotStatus(43)
         self.departure = Departure.LEFT
         self.departures: list[tuple[Any, ...]] = []
+        self.removed: list[tuple[int, int]] = []
 
     async def send(self, guild_id: int, user_id: int, kind: Any, locale: Any, config: Any) -> Any:
         self.asked.append((guild_id, user_id, kind))
@@ -138,6 +146,13 @@ class FakeBot:
     async def announce(self, status: BotStatus) -> None: ...
 
     async def withdraw(self) -> None: ...
+
+    async def latest(self, guild_id: int) -> list[WarningEntry]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return [WarningEntry(3, 2**60, "ryo", None, None, "spam", at)]
+
+    async def remove(self, guild_id: int, warning_id: int) -> None:
+        self.removed.append((guild_id, warning_id))
 
     async def leave(self, *request: Any) -> Departure:
         self.departures.append(request)
@@ -236,7 +251,7 @@ async def client(
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
         api = DiscordClient(settings, http)
-        bot = (abbybot,) * 4  # deliveries, samples, status and departures
+        bot = (abbybot,) * 5  # deliveries, samples, status, departures and warnings
         context = Context(settings, api, Directory(api, store), sessions, guilds, *bot)
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
@@ -336,7 +351,7 @@ async def test_guild_detail(logged_in: httpx.AsyncClient) -> None:
         "22": False,
         "21": True,
     }
-    assert detail["missing_permissions"] == ["manage_roles"]
+    assert detail["missing_permissions"] == [name for name in NEEDED if name != "view_audit_log"]
 
 
 async def test_guild_without_the_bot(logged_in: httpx.AsyncClient) -> None:
@@ -580,6 +595,29 @@ async def test_bot_status(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> Non
     assert (await logged_in.get("/api/status")).json() == {"online": True, "latency_ms": 43}
     abbybot.status = None
     assert (await logged_in.get("/api/status")).json() == {"online": False, "latency_ms": None}
+
+
+# --- moderation ----------------------------------------------------------------------------------
+
+
+async def test_warnings(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    (warning,) = (await logged_in.get(f"/api/guilds/{ADMIN}/warnings")).json()
+    assert (warning["id"], warning["user_id"]) == ("3", str(2**60))
+    assert (await logged_in.delete(f"/api/guilds/{ADMIN}/warnings/3")).status_code == 204
+    assert abbybot.removed == [(int(ADMIN), 3)]
+
+
+async def test_warnings_need_access(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    assert (await logged_in.get(f"/api/guilds/{PLAIN}/warnings")).status_code == 404
+    assert (await logged_in.delete(f"/api/guilds/{PLAIN}/warnings/3")).status_code == 404
+    assert abbybot.removed == []
+
+
+@pytest.mark.parametrize("change", [{"ban_at": 0}, {"ban_at": 21}, {"timeout_minutes": 7}])
+async def test_invalid_moderation(logged_in: httpx.AsyncClient, change: dict[str, int]) -> None:
+    url = f"/api/guilds/{ADMIN}/settings"
+    response = await logged_in.patch(url, json={"moderation": change})
+    assert response.status_code == 422
 
 
 # --- removing AbbyBot ----------------------------------------------------------------------------

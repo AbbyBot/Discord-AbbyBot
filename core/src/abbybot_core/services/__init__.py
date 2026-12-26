@@ -16,6 +16,7 @@ from abbybot_core.services.members import MemberService, SyncResult
 from abbybot_core.services.mentions import MentionReply, MentionService
 from abbybot_core.services.reactions import ReactionService
 from abbybot_core.services.users import UserService
+from abbybot_core.services.warnings import WarningEntry, WarningService
 from abbybot_core.signals import GuildSignals
 from abbybot_core.storage import Storage
 
@@ -27,6 +28,7 @@ class Services:
     mentions: MentionService
     users: UserService
     reactions: ReactionService
+    warnings: WarningService
     # Only when object storage and the job queue are available.
     images: ImageService | None = None
 
@@ -47,6 +49,7 @@ class Services:
             mentions=MentionService(database),
             users=UserService(database, cache),
             reactions=ReactionService(database),
+            warnings=WarningService(database),
             images=images,
         )
 
@@ -67,4 +70,6 @@ __all__ = [
     "Services",
     "SyncResult",
     "UserService",
+    "WarningEntry",
+    "WarningService",
 ]

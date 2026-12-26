@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   ScrollText,
+  ShieldCheck,
   SlidersHorizontal,
   Tags,
 } from "lucide-react";
@@ -34,6 +35,7 @@ import {
   GeneralSection,
   GoodbyeSection,
   LogsSection,
+  ModerationSection,
   type SectionProps,
   WelcomeSection,
 } from "./sections";
@@ -44,6 +46,7 @@ const SECTIONS = {
   welcome: WelcomeSection,
   goodbye: GoodbyeSection,
   autorole: AutoroleSection,
+  moderation: ModerationSection,
   logs: LogsSection,
   history: HistorySection,
 };
@@ -55,13 +58,14 @@ const SECTION_ICONS: Record<SectionName, LucideIcon> = {
   welcome: Hand,
   goodbye: DoorOpen,
   autorole: Tags,
+  moderation: ShieldCheck,
   logs: ScrollText,
   history: History,
 };
 
 const GROUPS: { title: Key | null; sections: SectionName[] }[] = [
   { title: null, sections: ["overview", "general"] },
-  { title: "group.members", sections: ["welcome", "goodbye", "autorole"] },
+  { title: "group.members", sections: ["welcome", "goodbye", "autorole", "moderation"] },
   { title: "group.activity", sections: ["logs", "history"] },
 ];
 
@@ -71,6 +75,7 @@ function activeSections({ modules }: Settings): Set<SectionName> {
   if (modules.welcome.enabled || modules.welcome.dm_enabled) active.add("welcome");
   if (modules.goodbye.enabled) active.add("goodbye");
   if (modules.autorole.enabled) active.add("autorole");
+  if (modules.moderation.enabled) active.add("moderation");
   const logs = Object.entries(modules).filter(([name]) => name.startsWith("log_"));
   if (logs.some(([, config]) => config.enabled)) active.add("logs");
   return active;

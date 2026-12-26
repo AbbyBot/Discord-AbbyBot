@@ -26,6 +26,15 @@ class NotParticipatingError(app_commands.CheckFailure):
     """The user opted out of AbbyBot, so commands do nothing for them."""
 
 
+class RefusedError(app_commands.AppCommandError):
+    """The command cannot do that. ``key`` is the message that explains why."""
+
+    def __init__(self, key: str, **params: Any) -> None:
+        super().__init__(key)
+        self.key = key
+        self.params = params
+
+
 @dataclass(frozen=True, slots=True)
 class ErrorReply:
     key: str
@@ -37,6 +46,8 @@ def classify(error: Exception) -> ErrorReply:
     """Which message a command error should produce (pure, so it is easy to test)."""
     if isinstance(error, app_commands.CommandInvokeError):
         error = error.original  # an exception raised by the command itself
+    if isinstance(error, RefusedError):
+        return ErrorReply(error.key, error.params)
     if isinstance(error, UserOptedOutError | NotParticipatingError):
         return ErrorReply("errors.opted_out")
     if isinstance(error, ImageTooLargeError):
@@ -73,7 +84,7 @@ async def handle_command_error(interaction: AbbyInteraction, error: Exception) -
         # Discord still lists a command this code no longer has (an old registration).
         log.warning(
             "Unknown command /%s used in guild %s: stale registration? "
-            "Run '@AbbyBot sync clear-global' (or 'sync clear' in that guild) to remove it.",
+            "Run '@AbbyBot sync' (or 'sync clear' in that guild) to remove it.",
             command,
             interaction.guild_id,
         )

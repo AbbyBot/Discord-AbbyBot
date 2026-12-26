@@ -5,6 +5,7 @@ import {
   Hand,
   Languages,
   type LucideIcon,
+  ShieldCheck,
   Sparkles,
   Tags,
   TriangleAlert,
@@ -17,9 +18,9 @@ import { GuildIcon } from "../components/Avatar";
 import { SyncButton } from "../components/SyncButton";
 import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
-import { LOG_ICONS, type SectionProps } from "./sections";
+import { LOG_ICONS, type SectionProps, useMissingForModeration } from "./sections";
 
-type Section = "general" | "welcome" | "goodbye" | "autorole" | "logs";
+type Section = "general" | "welcome" | "goodbye" | "autorole" | "moderation" | "logs";
 
 interface Row {
   key: string;
@@ -104,6 +105,14 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
           detail: autorole.enabled ? roles.join(", ") || t("overview.no_roles") : t("autorole.text"),
           on: autorole.enabled,
         },
+        {
+          key: "moderation",
+          section: "moderation",
+          icon: ShieldCheck,
+          name: t("section.moderation"),
+          detail: t("moderation.text"),
+          on: settings.modules.moderation.enabled,
+        },
       ],
     },
     {
@@ -146,6 +155,7 @@ function relativeTime(seconds: number, locale: string): string {
 function useIssues(detail: GuildDetail, settings: Settings, rows: Row[]) {
   const { t, locale } = useI18n();
   const issues: { key: string; section: Section; text: string }[] = [];
+  const missingForModeration = useMissingForModeration(detail);
   const { log_moderation, log_server, autorole } = settings.modules;
   const missing = (name: string) => detail.missing_permissions.includes(name);
   if (missing("view_audit_log") && (log_moderation.enabled || log_server.enabled)) {
@@ -153,6 +163,13 @@ function useIssues(detail: GuildDetail, settings: Settings, rows: Row[]) {
   }
   if (missing("manage_roles") && autorole.enabled) {
     issues.push({ key: "roles", section: "autorole", text: t("missing.manage_roles") });
+  }
+  if (missingForModeration && settings.modules.moderation.enabled) {
+    issues.push({
+      key: "moderation",
+      section: "moderation",
+      text: t("missing.moderation", { permissions: missingForModeration }),
+    });
   }
   for (const row of rows) {
     if (!row.on || !row.channel) continue;

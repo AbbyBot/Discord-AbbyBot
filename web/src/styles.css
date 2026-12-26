@@ -461,6 +461,53 @@ main .skeleton > .bone {
   font-weight: 600;
 }
 
+.penalties h2,
+.warnings h2 {
+  margin: 0 0 0.25rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.penalties > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.warnings {
+  margin-top: 2rem;
+}
+
+.warnings h2 {
+  margin-bottom: 0.75rem;
+}
+
+.warnings ul {
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+
+.warnings li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+}
+
+.warnings li + li {
+  border-top: 1px solid var(--line);
+}
+
+.warnings li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* --- fields --- */
 
 .field {

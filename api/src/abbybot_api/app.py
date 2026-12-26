@@ -32,7 +32,7 @@ from abbybot_core.departures import RedisDepartures
 from abbybot_core.errors import GuildNotRegisteredError
 from abbybot_core.requests import BotOfflineError
 from abbybot_core.samples import RedisSamples
-from abbybot_core.services import GuildService
+from abbybot_core.services import GuildService, WarningService
 from abbybot_core.signals import RedisGuildSignals
 from abbybot_core.status import RedisStatusBoard
 
@@ -76,6 +76,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     samples=RedisSamples(redis),
                     status=RedisStatusBoard(redis),
                     departures=RedisDepartures(redis),
+                    warnings=WarningService(database),
                 )
                 yield
         finally:

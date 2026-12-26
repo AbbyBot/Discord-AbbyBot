@@ -253,6 +253,7 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] Daily clean-up in the worker (`services/maintenance.py`): guilds left 30 days ago, users without guilds, image jobs. Bot status in the dashboard, Docker health check and a watchdog for freezes (`heartbeat.py`).
 - [x] Commands that use third-party APIs (`core/sources/`): `/anime`, `/manga`, `/character`, `/animal`, `/react` and `/weather`.
 - [x] Dashboard: remove AbbyBot from a server, with a goodbye message and an optional reason (`core/departures.py`).
+- [x] Moderation commands (`cogs/moderation.py`), with their rules and the latest warnings in the dashboard.
 
 ---
 

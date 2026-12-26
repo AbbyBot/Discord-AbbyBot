@@ -17,12 +17,14 @@ import discord
 from discord.ext import commands
 
 from abbybot_bot.bot import AbbyBot
+from abbybot_bot.ui.audit import read_reason
 from abbybot_bot.ui.bursts import EmbedOutbox
 from abbybot_bot.ui.channels import configured_channel
 from abbybot_bot.ui.convert import guild_info
 from abbybot_core.deliveries import Delivery
 from abbybot_core.guild_config import LogCategory, LogEvent
 from abbybot_core.i18n import t
+from abbybot_core.services import WarningEntry
 
 log = logging.getLogger(__name__)
 
@@ -215,13 +217,38 @@ class Logs(commands.Cog):
         title: str | None = None,
         until: dt.datetime | None = None,
     ) -> None:
+        me = self.bot.user
+        moderator, reason = read_reason(entry.user, entry.reason, me.id if me else None)
         fields: Fields = {
             "user": format_user(entry.target),
-            "moderator": format_user(entry.user),
+            "moderator": format_user(moderator),
             "until": format_time(until) if until else None,
-            "reason": discord.utils.escape_markdown(entry.reason) if entry.reason else None,
+            "reason": discord.utils.escape_markdown(reason) if reason else None,
         }
         await self._log(entry.guild, event, fields, title=title)
+
+    # Warnings only exist in AbbyBot: the moderation cog dispatches these two.
+
+    @commands.Cog.listener()
+    async def on_member_warned(
+        self, member: discord.Member, moderator: discord.Member, reason: str | None, count: int
+    ) -> None:
+        fields: Fields = {
+            "user": format_user(member),
+            "moderator": format_user(moderator),
+            "reason": discord.utils.escape_markdown(reason) if reason else None,
+            "warnings": str(count),
+        }
+        await self._log(member.guild, LogEvent.WARN, fields)
+
+    @commands.Cog.listener()
+    async def on_warning_removed(self, moderator: discord.Member, warning: WarningEntry) -> None:
+        fields: Fields = {
+            "user": f"<@{warning.user_id}> (`{warning.user_name}`)",
+            "moderator": format_user(moderator),
+            "reason": discord.utils.escape_markdown(warning.reason) if warning.reason else None,
+        }
+        await self._log(moderator.guild, LogEvent.WARN, fields, title="moderation_warn_removed")
 
     async def _log_server_change(self, entry: discord.AuditLogEntry) -> None:
         event, title = SERVER_ACTIONS[entry.action]

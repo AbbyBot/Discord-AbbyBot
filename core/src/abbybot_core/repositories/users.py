@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from abbybot_core.db.models import Member, MentionCounter, User
 from abbybot_core.repositories._util import chunks
 from abbybot_core.repositories.history import HistoryRepository
+from abbybot_core.repositories.warnings import WarningRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,11 +74,15 @@ class UserRepository:
         return bool(result.rowcount)  # type: ignore[attr-defined]
 
     async def opt_out(self, user_id: int) -> None:
-        """Stop participating and erase everything stored about the user except the choice."""
+        """Stop participating and erase everything stored about the user except the choice.
+
+        The warnings they received belong to the server that gave them, so they are kept.
+        """
         await self.ensure([UserInfo(id=user_id)])
         await self._session.execute(delete(Member).where(Member.user_id == user_id))
         await self._session.execute(delete(MentionCounter).where(MentionCounter.user_id == user_id))
         await HistoryRepository(self._session).forget_user(user_id)
+        await WarningRepository(self._session).forget_moderator(user_id)
         await self._session.execute(
             update(User)
             .where(User.id == user_id)

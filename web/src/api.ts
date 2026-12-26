@@ -80,10 +80,31 @@ export interface LogConfig {
   ignored_channel_ids: string[];
 }
 
+export interface ModerationConfig {
+  enabled: boolean;
+  notify: boolean;
+  require_reason: boolean;
+  /** Warnings from which each penalty applies. null = never */
+  timeout_at: number | null;
+  kick_at: number | null;
+  ban_at: number | null;
+  timeout_minutes: 10 | 60 | 1440 | 10080;
+}
+
+export interface Warning {
+  id: string;
+  user_id: string;
+  user_name: string;
+  moderator_name: string | null;
+  reason: string | null;
+  at: string;
+}
+
 export type Modules = {
   welcome: WelcomeConfig;
   goodbye: GoodbyeConfig;
   autorole: AutoroleConfig;
+  moderation: ModerationConfig;
 } & Record<`log_${LogCategory}`, LogConfig>;
 
 export interface Settings {
@@ -198,6 +219,9 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind, locale, settings }),
     }),
+  warnings: (id: string) => request<Warning[]>(`/guilds/${id}/warnings`),
+  removeWarning: (id: string, warning: string) =>
+    request<void>(`/guilds/${id}/warnings/${warning}`, { method: "DELETE" }),
   leave: (id: string, reason: string) =>
     request<{ announced: boolean }>(`/guilds/${id}/leave`, {
       method: "POST",
