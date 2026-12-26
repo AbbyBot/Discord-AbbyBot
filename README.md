@@ -45,6 +45,7 @@ AbbyBot is a self-sufficient Discord application for the management and entertai
 | `/weather` | everyone | Shows the weather of a city. |
 | `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban`, `/clear` | moderators | Moderation. Each command is for whoever has its Discord permission. |
 | `/birthday set \| remove \| upcoming` | everyone | Your birthday, and the next ones of the server. |
+| `/set_language` | administrators | Changes AbbyBot's language in the server, like the dashboard. |
 | `/image` | everyone | Applies an effect to an attached picture. |
 | `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
 | `@AbbyBot sync [global\|clear]` | bot owner | Repairs the slash commands, which are published by themselves. |

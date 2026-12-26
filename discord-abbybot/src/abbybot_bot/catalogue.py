@@ -28,6 +28,7 @@ GROUPS = {
     "birthdays": "everyday",
     "weather": "everyday",
     "general": "everyday",
+    "admin": "everyday",
     "privacy": "privacy",
 }
 

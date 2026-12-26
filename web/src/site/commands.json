@@ -282,6 +282,24 @@
     "permission": null
   },
   {
+    "name": "set_language",
+    "group": "everyday",
+    "params": [
+      {
+        "name": "language",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Change AbbyBot's language in this server.",
+      "es": "Cambia el idioma de AbbyBot en este servidor."
+    },
+    "permission": {
+      "en": "Administrator",
+      "es": "Administrador"
+    }
+  },
+  {
     "name": "timeout",
     "group": "moderation",
     "params": [

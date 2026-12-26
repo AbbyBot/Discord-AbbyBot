@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 EXTENSIONS = (
     "abbybot_bot.cogs.guild_sync",
     "abbybot_bot.cogs.general",
+    "abbybot_bot.cogs.admin",
     "abbybot_bot.cogs.fun",
     "abbybot_bot.cogs.anime",
     "abbybot_bot.cogs.pictures",

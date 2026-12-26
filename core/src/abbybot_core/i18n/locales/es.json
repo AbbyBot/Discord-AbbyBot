@@ -1,6 +1,7 @@
 {
   "errors": {
     "command_not_found": "Ese comando ya no está disponible. Discord puede tardar un momento en actualizar la lista de comandos.",
+    "administrators_only": "Solo el dueño y los administradores de este servidor pueden hacer eso.",
     "guild_only": "Este comando solo se puede usar dentro de un servidor.",
     "cooldown": "¡Calma! Vuelve a intentarlo en {seconds} segundos.",
     "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde.",
@@ -9,6 +10,7 @@
     "service_unavailable": "{service} no responde en este momento. Inténtalo de nuevo en un rato."
   },
   "commands": {
+    "set_language": "Cambia el idioma de AbbyBot en este servidor.",
     "help": "Muestra la lista de comandos disponibles.",
     "ping": "Revisa la latencia de AbbyBot.",
     "code": "Envía un fragmento de código bien formateado.",
@@ -37,6 +39,9 @@
     "birthday_set": "Dile a AbbyBot cuándo es tu cumpleaños.",
     "birthday_remove": "Haz que AbbyBot olvide tu cumpleaños.",
     "birthday_upcoming": "Mira los próximos cumpleaños de este servidor."
+  },
+  "admin": {
+    "language_set": "¡Listo! Desde ahora hablaré en español en este servidor."
   },
   "help": {
     "title": "Ayuda",
@@ -188,6 +193,7 @@
     }
   },
   "params": {
+    "language": "El nuevo idioma",
     "search_name": "Nombre, en cualquier idioma",
     "animal": "Qué animal",
     "action": "Qué haces",
@@ -399,6 +405,7 @@
       "someone": "Alguien de la moderación"
     },
     "permission": {
+      "administrator": "Administrador",
       "moderate_members": "Aislar temporalmente a miembros",
       "kick_members": "Expulsar miembros",
       "ban_members": "Banear miembros",
