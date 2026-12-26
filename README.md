@@ -26,7 +26,7 @@ AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl
 
 - **Slash commands** for everything, with names and descriptions translated to the user's Discord language.
 - **Events:** AbbyBot reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted.
-- **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions.
+- **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions, or to remove her from the server.
 - **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
 - **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in. The only exception is a server's moderation log (bans, kicks, timeouts). Message logs never include the text of a message.
 
@@ -36,9 +36,13 @@ AbbyBot is a Discord application designed by <a href="https://reyesandfriends.cl
 | `/ping` | everyone | Shows the bot latency. |
 | `/code` | everyone | Posts a formatted code block from a form. |
 | `/rockpaperscissors` | everyone | Plays rock, paper, scissors with AbbyBot. |
+| `/anime`, `/manga`, `/character` | everyone | Looks them up on AniList. |
+| `/animal` | everyone | Shows a random photo of a cat or a dog. |
+| `/react` | everyone | Reacts with an anime GIF, alone or to someone. |
+| `/weather` | everyone | Shows the weather of a city. |
 | `/image` | everyone | Applies an effect to an attached picture. |
 | `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
-| `@AbbyBot sync [global\|here\|clear\|clear-global]` | bot owner | Syncs slash commands. |
+| `@AbbyBot sync [global\|clear]` | bot owner | Repairs the slash commands, which are published by themselves. |
 
 ## Architecture
 

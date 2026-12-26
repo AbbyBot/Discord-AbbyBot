@@ -11,7 +11,7 @@ BASE_ENV = {
 
 @pytest.fixture
 def env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
-    for name in ("DEV_GUILD_ID", "EMOJIS", "SYNC_COMMANDS"):
+    for name in ("EMOJIS", "WEB_URL"):
         monkeypatch.delenv(name, raising=False)
     for name, value in BASE_ENV.items():
         monkeypatch.setenv(name, value)
@@ -25,22 +25,18 @@ def load() -> BotSettings:
 def test_defaults(env: pytest.MonkeyPatch) -> None:
     settings = load()
     assert settings.discord_token.get_secret_value() == "token"
-    assert settings.dev_guild_id is None
-    assert settings.sync_commands is False
     assert settings.emojis == []
 
 
-def test_parses_emojis_and_dev_guild(env: pytest.MonkeyPatch) -> None:
+def test_parses_emojis(env: pytest.MonkeyPatch) -> None:
     env.setenv("EMOJIS", " <:a:1>, <:b:2> ,, ")
-    env.setenv("DEV_GUILD_ID", "1234")
     settings = load()
     assert settings.emojis == ["<:a:1>", "<:b:2>"]
-    assert settings.dev_guild_id == 1234
 
 
-def test_blank_dev_guild_is_none(env: pytest.MonkeyPatch) -> None:
-    env.setenv("DEV_GUILD_ID", "")
-    assert load().dev_guild_id is None
+def test_blank_web_url_is_none(env: pytest.MonkeyPatch) -> None:
+    env.setenv("WEB_URL", "")
+    assert load().web_url is None
 
 
 @pytest.mark.parametrize("token", ["", "   "])

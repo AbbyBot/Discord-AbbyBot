@@ -11,6 +11,7 @@ from discord.ext import commands
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from abbybot_bot.commands_sync import publish_if_changed
 from abbybot_bot.config import BotSettings
 from abbybot_bot.heartbeat import Heartbeat
 from abbybot_bot.ui.context import AbbyInteraction
@@ -41,6 +42,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.greetings",
     "abbybot_bot.cogs.logs",
     "abbybot_bot.cogs.samples",
+    "abbybot_bot.cogs.departures",
     "abbybot_bot.cogs.owner",
 )
 # Loaded only when object storage and the job queue are reachable.
@@ -120,9 +122,9 @@ class AbbyBot(commands.AutoShardedBot):
         self.settings = settings
         self.cache = MemoryCache()
         # Connects when first used. Short timeouts: results are recorded while handling events.
-        self._redis = Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
-        self.deliveries: Deliveries = RedisDeliveries(self._redis)
-        self.heartbeat = Heartbeat(self, RedisStatusBoard(self._redis))
+        self.redis = Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
+        self.deliveries: Deliveries = RedisDeliveries(self.redis)
+        self.heartbeat = Heartbeat(self, RedisStatusBoard(self.redis))
         self._external_http = httpx.AsyncClient()
         self._external_cache = MemoryCache(max_entries=2_000)
 
@@ -145,7 +147,7 @@ class AbbyBot(commands.AutoShardedBot):
             await self.load_extension(extension)
         log.info("Loaded %d extensions", len(extensions))
 
-        await self.sync_commands_on_startup()
+        await publish_if_changed(self.tree, self.redis)
         self.heartbeat.start()
 
     def external_api(
@@ -187,27 +189,6 @@ class AbbyBot(commands.AutoShardedBot):
                 log.warning("Not listening for dashboard changes (%s), retrying", error)
             await asyncio.sleep(SIGNALS_RETRY_DELAY)
 
-    async def sync_commands_on_startup(self) -> None:
-        """Sync slash commands if configured. A failed sync is logged, never fatal."""
-        try:
-            if self.settings.dev_guild_id is not None:
-                guild = discord.Object(id=self.settings.dev_guild_id)
-                self.tree.copy_global_to(guild=guild)
-                synced = await self.tree.sync(guild=guild)
-                log.info("Synced %d commands to dev guild %s", len(synced), guild.id)
-            elif self.settings.sync_commands:
-                synced = await self.tree.sync()
-                log.info("Synced %d commands globally", len(synced))
-        except discord.Forbidden:
-            log.error(
-                "Could not sync commands to DEV_GUILD_ID=%s (403 Missing Access). Check that it "
-                "is a server ID (not a channel ID), that AbbyBot is in that server, and that it "
-                "was invited with the 'applications.commands' scope.",
-                self.settings.dev_guild_id,
-            )
-        except discord.HTTPException:
-            log.exception("Could not sync slash commands")
-
     async def on_ready(self) -> None:
         # May fire several times (reconnects): never do one-time setup here.
         assert self.user is not None
@@ -219,7 +200,7 @@ class AbbyBot(commands.AutoShardedBot):
             self.signals_task.cancel()
         await super().close()
         await self._external_http.aclose()
-        await self._redis.aclose()
+        await self.redis.aclose()
         if self.queue is not None:
             await self.queue.close()
         if self.storage is not None:

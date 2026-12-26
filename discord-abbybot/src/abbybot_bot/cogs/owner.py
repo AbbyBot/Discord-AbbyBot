@@ -3,10 +3,10 @@
 import logging
 from typing import Literal
 
-import discord
 from discord.ext import commands
 
 from abbybot_bot.bot import AbbyBot
+from abbybot_bot.commands_sync import publish
 
 log = logging.getLogger(__name__)
 
@@ -22,33 +22,23 @@ class Owner(commands.Cog):
     async def sync(
         self,
         ctx: commands.Context[AbbyBot],
-        scope: Literal["global", "here", "clear", "clear-global"] = "global",
+        scope: Literal["global", "clear"] = "global",
     ) -> None:
-        """Sync slash commands.
+        """Slash commands are published at startup when they change. This is for repairs.
 
-        - ``global``: register the current commands everywhere (takes a while to propagate).
-        - ``here``: copy them to this guild only (instant; for testing).
-        - ``clear``: remove this guild's copies.
-        - ``clear-global``: remove every global command, including stale ones from old
-          versions. Guild copies keep working; restart before syncing globally again.
+        - ``global``: publish them everywhere now, replacing the ones Discord has.
+        - ``clear``: remove the copies that only exist in this server, which show up twice.
         """
         if scope == "global":
-            synced = await self.bot.tree.sync()
-        elif scope == "clear-global":
-            self.bot.tree.clear_commands(guild=None)
-            synced = await self.bot.tree.sync()
+            count = await publish(self.bot.tree, self.bot.redis)
+            await ctx.reply(f"Published {count} commands to every server.")
         elif ctx.guild is None:
-            await ctx.reply("`here` and `clear` only work inside a server.")
-            return
+            await ctx.reply("`clear` only works inside a server.")
         else:
-            guild = discord.Object(id=ctx.guild.id)
-            if scope == "here":
-                self.bot.tree.copy_global_to(guild=guild)
-            else:
-                self.bot.tree.clear_commands(guild=guild)
-            synced = await self.bot.tree.sync(guild=guild)
-        log.info("Owner sync (%s): %d commands", scope, len(synced))
-        await ctx.reply(f"Synced {len(synced)} command(s) ({scope}).")
+            self.bot.tree.clear_commands(guild=ctx.guild)
+            await self.bot.tree.sync(guild=ctx.guild)
+            await ctx.reply("Removed this server's own copies of the commands.")
+        log.info("Owner sync: %s", scope)
 
 
 async def setup(bot: AbbyBot) -> None:

@@ -129,6 +129,16 @@ textarea {
   color: var(--hair);
 }
 
+.notice.done {
+  border-color: #2f7a5a;
+  background: #14302f;
+  color: var(--text);
+}
+
+.notice.done svg {
+  color: var(--online);
+}
+
 .notice svg {
   margin-top: 0.1rem;
 }
@@ -196,6 +206,16 @@ textarea {
 
 .button.danger:hover {
   background: rgb(255 157 157 / 0.12);
+}
+
+.button.destructive {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #2a0d12;
+}
+
+.button.destructive:hover {
+  background: #ffbcbc;
 }
 
 .button:disabled {
@@ -389,6 +409,56 @@ main .skeleton > .bone {
   align-items: center;
   gap: 0.7rem;
   padding: 0.3rem 0.75rem;
+}
+
+.dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.dialog::backdrop {
+  background: rgb(8 14 31 / 0.75);
+}
+
+.dialog h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.dialog textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--night);
+  color: var(--text);
+  resize: vertical;
+}
+
+.dialog .actions {
+  justify-content: flex-end;
+}
+
+.dialog .problem {
+  margin: 0;
+}
+
+.remove-bot h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 /* --- fields --- */

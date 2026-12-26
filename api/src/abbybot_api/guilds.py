@@ -5,7 +5,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from abbybot_api.deps import (
     Context,
@@ -27,6 +27,7 @@ from abbybot_api.permissions import (
 )
 from abbybot_api.profiles import BotOut, ProfileOut, bot_from_member
 from abbybot_core.deliveries import Delivery, DeliveryProblem
+from abbybot_core.departures import MAX_REASON_LENGTH, Departure
 from abbybot_core.guild_config import (
     MAX_AUTOROLES,
     MAX_MESSAGE_LENGTH,
@@ -117,6 +118,7 @@ class MetaOut(BaseModel):
     default_messages: dict[str, dict[str, str]]
     max_message_length: int
     max_autoroles: int
+    max_reason_length: int
     sync_cooldown: int  # seconds
 
 
@@ -161,6 +163,16 @@ class TestIn(BaseModel):
     settings: SettingsPatch
 
 
+class LeaveIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str | None = Field(None, max_length=MAX_REASON_LENGTH)
+
+
+class LeaveOut(BaseModel):
+    announced: bool  # whether AbbyBot found a channel to say it
+
+
 class HistoryOut(BaseModel):
     id: int
     user_name: str | None
@@ -191,6 +203,7 @@ async def meta(context: ContextDep) -> MetaOut:
         },
         max_message_length=MAX_MESSAGE_LENGTH,
         max_autoroles=MAX_AUTOROLES,
+        max_reason_length=MAX_REASON_LENGTH,
         sync_cooldown=SYNC_COOLDOWN,
     )
 
@@ -372,6 +385,23 @@ async def send_test(
     )
     if result is not Delivery.SENT:
         raise HTTPException(409, f"test_{'dm_closed' if dm else result.value}")
+
+
+@router.post("/guilds/{guild_id}/leave")
+async def leave_guild(
+    context: ContextDep, login: LoginDep, guild: GuildDep, guild_id: int, body: LeaveIn
+) -> LeaveOut:
+    """Have AbbyBot say who removes her, and why, and leave the server."""
+    # Not something for a former administrator, so the copy of their servers is not enough.
+    find_guild(await configurable_guilds(context, login, refresh=True), guild_id)
+    await _active_settings(context, guild_id)
+    result = await context.departures.leave(
+        guild_id, int(login.session.user_id), login.session.username, body.reason or None
+    )
+    if result is Departure.FAILED:
+        raise HTTPException(409, "leave_failed")
+    await context.directory.forget_guild(guild_id)
+    return LeaveOut(announced=result is Departure.LEFT)
 
 
 async def _check_targets(context: Context, guild_id: int, modules: dict[str, BaseModel]) -> None:

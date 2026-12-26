@@ -328,5 +328,11 @@
       "showers": "showers",
       "storm": "thunderstorm"
     }
+  },
+  "departure": {
+    "title": "Goodbye, everyone",
+    "text": "{user} removed me from this server through the dashboard. Thank you for having me!",
+    "reason": "Reason",
+    "someone": "An administrator"
   }
 }

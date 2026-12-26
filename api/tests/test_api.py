@@ -19,6 +19,7 @@ from abbybot_api.permissions import ALL, POST_EMBEDS, channel_permissions, guild
 from abbybot_api.profiles import profile_from_user
 from abbybot_api.sessions import Session
 from abbybot_core.deliveries import Delivery, DeliveryProblem
+from abbybot_core.departures import Departure
 from abbybot_core.guild_config import GuildConfig
 from abbybot_core.i18n import Locale
 from abbybot_core.samples import SampleKind
@@ -122,6 +123,8 @@ class FakeBot:
         self.asked: list[tuple[int, int, SampleKind]] = []
         self.failing = {"welcome", "goodbye"}
         self.status: BotStatus | None = BotStatus(43)
+        self.departure = Departure.LEFT
+        self.departures: list[tuple[Any, ...]] = []
 
     async def send(self, guild_id: int, user_id: int, kind: Any, locale: Any, config: Any) -> Any:
         self.asked.append((guild_id, user_id, kind))
@@ -135,6 +138,10 @@ class FakeBot:
     async def announce(self, status: BotStatus) -> None: ...
 
     async def withdraw(self) -> None: ...
+
+    async def leave(self, *request: Any) -> Departure:
+        self.departures.append(request)
+        return self.departure
 
     async def problems(self, guild_id: int) -> list[DeliveryProblem]:
         return [DeliveryProblem(m, Delivery.FORBIDDEN, 1.0) for m in sorted(self.failing)]
@@ -229,7 +236,7 @@ async def client(
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
         api = DiscordClient(settings, http)
-        bot = (abbybot, abbybot, abbybot)  # deliveries, samples and status
+        bot = (abbybot,) * 4  # deliveries, samples, status and departures
         context = Context(settings, api, Directory(api, store), sessions, guilds, *bot)
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
@@ -573,6 +580,47 @@ async def test_bot_status(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> Non
     assert (await logged_in.get("/api/status")).json() == {"online": True, "latency_ms": 43}
     abbybot.status = None
     assert (await logged_in.get("/api/status")).json() == {"online": False, "latency_ms": None}
+
+
+# --- removing AbbyBot ----------------------------------------------------------------------------
+
+LEAVE_URL = f"/api/guilds/{ADMIN}/leave"
+
+
+async def test_leave(
+    logged_in: httpx.AsyncClient, abbybot: FakeBot, discord: Discord, store: MemoryStore
+) -> None:
+    await logged_in.get(f"/api/guilds/{ADMIN}")
+    discord.calls.clear()
+    store.age(10)
+    response = await logged_in.post(LEAVE_URL, json={"reason": "  Too loud "})
+    assert response.json() == {"announced": True}
+    assert abbybot.departures == [(int(ADMIN), 7, "marie", "Too loud")]
+    assert discord.calls == ["/users/@me/guilds"]  # access is checked again, not remembered
+    assert f"guild:{ADMIN}" not in store.values
+
+    abbybot.departure = Departure.LEFT_SILENTLY
+    response = await logged_in.post(LEAVE_URL, json={"reason": " "})
+    assert response.json() == {"announced": False}
+    assert abbybot.departures[-1][-1] is None
+
+
+async def test_leave_is_only_for_administrators(
+    logged_in: httpx.AsyncClient, abbybot: FakeBot
+) -> None:
+    for guild_id in (PLAIN, NO_BOT):
+        assert (await logged_in.post(f"/api/guilds/{guild_id}/leave", json={})).status_code == 404
+    too_long = await logged_in.post(LEAVE_URL, json={"reason": "x" * 301})
+    assert too_long.status_code == 422
+    foreign = await logged_in.post(LEAVE_URL, json={}, headers={"Origin": "https://evil.example"})
+    assert foreign.status_code == 403
+    assert abbybot.departures == []
+
+
+async def test_failed_leave(logged_in: httpx.AsyncClient, abbybot: FakeBot) -> None:
+    abbybot.departure = Departure.FAILED
+    response = await logged_in.post(LEAVE_URL, json={})
+    assert (response.status_code, response.json()["detail"]) == (409, "leave_failed")
 
 
 # --- permissions and static files ----------------------------------------------------------------

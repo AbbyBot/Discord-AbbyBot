@@ -24,6 +24,7 @@ import {
 } from "../components/fields";
 import { MessageEditor } from "../components/MessageEditor";
 import { Picker } from "../components/Picker";
+import { RemoveBot } from "../components/RemoveBot";
 import { TestButton } from "../components/TestButton";
 import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
@@ -84,7 +85,7 @@ function Panel({
   );
 }
 
-export function GeneralSection({ settings, update }: SectionProps) {
+export function GeneralSection({ detail, settings, update }: SectionProps) {
   const { t } = useI18n();
   const { meta } = useSession();
   return (
@@ -114,6 +115,7 @@ export function GeneralSection({ settings, update }: SectionProps) {
           onChange={(events_enabled) => update({ events_enabled })}
         />
       </section>
+      <RemoveBot guild={detail.guild} />
     </>
   );
 }

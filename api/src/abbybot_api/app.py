@@ -28,8 +28,10 @@ from abbybot_api.snapshots import RedisSnapshotStore
 from abbybot_core.cache import NullCache
 from abbybot_core.db import Database
 from abbybot_core.deliveries import RedisDeliveries
+from abbybot_core.departures import RedisDepartures
 from abbybot_core.errors import GuildNotRegisteredError
-from abbybot_core.samples import BotOfflineError, RedisSamples
+from abbybot_core.requests import BotOfflineError
+from abbybot_core.samples import RedisSamples
 from abbybot_core.services import GuildService
 from abbybot_core.signals import RedisGuildSignals
 from abbybot_core.status import RedisStatusBoard
@@ -73,6 +75,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     deliveries=RedisDeliveries(redis),
                     samples=RedisSamples(redis),
                     status=RedisStatusBoard(redis),
+                    departures=RedisDepartures(redis),
                 )
                 yield
         finally:

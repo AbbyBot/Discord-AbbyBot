@@ -209,7 +209,7 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 ### Phase 3: Bot shell
 - [x] `AbbyBot(AutoShardedBot)`: creates the services in `setup_hook`, loads cogs as extensions, disposes the engine in `close()` (fixes B3, B4, B16).
 - [x] Minimal intents: `guilds`, `members`, `guild_messages` (`message_content` only if needed).
-- [x] Command sync policy: sync to a `DEV_GUILD_ID` during development, global sync only behind a flag or owner command.
+- [x] Command sync policy: published globally at startup, only when they changed (`commands_sync.py`).
 - [x] `ui/`: `abby_embed`, `@admin_only`, `@guild_only`, guild context resolver, global error handler (fixes B5, B6).
 - [x] Remove `schedule` and the restart hack.
 
@@ -252,6 +252,7 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 - [x] Dashboard: "send a test" for greetings and logs (`core/samples.py`), failed deliveries under *Needs attention* (`core/deliveries.py`), change history (`settings_changes`).
 - [x] Daily clean-up in the worker (`services/maintenance.py`): guilds left 30 days ago, users without guilds, image jobs. Bot status in the dashboard, Docker health check and a watchdog for freezes (`heartbeat.py`).
 - [x] Commands that use third-party APIs (`core/sources/`): `/anime`, `/manga`, `/character`, `/animal`, `/react` and `/weather`.
+- [x] Dashboard: remove AbbyBot from a server, with a goodbye message and an optional reason (`core/departures.py`).
 
 ---
 
@@ -261,6 +262,5 @@ Every phase leaves the bot runnable and ends in its own commit or PR.
 2. Phases 0 → 1 → 2 → 3 run in order. Phase 4 is done cog by cog, with each cog tested on a dev server. Phase 5 can start once Phase 3 is done.
 
 **Risks**
-- **Slash command changes need a re-sync:** global syncs can take a while to show up. Mitigation: use `DEV_GUILD_ID` during development and sync globally once at release.
 - **Async ORM pitfalls** (lazy loading, sessions shared across tasks). Mitigation: rule 7, one session per unit of work, and repository tests.
 - **Scope creep:** the dashboard and API are explicitly out of scope until Phase 7.

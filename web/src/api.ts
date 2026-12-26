@@ -127,6 +127,7 @@ export interface Meta {
   default_messages: Record<Locale, { welcome: string; goodbye: string; dm: string }>;
   max_message_length: number;
   max_autoroles: number;
+  max_reason_length: number;
   sync_cooldown: number;
 }
 
@@ -196,6 +197,12 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind, locale, settings }),
+    }),
+  leave: (id: string, reason: string) =>
+    request<{ announced: boolean }>(`/guilds/${id}/leave`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
     }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 };

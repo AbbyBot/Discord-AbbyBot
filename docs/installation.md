@@ -27,7 +27,6 @@ cp .env.example .env
 | Variable | Required | Description |
 |---|---|---|
 | `DISCORD_TOKEN` | yes | Bot token. |
-| `DEV_GUILD_ID` | no | **Server** ID (not a channel ID) where slash commands are synced instantly at startup. Leave empty in production. |
 | `EMOJIS` | no | Comma-separated custom emojis AbbyBot uses at random, e.g. `<:name:123>,<:other:456>`. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | for the dashboard | OAuth2 credentials of the application. |
 | `WEB_URL` | no | Address where users open the dashboard, without a trailing slash (default `http://localhost:5173`). The login redirect is built from it, and `/help` shows it. With Docker, use `DOCKER_WEB_URL` instead. |
@@ -78,11 +77,13 @@ If a local PostgreSQL or Redis already uses port 5432 or 6379, either skip that 
 
 ### Slash commands
 
-With `DEV_GUILD_ID` set, commands are synced to that server on every start and show up immediately. Global sync is manual, from Discord, by the bot owner:
+AbbyBot publishes her commands by herself when she starts, but only if they changed. They are global: every server gets them, also the ones that add her later. If a new command does not show up, reload Discord (Ctrl+R).
+
+The bot owner can repair them from Discord:
 
 ```text
-@AbbyBot sync global        # publish commands everywhere (may take a while to appear)
-@AbbyBot sync clear-global  # remove stale global commands (e.g. from an older version)
+@AbbyBot sync        # publish the commands again now
+@AbbyBot sync clear  # remove copies that only exist in this server (commands shown twice)
 ```
 
 ### Checks
@@ -116,7 +117,7 @@ Review the generated file in `database/migrations/versions/` before committing i
 docker compose --profile app up -d --build
 ```
 
-This starts PostgreSQL, Redis and S3 storage, runs the migrations and the seed once, then starts the bot, the worker and the dashboard at <http://localhost:8080>. Inside the containers the database, Redis and storage URLs point to the compose services, so only `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` (and optionally `DEV_GUILD_ID`, `EMOJIS`, `LOG_LEVEL`) matter from `.env`.
+This starts PostgreSQL, Redis and S3 storage, runs the migrations and the seed once, then starts the bot, the worker and the dashboard at <http://localhost:8080>. Inside the containers the database, Redis and storage URLs point to the compose services, so only `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` (and optionally `EMOJIS`, `LOG_LEVEL`) matter from `.env`.
 
 ```bash
 docker compose --profile app logs -f bot worker   # follow the logs

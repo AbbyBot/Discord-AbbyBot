@@ -5,11 +5,12 @@ from typing import Any
 
 import pytest
 
-from abbybot_core import samples as samples_module
+from abbybot_core import requests as requests_module
 from abbybot_core.deliveries import Delivery, RedisDeliveries
 from abbybot_core.guild_config import GoodbyeConfig
 from abbybot_core.i18n import Locale
-from abbybot_core.samples import BotOfflineError, RedisSamples, SampleKind, SampleRequest
+from abbybot_core.requests import BotOfflineError
+from abbybot_core.samples import RedisSamples, SampleKind, SampleRequest
 
 
 class FakeRedis:
@@ -89,7 +90,7 @@ async def test_sample_round_trip() -> None:
 
 @pytest.mark.parametrize("listeners", [0, 1])  # not connected, or connected but silent
 async def test_offline_bot(listeners: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(samples_module, "ANSWER_TIMEOUT", 0)
+    monkeypatch.setattr(requests_module, "ANSWER_TIMEOUT", 0)
     redis: Any = FakeRedis()
     redis.listeners = listeners
     with pytest.raises(BotOfflineError):

@@ -99,6 +99,9 @@ class Directory:
         )
         return data
 
+    async def forget_guild(self, guild_id: int) -> None:
+        await self._store.delete(f"guild:{guild_id}")
+
     async def claim_sync(self, user_id: str) -> int:
         """0 if the user may sync now; otherwise the seconds left to wait."""
         return await self._store.claim(f"sync:{user_id}", SYNC_COOLDOWN)

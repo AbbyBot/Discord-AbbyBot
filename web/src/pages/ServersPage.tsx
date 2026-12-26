@@ -1,8 +1,10 @@
-import { Plus, Settings2 } from "lucide-react";
-import { Link } from "react-router";
+import { CircleCheck, Plus, Settings2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { api, type Guild } from "../api";
 import { GuildIcon } from "../components/Avatar";
+import type { RemovedFrom } from "../components/RemoveBot";
 import { Shell } from "../components/Shell";
 import { SyncButton } from "../components/SyncButton";
 import { guildBannerUrl } from "../cdn";
@@ -52,7 +54,19 @@ function GuildCard({ guild }: { guild: Guild }) {
   );
 }
 
+/** Set when coming from removing AbbyBot. Forgotten by the browser, so a reload does not repeat it. */
+function useRemovedFrom(): RemovedFrom | null {
+  const { state } = useLocation() as { state: { removed?: RemovedFrom } | null };
+  const navigate = useNavigate();
+  const [removed] = useState(state?.removed ?? null);
+  useEffect(() => {
+    if (state?.removed) navigate(".", { replace: true, state: null });
+  }, [state, navigate]);
+  return removed;
+}
+
 export function ServersPage() {
+  const removed = useRemovedFrom();
   const { t } = useI18n();
   const { guilds, meta, updateAccount } = useSession();
   const groups = [
@@ -62,6 +76,12 @@ export function ServersPage() {
 
   return (
     <Shell>
+      {removed && (
+        <p className="notice done" role="status">
+          <CircleCheck size={20} />
+          {t(removed.announced ? "remove.done" : "remove.done_silently", { server: removed.name })}
+        </p>
+      )}
       <header className="section-heading with-action">
         <h1>{t("servers.title")}</h1>
         <p className="muted">{t(guilds.length ? "servers.text" : "servers.empty")}</p>

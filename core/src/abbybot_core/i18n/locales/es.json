@@ -328,5 +328,11 @@
       "showers": "chubascos",
       "storm": "tormenta eléctrica"
     }
+  },
+  "departure": {
+    "title": "Adiós a todos",
+    "text": "{user} me sacó de este servidor desde el panel. ¡Gracias por recibirme!",
+    "reason": "Motivo",
+    "someone": "Alguien de la administración"
   }
 }

@@ -7,6 +7,7 @@ import pytest
 from discord import app_commands
 
 from abbybot_bot.bot import EXTENSIONS, IMAGE_EXTENSION, OPT_OUT_ALLOWED_COMMANDS, AbbyBot
+from abbybot_bot.commands_sync import publish_if_changed
 from abbybot_bot.config import BotSettings
 from abbybot_bot.ui.errors import NotParticipatingError
 from abbybot_core.i18n import Locale, messages
@@ -22,32 +23,48 @@ def make_bot(**overrides: Any) -> AbbyBot:
     return AbbyBot(settings)
 
 
-async def test_failed_dev_guild_sync_is_logged_not_raised(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+class FakeRedis:
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
+
+    async def get(self, key: str) -> bytes | None:
+        return self.values[key].encode() if key in self.values else None
+
+    async def set(self, key: str, value: str, ex: int) -> None:
+        self.values[key] = value
+
+
+async def test_commands_are_published_only_when_they_change(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    bot = make_bot(dev_guild_id=123)
+    bot, redis, published = await _loaded_bot(), FakeRedis(), []
 
-    async def forbidden(**_: Any) -> list[Any]:
-        response: Any = SimpleNamespace(status=403, reason="Forbidden")
-        raise discord.Forbidden(response, {"code": 50001, "message": "Missing Access"})
-
-    monkeypatch.setattr(bot.tree, "sync", forbidden)
-    with caplog.at_level(logging.ERROR):
-        await bot.sync_commands_on_startup()
-    assert "DEV_GUILD_ID=123" in caplog.text
-
-
-async def test_no_sync_without_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
-    bot = make_bot()
-    calls: list[Any] = []
-
-    async def record(**kwargs: Any) -> list[Any]:
-        calls.append(kwargs)
+    async def sync(*, guild: Any = None) -> list[Any]:
+        published.append(guild)
         return []
 
-    monkeypatch.setattr(bot.tree, "sync", record)
-    await bot.sync_commands_on_startup()
-    assert calls == []
+    monkeypatch.setattr(bot.tree, "sync", sync)
+    for _ in range(2):
+        await publish_if_changed(bot.tree, redis)  # type: ignore[arg-type]
+    assert published == [None]  # once, and for every server
+    bot.tree.remove_command("ping")
+    await publish_if_changed(bot.tree, redis)  # type: ignore[arg-type]
+    assert published == [None, None]
+
+
+async def test_a_failed_publication_is_logged_and_tried_again(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    bot, redis = make_bot(), FakeRedis()
+
+    async def fail() -> list[Any]:
+        response: Any = SimpleNamespace(status=500, reason="Down")
+        raise discord.HTTPException(response, "down")
+
+    monkeypatch.setattr(bot.tree, "sync", fail)
+    with caplog.at_level(logging.ERROR):
+        await publish_if_changed(bot.tree, redis)  # type: ignore[arg-type]
+    assert "Could not publish" in caplog.text and not redis.values
 
 
 async def _loaded_bot() -> AbbyBot:
