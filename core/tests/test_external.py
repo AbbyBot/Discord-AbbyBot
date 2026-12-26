@@ -8,7 +8,12 @@ import pytest
 
 from abbybot_core import external
 from abbybot_core.cache import MemoryCache
-from abbybot_core.errors import ExternalNotFoundError, ExternalUnavailableError
+from abbybot_core.error_reports import describe_error
+from abbybot_core.errors import (
+    ExternalNotFoundError,
+    ExternalRejectedError,
+    ExternalUnavailableError,
+)
 from abbybot_core.external import ExternalApi
 
 
@@ -118,3 +123,16 @@ async def test_keys_do_not_reach_the_log(
     with caplog.at_level(logging.WARNING), pytest.raises(ExternalUnavailableError):
         await api.get_json("/cat", {"api_key": "hunter2"})
     assert "Cats failed" in caplog.text and "hunter2" not in caplog.text
+
+
+async def test_a_rejection_is_reported_without_the_question(
+    api: ExternalApi, service: Service, caplog: pytest.LogCaptureFixture
+) -> None:
+    service.reply = lambda: httpx.Response(403)
+    with pytest.raises(ExternalUnavailableError):
+        await api.get_json("/cat", {"q": "marie"})
+    (record,) = caplog.records
+    assert record.exc_info and isinstance(record.exc_info[1], ExternalRejectedError)
+    report = describe_error(record.exc_info[1], source="bot", place=record.__dict__["place"])
+    assert (report.place, report.detail) == ("Cats", "HTTP 403")
+    assert "marie" not in caplog.text + repr(report)

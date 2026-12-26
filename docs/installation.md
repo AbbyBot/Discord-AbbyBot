@@ -31,6 +31,8 @@ cp .env.example .env
 | `EMOJIS` | no | Comma-separated custom emojis AbbyBot uses at random, e.g. `<:name:123>,<:other:456>`. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | for the dashboard | OAuth2 credentials of the application. |
 | `WEB_URL` | no | Address where users open the dashboard, without a trailing slash (default `http://localhost:5173`). The login redirect is built from it, and `/help` shows it. With Docker, use `DOCKER_WEB_URL` instead. |
+| `ALERTS_WEBHOOK_URL` | no | Webhook of a private Discord channel for the [alerts](#alerts). Whoever has it can write in the channel: treat it like a password. |
+| `ALERTS_LANGUAGE` | no | Language of the alerts: `en` (default) or `es`. |
 | `DATABASE_URL` | yes | PostgreSQL URL, must start with `postgresql+asyncpg://`. |
 | `TEST_DATABASE_URL` | no | Enables the database tests. Each test runs in a transaction that is rolled back. |
 | `REDIS_URL` | for `/image` and the dashboard | Redis used for the job queue, dashboard sessions, cached Discord data and settings changes. |
@@ -99,9 +101,36 @@ cd web && npm run build      # type check and build of the dashboard
 
 The same checks run in GitHub Actions on every pull request, together with the migrations, the seed and the Docker builds.
 
+### Internal panel
+
+`/admin` on the website shows how AbbyBot is doing, the servers she is in, the errors and how much each command is used. Entering takes two steps: signing in with Discord as someone on the list, and then a password. The list is only managed from the terminal:
+
+```bash
+uv run abbybot-admin add      # asks for the Discord user ID, an email and a password
+uv run abbybot-admin list
+uv run abbybot-admin remove
+```
+
+To copy a user ID, turn on *Settings → Advanced → Developer Mode* in Discord and right-click the user. Run `add` again with the same ID to change the email or the password. The panel locks itself after two hours, and after five wrong passwords it waits 15 minutes. On a server with systemd, use `deploy/admin.sh` instead.
+
+When a command fails, AbbyBot gives the user a code of six characters. Search for it in *Errors* to see what happened. The same error always has the same code, so it says which error it was, not whose. Exception messages are left out because they may carry personal data: the full text is only in the logs of the service.
+
+From *Servers*, AbbyBot can be removed from a server or the server can be blocked, always with a reason that stays in *History* together with who did it. If a blocked server adds her again, she leaves at once. When the bot is off, she leaves a blocked server on her next start.
+
+### Alerts
+
+The website can write in a private Discord channel when:
+
+- the bot, the worker, PostgreSQL, Redis or the storage do not answer for about three minutes, and when they work again;
+- there is a new error, or one that comes back after a day without it.
+
+In Discord, open the settings of the channel, then *Integrations → Webhooks → New Webhook → Copy Webhook URL*. Set it as `ALERTS_WEBHOOK_URL`, restart the website and press *Send a test* in `/admin/jobs`. The alerts never say who was involved or in which server.
+
+They do not need the bot to be running, but they do need the website: if the whole machine is down, nobody is told. For that, use an external monitor that visits the website.
+
 ### Clean-up of old data
 
-The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, and image jobs older than a day. Without a running worker nothing is deleted.
+The worker deletes what is no longer needed every day at 04:17 (in the time zone of the machine) and each time it starts: servers that removed AbbyBot more than 30 days ago with all their data, users who no longer share a server with her, image jobs older than a day, errors that have not happened for 30 days and command counts and history of the internal panel older than a year. Blocked servers stay blocked. Without a running worker nothing is deleted.
 
 ### Changing the commands
 
@@ -250,5 +279,6 @@ sudo journalctl -u abbybot-bot -f                   # follow the logs of one ser
 sudo journalctl -u 'abbybot*' --since today         # or of all of them
 sudo systemctl restart abbybot.target               # after changing the settings
 sudo systemctl stop abbybot.target                  # stop everything
+sudo /var/www/abbybotproject.com/deploy/admin.sh add # give someone access to /admin
 sudo -u postgres pg_dump -Fc abbybot > abbybot.dump # back up the database
 ```

@@ -52,6 +52,11 @@ class RequestListener[RequestT: BotRequest]:
         try:
             result = await self._handle(request)
         except Exception:
-            log.exception("%s failed in guild %s", type(request).__name__, request.guild_id)
+            log.exception(
+                "%s failed in guild %s",
+                type(request).__name__,
+                request.guild_id,
+                extra={"guild_id": request.guild_id},
+            )
             result = "failed"
         await requests.answer(request, result)

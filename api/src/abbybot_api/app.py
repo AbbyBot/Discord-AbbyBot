@@ -13,7 +13,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from redis.asyncio import Redis
 
-from abbybot_api import account, auth, guilds, public
+from abbybot_api import account, admin, auth, guilds, public
+from abbybot_api.alerts import WebhookAlerts
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
@@ -24,18 +25,30 @@ from abbybot_api.discord import (
     DiscordRateLimitedError,
     DiscordUnauthorizedError,
 )
+from abbybot_api.gate import RedisGate
+from abbybot_api.health import LiveHealth
 from abbybot_api.sessions import RedisSessionStore
 from abbybot_api.snapshots import RedisSnapshotStore
 from abbybot_core.cache import NullCache
+from abbybot_core.chores import RedisChores
 from abbybot_core.db import Database
 from abbybot_core.deliveries import RedisDeliveries
 from abbybot_core.departures import RedisDepartures
 from abbybot_core.errors import GuildNotRegisteredError, UserOptedOutError
 from abbybot_core.requests import BotOfflineError
 from abbybot_core.samples import RedisSamples
-from abbybot_core.services import GuildService, UserService, WarningService
+from abbybot_core.services import (
+    AdminService,
+    GuildService,
+    OperationsService,
+    OversightService,
+    TelemetryService,
+    UserService,
+    WarningService,
+)
 from abbybot_core.signals import RedisSignals
 from abbybot_core.status import RedisStatusBoard
+from abbybot_core.telemetry import Telemetry
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +73,8 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
             yield
             return
         database = Database.connect(settings.database_url, echo=settings.database_echo)
+        telemetry = Telemetry(database, "api")
+        telemetry.start()
         try:
             async with (
                 Redis.from_url(settings.redis_url) as redis,
@@ -67,6 +82,12 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
             ):
                 await redis.ping()  # fail fast: there are no sessions without Redis
                 discord = DiscordClient(settings, http)
+                status = RedisStatusBoard(redis)
+                health = LiveHealth(settings, database, redis)
+                errors = TelemetryService(database)
+                alerts = WebhookAlerts(
+                    settings, http, health=health, status=status, telemetry=errors
+                )
                 app.state.context = Context(
                     settings=settings,
                     discord=discord,
@@ -75,13 +96,26 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                     guilds=GuildService(database, NullCache(), RedisSignals(redis)),
                     deliveries=RedisDeliveries(redis),
                     samples=RedisSamples(redis),
-                    status=RedisStatusBoard(redis),
+                    status=status,
                     departures=RedisDepartures(redis),
                     warnings=WarningService(database),
                     users=UserService(database, NullCache(), RedisSignals(redis)),
+                    admins=AdminService(database),
+                    gate=RedisGate(redis),
+                    operations=OperationsService(database),
+                    health=health,
+                    telemetry=errors,
+                    chores=RedisChores(redis),
+                    alerts=alerts,
+                    oversight=OversightService(database),
                 )
-                yield
+                alerts.start()
+                try:
+                    yield
+                finally:
+                    await alerts.stop()
         finally:
+            await telemetry.stop()
             await database.dispose()
 
     app = FastAPI(
@@ -153,6 +187,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
     app.include_router(guilds.router)
     app.include_router(account.router)
     app.include_router(public.router)
+    app.include_router(admin.router)
     app.state.public_status = public.PublicStatusCache()
     if settings.web_dist_dir is not None:
         _serve_web(app, settings.web_dist_dir.resolve(), settings.web_url)

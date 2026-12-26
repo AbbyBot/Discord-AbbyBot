@@ -4,21 +4,23 @@
     "administrators_only": "Solo el dueño y los administradores de este servidor pueden hacer eso.",
     "guild_only": "Este comando solo se puede usar dentro de un servidor.",
     "cooldown": "¡Calma! Vuelve a intentarlo en {seconds} segundos.",
-    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde.",
-    "opted_out": "No estás participando en AbbyBot, así que esto no hace nada. Usa /privacy opt_in para volver a participar.",
+    "unexpected": "Algo salió mal de mi lado. Inténtalo de nuevo más tarde. Si sigue pasando, dile este código a mi equipo: `{code}`",
+    "opted_out": "No estás participando en AbbyBot, así que esto no hace nada. Usa /privacy join para volver a participar.",
     "not_found": "No encontré nada con eso.",
     "service_unavailable": "{service} no responde en este momento. Inténtalo de nuevo en un rato."
   },
   "commands": {
-    "set_language": "Cambia el idioma de AbbyBot en este servidor.",
+    "language": "El idioma de AbbyBot en este servidor.",
+    "language_info": "Mira en qué idioma habla AbbyBot en este servidor.",
+    "language_set": "Cambia el idioma de AbbyBot en este servidor.",
     "help": "Muestra la lista de comandos disponibles.",
     "ping": "Revisa la latencia de AbbyBot.",
     "code": "Envía un fragmento de código bien formateado.",
     "rockpaperscissors": "Juega piedra, papel o tijera contra AbbyBot.",
     "privacy": "Gestiona lo que AbbyBot guarda sobre ti.",
     "privacy_status": "Revisa si participas en AbbyBot.",
-    "privacy_opt_out": "Deja de participar: AbbyBot borra tus datos y te ignora.",
-    "privacy_opt_in": "Vuelve a participar en AbbyBot.",
+    "privacy_leave": "Deja de participar: AbbyBot borra tus datos y te ignora.",
+    "privacy_join": "Vuelve a participar en AbbyBot.",
     "image": "Aplica un efecto a una imagen.",
     "anime": "Busca un anime.",
     "manga": "Busca un manga o una novela ligera.",
@@ -40,8 +42,12 @@
     "birthday_remove": "Haz que AbbyBot olvide tu cumpleaños.",
     "birthday_upcoming": "Mira los próximos cumpleaños de este servidor."
   },
-  "admin": {
-    "language_set": "¡Listo! Desde ahora hablaré en español en este servidor."
+  "language": {
+    "title": "Idioma",
+    "current": "En este servidor",
+    "available": "Disponibles",
+    "how_to_change": "El dueño y los administradores pueden cambiarlo con `/language set`.",
+    "changed": "¡Listo! Desde ahora hablaré en español en este servidor."
   },
   "help": {
     "title": "Ayuda",
@@ -86,9 +92,14 @@
       "mention_forgive": "Está bien, {user_mention}. Esta vez te perdono."
     }
   },
+  "direct_messages": {
+    "only_servers": "**¡Solo funciono en servidores!** Por aquí no puedo conversar, pero puedes agregarme a tu servidor, o usar mis comandos en uno que compartamos. El único que funciona aquí es `/privacy`, para gestionar tus datos.",
+    "invite": "Agregar AbbyBot",
+    "website": "Sitio web"
+  },
   "privacy": {
-    "status_in": "Estás participando en AbbyBot. Usa /privacy opt_out para dejar de hacerlo cuando quieras.",
-    "status_out": "No estás participando en AbbyBot: no se guarda nada sobre ti salvo las advertencias que te dio la moderación de un servidor, y solo los logs de moderación pueden mencionarte. Usa /privacy opt_in para volver a participar.",
+    "status_in": "Estás participando en AbbyBot. Usa /privacy leave para dejar de hacerlo cuando quieras.",
+    "status_out": "No estás participando en AbbyBot: no se guarda nada sobre ti salvo las advertencias que te dio la moderación de un servidor, y solo los logs de moderación pueden mencionarte. Usa /privacy join para volver a participar.",
     "confirm_opt_out": "Si dejas de participar, borraré todo lo que sé de ti (membresías en servidores, cumpleaños, historial de menciones) y te ignoraré en todas las funciones, incluidos los mensajes de bienvenida y los roles automáticos. La única excepción es la moderación: los baneos, expulsiones, aislamientos y advertencias siguen apareciendo en el log de moderación del servidor, y cada servidor conserva las advertencias que te dio. ¿Continuar?",
     "opted_out": "Listo. Tus datos fueron borrados y te dejaré en paz.",
     "opted_in": "¡Qué bueno tenerte de vuelta! Vuelves a participar en AbbyBot.",
@@ -367,7 +378,9 @@
     "title": "Adiós a todos",
     "text": "{user} me sacó de este servidor desde el panel. ¡Gracias por recibirme!",
     "reason": "Motivo",
-    "someone": "Alguien de la administración"
+    "someone": "Alguien de la administración",
+    "team": "Quienes administran AbbyBot me sacaron de este servidor.",
+    "blocked": "Quienes administran AbbyBot no me permiten estar en este servidor, así que debo irme."
   },
   "duration": {
     "5": "5 minutos",
@@ -454,5 +467,19 @@
     "today": "¡hoy!",
     "in_day": "mañana",
     "in_days": "en {count} días"
+  },
+  "alerts": {
+    "down": "🔴 No responde: {services}",
+    "back": "🟢 Volvió a funcionar: {services}",
+    "errors": "⚠️ Errores nuevos:",
+    "more": "…y {count} más en el panel interno.",
+    "test": "✅ Esto es una prueba: los avisos de AbbyBot llegan aquí.",
+    "service": {
+      "bot": "Bot de Discord",
+      "worker": "Worker",
+      "database": "PostgreSQL",
+      "redis": "Redis",
+      "storage": "Almacenamiento S3"
+    }
   }
 }

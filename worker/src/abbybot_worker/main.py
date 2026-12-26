@@ -11,6 +11,7 @@ from typing import Any, ClassVar
 from arq import cron, run_worker
 from arq.connections import RedisSettings
 
+from abbybot_core.chores import Chores, RedisChores
 from abbybot_core.config import CoreSettings, get_core_settings
 from abbybot_core.db import Database
 from abbybot_core.db.schema import require_current_schema
@@ -19,6 +20,7 @@ from abbybot_core.log import configure_logging
 from abbybot_core.queue import PROCESS_IMAGE_JOB, MemoryQueue
 from abbybot_core.services import ImageService, MaintenanceService
 from abbybot_core.storage import S3Storage
+from abbybot_core.telemetry import Telemetry
 from abbybot_worker.effects import InvalidImageError, apply_effect
 
 log = logging.getLogger("abbybot_worker")
@@ -49,6 +51,8 @@ async def process_image(ctx: dict[str, Any], job_id: str) -> str:
 async def clean_up(ctx: dict[str, Any]) -> str:
     maintenance: MaintenanceService = ctx["maintenance"]
     report = await maintenance.clean_up()
+    chores: Chores = ctx["chores"]
+    await chores.record_cleanup(report)
     log.info(
         "Clean-up: deleted %d guilds, %d users and %d image jobs; %d image jobs were stuck",
         report.guilds,
@@ -63,6 +67,8 @@ async def startup(ctx: dict[str, Any]) -> None:
     settings: CoreSettings = ctx.get("settings") or get_core_settings()
     configure_logging(settings.log_level)
     database = Database.connect(settings.database_url, echo=settings.database_echo)
+    telemetry = ctx["telemetry"] = Telemetry(database, "worker")
+    telemetry.start()
     storage = S3Storage.from_settings(settings)
     await storage.open()
     await storage.ensure_bucket()
@@ -70,12 +76,15 @@ async def startup(ctx: dict[str, Any]) -> None:
     # The worker never enqueues image jobs, so it does not need a real queue here.
     ctx["images"] = ImageService(database, storage, MemoryQueue())
     ctx["maintenance"] = MaintenanceService(database, storage)
+    ctx["chores"] = RedisChores(ctx["redis"])
     log.info("Worker ready")
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
     if "storage" in ctx:
         await ctx["storage"].close()
+    if "telemetry" in ctx:
+        await ctx["telemetry"].stop()
     if "database" in ctx:
         await ctx["database"].dispose()
 
@@ -89,6 +98,7 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4
+    health_check_interval = 60  # seconds; the internal panel shows whether it is running
     job_timeout = 60
     max_tries = 1  # image jobs are not retried: the user gets an error and can try again
 

@@ -66,6 +66,6 @@ def test_extensions_expose_setup(extension: str) -> None:
 def test_intents_are_minimal() -> None:
     intents = build_intents()
     assert intents.members and intents.guilds and intents.guild_messages
-    assert intents.moderation and intents.voice_states
+    assert intents.moderation and intents.voice_states and intents.dm_messages
     assert not intents.message_content
     assert not intents.presences

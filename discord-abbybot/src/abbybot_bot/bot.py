@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Mapping
+from typing import Any
 
 import discord
 import httpx
@@ -15,17 +16,18 @@ from abbybot_bot.commands_sync import publish_if_changed
 from abbybot_bot.config import BotSettings
 from abbybot_bot.heartbeat import Heartbeat
 from abbybot_bot.ui.context import AbbyInteraction
-from abbybot_bot.ui.errors import NotParticipatingError, handle_command_error
+from abbybot_bot.ui.errors import NotParticipatingError, classify, handle_command_error
 from abbybot_bot.ui.translator import AbbyTranslator
 from abbybot_core.cache import MemoryCache
 from abbybot_core.db import Database
 from abbybot_core.deliveries import Deliveries, RedisDeliveries
 from abbybot_core.external import ExternalApi
 from abbybot_core.queue import ArqQueue
-from abbybot_core.services import Services
+from abbybot_core.services import Outcome, Services
 from abbybot_core.signals import RedisSignals
 from abbybot_core.status import RedisStatusBoard
 from abbybot_core.storage import S3Storage
+from abbybot_core.telemetry import Telemetry
 
 log = logging.getLogger(__name__)
 
@@ -33,13 +35,14 @@ log = logging.getLogger(__name__)
 EXTENSIONS = (
     "abbybot_bot.cogs.guild_sync",
     "abbybot_bot.cogs.general",
-    "abbybot_bot.cogs.admin",
+    "abbybot_bot.cogs.language",
     "abbybot_bot.cogs.fun",
     "abbybot_bot.cogs.anime",
     "abbybot_bot.cogs.pictures",
     "abbybot_bot.cogs.weather",
     "abbybot_bot.cogs.privacy",
     "abbybot_bot.cogs.events",
+    "abbybot_bot.cogs.direct_messages",
     "abbybot_bot.cogs.greetings",
     "abbybot_bot.cogs.moderation",
     "abbybot_bot.cogs.birthdays",
@@ -61,6 +64,7 @@ def build_intents() -> discord.Intents:
     intents.guilds = True
     intents.members = True  # member sync, joins and leaves
     intents.guild_messages = True  # mentions, deleted-message reactions, message logs
+    intents.dm_messages = True  # to explain that AbbyBot only works in servers
     intents.moderation = True  # audit log entries: bans, kicks, server changes
     intents.voice_states = True  # voice logs
     return intents
@@ -76,7 +80,14 @@ COMMANDS_PER_USER = app_commands.Cooldown(5, 10.0)
 
 class AbbyCommandTree(app_commands.CommandTree["AbbyBot"]):
     def __init__(self, client: "AbbyBot") -> None:
-        super().__init__(client)
+        # Discord does not offer the commands in private messages. /privacy says otherwise, for
+        # people who no longer share a server with AbbyBot.
+        super().__init__(
+            client,
+            allowed_contexts=app_commands.AppCommandContext(
+                guild=True, dm_channel=False, private_channel=False
+            ),
+        )
         self._usage: commands.CooldownMapping[AbbyInteraction] = (
             commands.CooldownMapping.from_cooldown(
                 COMMANDS_PER_USER.rate, COMMANDS_PER_USER.per, lambda i: i.user.id
@@ -102,6 +113,14 @@ class AbbyCommandTree(app_commands.CommandTree["AbbyBot"]):
         self, interaction: AbbyInteraction, error: app_commands.AppCommandError
     ) -> None:
         await handle_command_error(interaction, error)
+        # People who opted out are not counted either.
+        if (
+            interaction.type is discord.InteractionType.application_command
+            and interaction.command is not None
+            and not isinstance(error, NotParticipatingError)
+        ):
+            outcome = Outcome.REFUSED if classify(error).expected else Outcome.FAILED
+            interaction.client.count_use(interaction.command.qualified_name, outcome)
 
 
 class AbbyBot(commands.AutoShardedBot):
@@ -112,6 +131,7 @@ class AbbyBot(commands.AutoShardedBot):
     storage: S3Storage | None = None
     queue: ArqQueue | None = None
     signals_task: asyncio.Task[None] | None = None
+    telemetry: Telemetry | None = None
 
     def __init__(self, settings: BotSettings) -> None:
         super().__init__(
@@ -138,6 +158,8 @@ class AbbyBot(commands.AutoShardedBot):
         )
         async with self.database.engine.connect() as connection:
             await connection.execute(text("SELECT 1"))  # fail fast if the database is down
+        self.telemetry = Telemetry(self.database, "bot")
+        self.telemetry.start()
         await self.connect_image_backends()
         self.services = Services.build(
             self.database, self.cache, storage=self.storage, queue=self.queue
@@ -151,6 +173,7 @@ class AbbyBot(commands.AutoShardedBot):
         log.info("Loaded %d extensions", len(extensions))
 
         await publish_if_changed(self.tree, self.redis)
+        await self.heartbeat.check_last_stop()
         self.heartbeat.start()
 
     def external_api(
@@ -194,6 +217,24 @@ class AbbyBot(commands.AutoShardedBot):
                 log.warning("Not listening for dashboard changes (%s), retrying", error)
             await asyncio.sleep(SIGNALS_RETRY_DELAY)
 
+    def count_use(self, command: str, outcome: Outcome) -> None:
+        if self.telemetry is not None:
+            self.telemetry.count(command, outcome)
+
+    async def on_app_command_completion(self, _: AbbyInteraction, command: Any) -> None:
+        self.count_use(command.qualified_name, Outcome.DONE)
+
+    async def on_error(self, event_method: str, /, *args: Any, **kwargs: Any) -> None:
+        """An event listener failed."""
+        subject = args[0] if args else None
+        guild = subject if isinstance(subject, discord.Guild) else getattr(subject, "guild", None)
+        guild_id = getattr(guild, "id", None) or getattr(subject, "guild_id", None)
+        log.exception(
+            "Event %s failed",
+            event_method,
+            extra={"place": event_method, "guild_id": guild_id},
+        )
+
     async def on_ready(self) -> None:
         # May fire several times (reconnects): never do one-time setup here.
         assert self.user is not None
@@ -210,6 +251,8 @@ class AbbyBot(commands.AutoShardedBot):
             await self.queue.close()
         if self.storage is not None:
             await self.storage.close()
+        if self.telemetry is not None:
+            await self.telemetry.stop()
         if hasattr(self, "database"):
             await self.database.dispose()
             log.info("Database connections closed")

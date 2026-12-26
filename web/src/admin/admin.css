@@ -1,0 +1,325 @@
+/* The internal panel. Colours and shared pieces come from ../styles.css. */
+
+.entrance input,
+.server-filters input {
+  width: 100%;
+  height: 2.6rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--night);
+  color: var(--text);
+}
+
+.entrance {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  grid-template-columns: minmax(0, 26rem);
+  padding: 1.25rem;
+}
+
+.entrance .panel {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.75rem;
+}
+
+.entrance header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.entrance header .field,
+.admin-tools .field {
+  width: 8.5rem;
+}
+
+.entrance .stack {
+  justify-items: stretch;
+}
+
+.admin-tools {
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.services li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 0.7rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.services li > svg {
+  grid-row: span 2;
+  color: var(--online);
+}
+
+.services li > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.services li[data-works="false"] {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.services li[data-works="false"] > :is(svg, span) {
+  color: var(--danger);
+}
+
+.admin-errors {
+  margin-top: 1.5rem;
+}
+
+.admin-errors a {
+  color: inherit;
+}
+
+.server-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.server-filters .field {
+  flex: 1 1 16rem;
+}
+
+.server-filters .button[aria-pressed="true"] {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.servers {
+  margin: 0.75rem 0 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.servers > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.servers summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.9rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.servers summary::-webkit-details-marker {
+  display: none;
+}
+
+.servers summary strong {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.servers details[open] .picker-arrow {
+  transform: rotate(180deg);
+}
+
+.server-problems {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--hair);
+  font-size: 0.875rem;
+}
+
+.servers dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0 1rem 1rem;
+}
+
+.servers dt {
+  color: var(--muted);
+}
+
+.servers dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.servers .notice {
+  margin: 0 1rem 1rem;
+}
+
+.errors code {
+  color: var(--hair);
+  font-size: 0.95rem;
+}
+
+.error-type {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.errors pre {
+  max-height: 24rem;
+  margin: 0 1rem 1rem;
+  padding: 0.9rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--night);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.usage {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.usage :is(th, td) {
+  padding: 0.7rem 1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage :is(th, td):first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.usage thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.usage tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.usage [data-failed="true"] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+@media (max-width: 30rem) {
+  .usage :is(th, td) {
+    padding: 0.7rem 0.5rem;
+  }
+}
+
+/* Every section fits on a phone, instead of leaving the last one off the screen. */
+@media (max-width: 30rem) {
+  .admin-page .sidenav ul {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.15rem;
+  }
+
+  .admin-page .sidenav a {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    font-size: 0.75rem;
+  }
+}
+
+.admin-jobs > section + section {
+  margin-top: 1.25rem;
+}
+
+.admin-jobs .panel h2 {
+  margin: 0;
+}
+
+.admin-jobs .panel p {
+  margin: 0;
+}
+
+@media (max-width: 22rem) {
+  .admin-tools {
+    gap: 0.5rem;
+  }
+
+  .admin-tools .field {
+    width: 7rem;
+  }
+
+  .admin-tools .button {
+    padding-inline: 0.6rem;
+  }
+}
+
+.servers .actions {
+  padding: 0 1rem 1rem;
+}
+
+.servers .dialog .actions {
+  padding: 0;
+}
+
+.server-blocked {
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.entry > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entry p {
+  margin: 0.15rem 0 0;
+}
+
+.outcome {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.outcome[data-outcome="done"] {
+  color: var(--online);
+}
+
+.outcome:is([data-outcome="failed"], [data-outcome="started"]) {
+  color: var(--danger);
+}
+
+.outcome[data-outcome="pending"] {
+  color: var(--hair);
+}

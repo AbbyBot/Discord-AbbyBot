@@ -36,6 +36,10 @@ def _exit_frozen() -> None:
     os._exit(1)
 
 
+class StoppedAbruptlyError(Exception):
+    """The previous time, AbbyBot ended without saying goodbye: she crashed, froze or was killed."""
+
+
 class Watchdog:
     """A thread that notices when the event loop stops running."""
 
@@ -71,6 +75,20 @@ class Heartbeat:
         self._board = board
         self._watchdog = Watchdog()
         self._task: asyncio.Task[None] | None = None
+
+    async def check_last_stop(self) -> None:
+        """Report that she did not stop on purpose. Only noticed if she comes back soon."""
+        try:
+            still_announced = await self._board.read() is not None
+        except Exception as error:
+            log.debug("Could not read the bot status: %r", error)
+            return
+        if still_announced:
+            log.error(
+                "AbbyBot stopped abruptly the last time",
+                exc_info=StoppedAbruptlyError(),
+                extra={"place": "restart"},
+            )
 
     def start(self) -> None:
         self._watchdog.start()

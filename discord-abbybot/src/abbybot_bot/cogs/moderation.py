@@ -353,6 +353,7 @@ class Moderation(commands.Cog):
         reason=WHY,
         delete_messages=translated_text("Also delete their latest messages", "params.delete"),
     )
+    @app_commands.rename(delete_messages="delete")
     @app_commands.choices(delete_messages=DELETE_CHOICES)
     @app_commands.default_permissions(ban_members=True)
     @guild_only()

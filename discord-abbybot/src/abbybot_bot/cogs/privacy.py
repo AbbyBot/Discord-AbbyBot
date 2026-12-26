@@ -9,6 +9,7 @@ from abbybot_bot.ui.views import ConfirmView
 from abbybot_core.i18n import t
 
 
+@app_commands.allowed_contexts(guilds=True, dms=True, private_channels=False)
 class Privacy(
     commands.GroupCog,
     group_name="privacy",
@@ -31,9 +32,9 @@ class Privacy(
         await interaction.response.send_message(t(key, locale), ephemeral=True)
 
     @app_commands.command(
-        name="opt_out",
+        name="leave",
         description=command_description(
-            "Stop participating: AbbyBot erases your data and ignores you.", "privacy_opt_out"
+            "Stop participating: AbbyBot erases your data and ignores you.", "privacy_leave"
         ),
     )
     async def opt_out(self, interaction: AbbyInteraction) -> None:
@@ -58,8 +59,8 @@ class Privacy(
         await interaction.edit_original_response(content=result, view=None)
 
     @app_commands.command(
-        name="opt_in",
-        description=command_description("Participate in AbbyBot again.", "privacy_opt_in"),
+        name="join",
+        description=command_description("Participate in AbbyBot again.", "privacy_join"),
     )
     async def opt_in(self, interaction: AbbyInteraction) -> None:
         locale = await resolve_locale(interaction)

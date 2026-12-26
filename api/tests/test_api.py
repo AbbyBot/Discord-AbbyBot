@@ -11,27 +11,47 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
+from abbybot_api.alerts import AlertError
 from abbybot_api.app import create_app
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
 from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
-from abbybot_api.permissions import (
+from abbybot_api.gate import ATTEMPTS
+from abbybot_api.profiles import profile_from_user
+from abbybot_api.sessions import Session
+from abbybot_core.chores import LastCleanup
+from abbybot_core.deliveries import Delivery, DeliveryProblem
+from abbybot_core.departures import Departure
+from abbybot_core.errors import UserOptedOutError
+from abbybot_core.guild_config import GuildConfig
+from abbybot_core.i18n import Locale
+from abbybot_core.permissions import (
     ALL,
     NEEDED,
     POST_EMBEDS,
     channel_permissions,
     guild_permissions,
 )
-from abbybot_api.profiles import profile_from_user
-from abbybot_api.sessions import Session
-from abbybot_core.deliveries import Delivery, DeliveryProblem
-from abbybot_core.departures import Departure
-from abbybot_core.errors import UserOptedOutError
-from abbybot_core.guild_config import GuildConfig
-from abbybot_core.i18n import Locale
+from abbybot_core.requests import BotOfflineError
 from abbybot_core.samples import SampleKind
-from abbybot_core.services import Actor, GuildSettings, WarningEntry
+from abbybot_core.services import (
+    Action,
+    ActionEntry,
+    ActionOutcome,
+    Actor,
+    AdminAccount,
+    AffectedServer,
+    BlockedServer,
+    CleanupReport,
+    CommandTotals,
+    ErrorSummary,
+    GuildSettings,
+    ImageJobTotals,
+    ServerSummary,
+    Totals,
+    WarningEntry,
+)
 from abbybot_core.status import BotStatus
 
 WEB = "http://localhost:5173"
@@ -135,6 +155,7 @@ class FakeBot:
         self.failing = {"welcome", "goodbye"}
         self.status: BotStatus | None = BotStatus(43)
         self.departure = Departure.LEFT
+        self.offline = False
         self.departures: list[tuple[Any, ...]] = []
         self.removed: list[tuple[int, int]] = []
 
@@ -160,6 +181,12 @@ class FakeBot:
 
     async def leave(self, *request: Any) -> Departure:
         self.departures.append(request)
+        return self.departure
+
+    async def expel(self, *request: Any, **options: Any) -> Departure:
+        if self.offline:
+            raise BotOfflineError
+        self.departures.append((*request, options))
         return self.departure
 
     async def problems(self, guild_id: int) -> list[DeliveryProblem]:
@@ -190,6 +217,112 @@ class FakeUsers:
 
     async def opt_in(self, _: int) -> None:
         self.taking_part = True
+
+
+class FakePanel:
+    """The people on the list of the internal panel, and what it shows."""
+
+    PAGE = 50
+    PASSWORD = "correct horse battery"
+
+    def __init__(self) -> None:
+        self.stamps = {7: "first"}  # marie, the logged-in user
+        self.opened: dict[str, str] = {}
+        self.attempts = 0
+        self.cleanup: LastCleanup | None = None
+        self.enabled = self.discord_answers = True  # the alerts
+        self.tests = 0
+        self.left_at: datetime | None = None
+        self.done: list[Any] = []
+        self.blocks: set[int] = set()
+
+    def context(self) -> dict[str, Any]:
+        names = "admins gate operations health telemetry chores alerts oversight"
+        return dict.fromkeys(names.split(), self)
+
+    async def get(self, user_id: int) -> AdminAccount | None:
+        stamp = self.stamps.get(user_id)
+        return None if stamp is None else AdminAccount(user_id, "a@b.cl", stamp, None)
+
+    async def check_password(self, user_id: int, password: str) -> bool:
+        return password == self.PASSWORD
+
+    async def open(self, session_id: str, stamp: str) -> None:
+        self.opened[session_id] = stamp
+
+    async def is_open(self, session_id: str, stamp: str) -> bool:
+        return self.opened.get(session_id) == stamp
+
+    async def close(self, session_id: str) -> None:
+        self.opened.pop(session_id, None)
+
+    async def attempt(self, user_id: str) -> int:
+        self.attempts += 1
+        return 0 if self.attempts <= ATTEMPTS else 60
+
+    async def forgive(self, user_id: str) -> None:
+        self.attempts = 0
+
+    async def check(self) -> dict[str, bool]:
+        return {"worker": True, "storage": False}
+
+    async def totals(self) -> Totals:
+        return Totals(2, 170, 1, 0, {"en": 1, "es": 1})
+
+    async def errors_lately(self) -> int:
+        return 3
+
+    async def errors(self, **asked: Any) -> tuple[int, list[ErrorSummary]]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        text = ("X7K2QF", "bot", "/weather", "KeyError", None, "x.py:1 in y", "KeyError", "1.0.0")
+        return 1, [ErrorSummary(*text, 4, at, at, [AffectedServer(2**60, "Home", 4)])]
+
+    async def image_jobs(self) -> ImageJobTotals:
+        return ImageJobTotals(1, 0, 8, {"invalid_image": 2}, 1.5)
+
+    async def last_cleanup(self) -> LastCleanup | None:
+        return self.cleanup
+
+    async def test(self) -> None:
+        if not self.discord_answers:
+            raise AlertError("404")
+        self.tests += 1
+
+    async def server(self, guild_id: int) -> ServerSummary | None:
+        (server,) = (await self.servers())[1]
+        return replace(server, left_at=self.left_at) if guild_id == server.id else None
+
+    async def blocked_among(self, guild_ids: list[int]) -> set[int]:
+        return self.blocks & set(guild_ids)
+
+    async def blocked(self) -> list[BlockedServer]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return [BlockedServer(id_, "Home", "spam", at) for id_ in self.blocks]
+
+    async def begin(self, action: Action, **what: Any) -> int:
+        if action is Action.BLOCK:
+            self.blocks.add(what["guild_id"])
+        self.done.append((action.value, what["admin_id"], what["guild_name"], what["reason"]))
+        return 1
+
+    async def finish(self, action_id: int, outcome: ActionOutcome) -> None:
+        self.done.append(outcome.value)
+
+    async def unblock(self, guild_id: int, *, admin_id: int, admin_name: str) -> bool:
+        blocked = guild_id in self.blocks
+        self.blocks.discard(guild_id)
+        return blocked
+
+    async def history(self, page: int) -> tuple[int, list[ActionEntry]]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return 1, [ActionEntry(1, 7, "marie", "block", "done", 2**60, "Home", "spam", at)]
+
+    async def commands(self, days: int) -> list[CommandTotals]:
+        return [CommandTotals("weather", days, 2, 1)]
+
+    async def servers(self, **asked: Any) -> tuple[int, list[ServerSummary]]:
+        at = datetime(2026, 12, 25, tzinfo=UTC)
+        return 1, [ServerSummary(2**60, "Home", 2**61, 170, "es", at, None, ["welcome"])]
 
 
 def fake_discord(request: httpx.Request) -> httpx.Response:
@@ -268,19 +401,28 @@ def abbybot() -> FakeBot:
 
 
 @pytest.fixture
+def panel() -> FakePanel:
+    return FakePanel()
+
+
+@pytest.fixture
 async def client(
     settings: ApiSettings,
     sessions: MemorySessions,
     store: MemoryStore,
     discord: Discord,
     abbybot: FakeBot,
+    panel: FakePanel,
 ) -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
         users: Any = FakeUsers()
         api = DiscordClient(settings, http)
         bot = (abbybot,) * 5  # deliveries, samples, status, departures and warnings
-        context = Context(settings, api, Directory(api, store), sessions, guilds, *bot, users)
+        context = Context(
+            *(settings, api, Directory(api, store), sessions, guilds, *bot, users),
+            **panel.context(),
+        )
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
         async with httpx.AsyncClient(
@@ -755,3 +897,195 @@ async def test_dashboard_files(settings: ApiSettings, tmp_path: Path) -> None:
         assert (await browser.get("/api/nope")).status_code == 404
         (dist / "index.html").write_text('<meta content="/preview.png">')
         assert (await browser.get("/")).text == f'<meta content="{WEB}/preview.png">'
+
+
+# --- internal panel ------------------------------------------------------------------------------
+
+PANEL = [
+    "/api/admin/overview",
+    "/api/admin/servers",
+    "/api/admin/errors",
+    "/api/admin/commands?days=7",
+    "/api/admin/jobs",
+    "/api/admin/blocks",
+    "/api/admin/history",
+]
+
+
+async def _enter(browser: httpx.AsyncClient, password: str = FakePanel.PASSWORD) -> httpx.Response:
+    return await browser.post("/api/admin/session", json={"password": password})
+
+
+async def test_the_panel_needs_discord_and_then_the_password(logged_in: httpx.AsyncClient) -> None:
+    assert (await logged_in.get("/api/admin/session")).json() == {"name": "marie", "open": False}
+    for path in PANEL:
+        response = await logged_in.get(path)
+        assert (response.status_code, response.json()["detail"]) == (403, "admin_locked")
+    assert (await _enter(logged_in)).json()["open"] is True
+    for path in PANEL:
+        assert (await logged_in.get(path)).status_code == 200
+    await logged_in.delete("/api/admin/session")
+    assert (await logged_in.get(PANEL[0])).status_code == 403
+
+
+async def test_the_panel_does_not_exist_for_anyone_else(
+    logged_in: httpx.AsyncClient, panel: FakePanel
+) -> None:
+    await _enter(logged_in)
+    panel.stamps.clear()  # removed from the list while inside
+    for path in ("/api/admin/session", *PANEL):
+        assert (await logged_in.get(path)).status_code == 404
+    assert (await _enter(logged_in)).status_code == 404
+
+
+async def test_the_panel_needs_a_session(client: httpx.AsyncClient) -> None:
+    for path in ("/api/admin/session", *PANEL):
+        assert (await client.get(path)).status_code == 401
+
+
+async def test_a_new_password_closes_the_panel(
+    logged_in: httpx.AsyncClient, panel: FakePanel
+) -> None:
+    await _enter(logged_in)
+    panel.stamps[7] = "second"
+    assert (await logged_in.get(PANEL[0])).status_code == 403
+
+
+async def test_logging_out_closes_the_panel(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    await _enter(logged_in)
+    await logged_in.post("/api/auth/logout")
+    assert not panel.opened
+
+
+async def test_wrong_passwords_are_limited(logged_in: httpx.AsyncClient) -> None:
+    for _ in range(ATTEMPTS):
+        response = await _enter(logged_in, "guess")
+        assert (response.status_code, response.json()["detail"]) == (403, "wrong_password")
+    response = await _enter(logged_in)  # not even the right one
+    assert (response.status_code, response.headers["retry-after"]) == (429, "60")
+
+
+async def test_the_password_only_comes_from_the_website(logged_in: httpx.AsyncClient) -> None:
+    response = await logged_in.post(
+        "/api/admin/session",
+        json={"password": FakePanel.PASSWORD},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert response.status_code == 403
+
+
+async def test_what_the_panel_shows(logged_in: httpx.AsyncClient) -> None:
+    await _enter(logged_in)
+    overview = (await logged_in.get("/api/admin/overview")).json()
+    assert overview["services"] == {"bot": True, "worker": True, "storage": False}
+    assert (overview["servers"], overview["latency_ms"]) == (2, 43)
+    (server,) = (await logged_in.get("/api/admin/servers")).json()["servers"]
+    assert (server["id"], server["owner_id"]) == (str(2**60), str(2**61))  # exact in JavaScript
+    assert {p["module"] for p in server["problems"]} == {"welcome", "goodbye"}
+
+
+async def test_the_panel_shows_errors_and_commands(logged_in: httpx.AsyncClient) -> None:
+    await _enter(logged_in)
+    assert (await logged_in.get("/api/admin/overview")).json()["errors_lately"] == 3
+    (error,) = (await logged_in.get("/api/admin/errors?search=x7k")).json()["errors"]
+    assert (error["code"], error["place"], error["count"]) == ("X7K2QF", "/weather", 4)
+    assert error["servers"] == [{"id": str(2**60), "name": "Home", "count": 4}]
+    totals = (await logged_in.get("/api/admin/commands?days=30")).json()
+    assert totals == [{"command": "weather", "done": 30, "refused": 2, "failed": 1}]
+    assert (await logged_in.get("/api/admin/commands?days=31")).status_code == 422
+
+
+async def test_the_panel_shows_the_jobs(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    await _enter(logged_in)
+    jobs = (await logged_in.get("/api/admin/jobs")).json()
+    assert jobs["images"]["failed"] == {"invalid_image": 2}
+    assert (jobs["cleanup"], jobs["alerts"]) == (None, True)
+    panel.cleanup = LastCleanup(1000.0, CleanupReport(1, 2, 3, 4))
+    cleanup = (await logged_in.get("/api/admin/jobs")).json()["cleanup"]
+    assert cleanup == {"at": 1000.0, "guilds": 1, "users": 2, "stuck_jobs": 3, "image_jobs": 4}
+
+
+async def test_alerts_can_be_tested(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    async def test() -> int:
+        return (await logged_in.post("/api/admin/alerts/test")).status_code
+
+    assert await test() == 403  # locked
+    await _enter(logged_in)
+    assert await test() == 204
+    panel.discord_answers = False
+    assert await test() == 502
+    panel.enabled = False
+    assert await test() == 409
+    assert panel.tests == 1
+
+
+REMOVAL = f"/api/admin/servers/{2**60}/removal"
+
+
+async def test_removing_from_a_server(
+    logged_in: httpx.AsyncClient, panel: FakePanel, abbybot: FakeBot
+) -> None:
+    body = {"block": False, "reason": " spam ", "message": "Sorry"}
+    assert (await logged_in.post(REMOVAL, json=body)).status_code == 403  # locked
+    await _enter(logged_in)
+    response = await logged_in.post(REMOVAL, json=body)
+    assert response.json() == {"left": True, "announced": True}
+    # The server gets the message. The reason and the name of the admin stay here.
+    assert abbybot.departures == [(2**60, 7, {"announce": True, "message": "Sorry"})]
+    assert panel.done == [("remove", 7, "Home", "spam"), "done"]
+    assert not panel.blocks
+
+
+@pytest.mark.parametrize("trouble", ["offline", "failed"])
+async def test_a_block_does_not_need_the_bot(
+    logged_in: httpx.AsyncClient, panel: FakePanel, abbybot: FakeBot, trouble: str
+) -> None:
+    await _enter(logged_in)
+    abbybot.offline = trouble == "offline"
+    abbybot.departure = Departure.FAILED
+    response = await logged_in.post(REMOVAL, json={"block": False, "reason": "x"})
+    assert response.status_code == (503 if abbybot.offline else 409)
+    response = await logged_in.post(REMOVAL, json={"block": True, "reason": "x"})
+    assert response.json() == {"left": False, "announced": False}
+    assert [step for step in panel.done if isinstance(step, str)] == ["failed", "pending"]
+    (server,) = (await logged_in.get("/api/admin/servers")).json()["servers"]
+    assert server["blocked"] is True
+
+
+async def test_blocking_a_server_she_already_left(
+    logged_in: httpx.AsyncClient, panel: FakePanel, abbybot: FakeBot
+) -> None:
+    await _enter(logged_in)
+    panel.left_at = datetime(2026, 12, 26, tzinfo=UTC)
+    body = {"block": False, "reason": "x"}
+    assert (await logged_in.post(REMOVAL, json=body)).status_code == 409
+    assert (await logged_in.post(REMOVAL, json=body | {"block": True})).status_code == 200
+    assert panel.blocks == {2**60} and not abbybot.departures
+
+
+async def test_removals_need_a_reason_and_a_known_server(logged_in: httpx.AsyncClient) -> None:
+    await _enter(logged_in)
+    body = {"block": True, "reason": "x"}
+    assert (await logged_in.post(REMOVAL, json=body | {"reason": "  "})).status_code == 422
+    for unknown, status in ((5, 404), (2**64, 422)):
+        path = f"/api/admin/servers/{unknown}/removal"
+        assert (await logged_in.post(path, json=body)).status_code == status
+
+
+async def test_unblocking(logged_in: httpx.AsyncClient, panel: FakePanel) -> None:
+    await _enter(logged_in)
+    panel.blocks.add(2**60)
+    (server,) = (await logged_in.get("/api/admin/blocks")).json()
+    assert (server["id"], server["reason"]) == (str(2**60), "spam")
+    path = f"/api/admin/blocks/{2**60}"
+    assert (await logged_in.delete(path)).status_code == 204
+    assert (await logged_in.delete(path)).status_code == 404
+    (entry,) = (await logged_in.get("/api/admin/history")).json()["actions"]
+    assert (entry["admin_name"], entry["server_id"]) == ("marie", str(2**60))
+
+
+async def test_login_returns_to_the_panel(client: httpx.AsyncClient) -> None:
+    started = await client.get("/api/auth/login", params={"admin": "true"})
+    state = parse_qs(urlparse(started.headers["location"]).query)["state"][0]
+    done = await client.get("/api/auth/callback", params={"code": "x", "state": state})
+    assert done.headers["location"] == f"{WEB}/admin"

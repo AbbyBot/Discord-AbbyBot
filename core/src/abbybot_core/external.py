@@ -16,7 +16,11 @@ from weakref import WeakValueDictionary
 import httpx
 
 from abbybot_core.cache import Cache
-from abbybot_core.errors import ExternalNotFoundError, ExternalUnavailableError
+from abbybot_core.errors import (
+    ExternalNotFoundError,
+    ExternalRejectedError,
+    ExternalUnavailableError,
+)
 
 log = logging.getLogger(__name__)
 
@@ -113,8 +117,14 @@ class ExternalApi:
         if response.status_code == 404:
             raise ExternalNotFoundError(self.name)
         if not response.is_success:  # our mistake (a bad key or request), not an outage
-            log.error("%s rejected %s: %d", self.name, path, response.status_code)
-            raise ExternalUnavailableError(self.name)
+            rejected = ExternalRejectedError(self.name, response.status_code)
+            log.error(
+                "%s rejected %s: %d",
+                *(self.name, path, response.status_code),
+                exc_info=rejected,
+                extra={"place": self.name},
+            )
+            raise rejected
         return data
 
     @staticmethod

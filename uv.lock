@@ -33,6 +33,7 @@ version = "1.0.0"
 source = { editable = "api" }
 dependencies = [
     { name = "abbybot-core" },
+    { name = "arq" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "redis" },
@@ -42,6 +43,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "abbybot-core", editable = "core" },
+    { name = "arq", specifier = ">=0.26" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "redis", specifier = ">=5" },

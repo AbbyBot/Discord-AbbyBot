@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from typing import Any
+from urllib.parse import urlencode
 
 KICK_MEMBERS = 1 << 1
 BAN_MEMBERS = 1 << 2
@@ -33,6 +34,16 @@ POST_EMBEDS = VIEW_CHANNEL | SEND_MESSAGES | EMBED_LINKS
 INVITE_PERMISSIONS = (
     POST_EMBEDS | ATTACH_FILES | READ_MESSAGE_HISTORY | USE_EXTERNAL_EMOJIS | sum(NEEDED.values())
 )
+
+
+def invite_url(application_id: int | str) -> str:
+    """Where a server administrator adds AbbyBot."""
+    query = {
+        "client_id": application_id,
+        "scope": "bot applications.commands",
+        "permissions": INVITE_PERMISSIONS,
+    }
+    return f"https://discord.com/oauth2/authorize?{urlencode(query)}"
 
 
 def can_configure(user_guild: dict[str, Any]) -> bool:

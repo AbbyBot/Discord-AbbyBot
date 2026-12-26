@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from abbybot_bot import heartbeat
-from abbybot_bot.heartbeat import Heartbeat, Watchdog
+from abbybot_bot.heartbeat import Heartbeat, StoppedAbruptlyError, Watchdog
 from abbybot_core.status import EXPIRES_AFTER, BotStatus
 
 
@@ -47,6 +47,22 @@ async def test_connected_bot_is_announced(alive_file: Path) -> None:
     os.utime(alive_file, (time.time() - EXPIRES_AFTER - 5,) * 2)
     with pytest.raises(SystemExit):
         heartbeat.main()
+
+
+async def test_an_abrupt_stop_is_reported_on_the_next_start(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    board = Board()
+    first = Heartbeat(bot(), board)
+    await first.check_last_stop()
+    await first.beat()
+    await board.withdraw()  # a normal stop
+    await Heartbeat(bot(), board).check_last_stop()
+    assert not caplog.records
+    await first.beat()  # and then nothing: it crashed
+    await Heartbeat(bot(), board).check_last_stop()
+    (record,) = caplog.records
+    assert record.exc_info and record.exc_info[0] is StoppedAbruptlyError
 
 
 @pytest.mark.parametrize("state", [{"ready": False}, {"closed": True}])

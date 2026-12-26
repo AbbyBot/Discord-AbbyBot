@@ -19,12 +19,21 @@ class Departure(StrEnum):
 class DepartureRequest(BotRequest):
     user_name: str
     reason: str | None = None
+    # The people who run AbbyBot asked for it. The server is not told which of them.
+    by_team: bool = False
+    announce: bool = True
 
 
 class Departures(Protocol):
     async def leave(
         self, guild_id: int, user_id: int, user_name: str, reason: str | None
     ) -> Departure: ...
+
+    async def expel(
+        self, guild_id: int, admin_id: int, *, announce: bool, message: str | None
+    ) -> Departure:
+        """The same, when the people who run AbbyBot ask for it."""
+        ...
 
 
 class RedisDepartures(RedisRequests[DepartureRequest]):
@@ -38,5 +47,18 @@ class RedisDepartures(RedisRequests[DepartureRequest]):
     ) -> Departure:
         request = DepartureRequest(
             guild_id=guild_id, user_id=user_id, user_name=user_name, reason=reason
+        )
+        return Departure(await self.ask(request))
+
+    async def expel(
+        self, guild_id: int, admin_id: int, *, announce: bool, message: str | None
+    ) -> Departure:
+        request = DepartureRequest(
+            guild_id=guild_id,
+            user_id=admin_id,
+            user_name="",
+            reason=message,
+            by_team=True,
+            announce=announce,
         )
         return Departure(await self.ask(request))

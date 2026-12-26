@@ -2,17 +2,25 @@
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 import pytest
 from sqlalchemy import delete, select, update
 
 from abbybot_core.cache import MemoryCache
+from abbybot_core.chores import RedisChores
 from abbybot_core.db import Database
 from abbybot_core.db.models import Guild, ImageJob, JobStatus, Member, User
 from abbybot_core.guild_config import WelcomeConfig
 from abbybot_core.images import input_key, output_key
 from abbybot_core.repositories import GuildInfo, MemberInfo
-from abbybot_core.services import Actor, MaintenanceService, Services
+from abbybot_core.services import (
+    Actor,
+    CleanupReport,
+    MaintenanceService,
+    OperationsService,
+    Services,
+)
 from abbybot_core.storage import MemoryStorage
 
 LONG_AGO = datetime.now(UTC) - timedelta(days=40)
@@ -127,3 +135,57 @@ async def test_jobs_wait_when_their_files_cannot_be_deleted(database: Database) 
     await _job(database, storage, JobStatus.FAILED, LONG_AGO)
     report = await MaintenanceService(database, storage).clean_up()
     assert report.image_jobs == 0
+
+
+async def test_image_jobs_in_total(database: Database) -> None:
+    now = datetime.now(UTC)
+    states = [
+        (JobStatus.QUEUED, None, 0),
+        (JobStatus.SUCCEEDED, None, 2),
+        (JobStatus.SUCCEEDED, None, 4),
+        (JobStatus.FAILED, "invalid_image", 1),
+    ]
+    async with database.session() as session:
+        for status, error, seconds in states:
+            session.add(
+                ImageJob(
+                    user_id=1,
+                    kind="invert",
+                    input_key="x",
+                    status=status,
+                    error=error,
+                    created_at=now,
+                    finished_at=now + timedelta(seconds=seconds) if seconds else None,
+                )
+            )
+        session.add(
+            ImageJob(
+                user_id=1,
+                kind="invert",
+                input_key="x",
+                status=JobStatus.FAILED,
+                created_at=LONG_AGO,
+                finished_at=LONG_AGO,
+            )
+        )
+    totals = await OperationsService(database).image_jobs()
+    assert (totals.waiting, totals.running, totals.done) == (1, 0, 2)
+    assert (totals.failed, totals.seconds) == ({"invalid_image": 1}, 3.0)
+
+
+async def test_the_last_clean_up_is_remembered() -> None:
+    class Redis:
+        saved: str | None = None
+
+        async def set(self, key: str, value: str) -> None:
+            self.saved = value
+
+        async def get(self, key: str) -> str | None:
+            return self.saved
+
+    redis: Any = Redis()
+    chores = RedisChores(redis)
+    assert await chores.last_cleanup() is None
+    await chores.record_cleanup(CleanupReport(1, 2, 3, 4))
+    last = await chores.last_cleanup()
+    assert last is not None and last.report == CleanupReport(1, 2, 3, 4)

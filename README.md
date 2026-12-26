@@ -28,10 +28,12 @@ AbbyBot is a self-sufficient Discord application for the management and entertai
 - **Events:** AbbyBot reacts when she is mentioned (her mood changes if you keep pinging her) and sometimes when a message is deleted.
 - **Website:** the public pages (features, commands, live status, community and policies) and the dashboard live in the same web application, in English and Spanish.
 - **Dashboard:** server administrators sign in with Discord to configure welcome and goodbye messages, automatic roles, logs (moderation, members, messages, server changes, voice), the language and AbbyBot's reactions, or to remove her from the server.
+- **Internal panel:** the people who run AbbyBot see her services, servers, errors and command counts at `/admin`, behind Discord and a password. It never shows members or who did something.
 - **Moderation:** warnings with automatic penalties, timeouts, kicks, bans and bulk deletion. The rules are set in the dashboard.
 - **Birthdays:** each person sets their own, with a command or in their dashboard profile, and AbbyBot congratulates them in the servers that turned it on.
 - **Image effects:** `/image` applies an effect (grayscale, invert, sepia, blur, pixelate) to a picture, processed by a background worker.
-- **Privacy first:** `/privacy opt_out` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in. The only exception is moderation: a server's moderation log (bans, kicks, timeouts, warnings) and the warnings it gave them. Message logs never include the text of a message.
+- **Servers only:** AbbyBot answers private messages with a link to add her to a server. The only command that works there is `/privacy`.
+- **Privacy first:** `/privacy leave` deletes what AbbyBot stores about a user and stops every command and reaction that involves them, in every server, until they opt back in. The only exception is moderation: a server's moderation log (bans, kicks, timeouts, warnings) and the warnings it gave them. Message logs never include the text of a message.
 
 | Command | Who | What it does |
 |---|---|---|
@@ -45,9 +47,10 @@ AbbyBot is a self-sufficient Discord application for the management and entertai
 | `/weather` | everyone | Shows the weather of a city. |
 | `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban`, `/clear` | moderators | Moderation. Each command is for whoever has its Discord permission. |
 | `/birthday set \| remove \| upcoming` | everyone | Your birthday, and the next ones of the server. |
-| `/set_language` | administrators | Changes AbbyBot's language in the server, like the dashboard. |
+| `/language info` | everyone | Shows AbbyBot's language in the server. |
+| `/language set` | administrators | Changes it, like the dashboard. |
 | `/image` | everyone | Applies an effect to an attached picture. |
-| `/privacy status \| opt_out \| opt_in` | everyone | Manages your data participation. |
+| `/privacy status \| leave \| join` | everyone | Manages your data participation. |
 | `@AbbyBot sync [global\|clear]` | bot owner | Repairs the slash commands, which are published by themselves. |
 
 ## Architecture
