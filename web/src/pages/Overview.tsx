@@ -14,6 +14,7 @@ import { Link } from "react-router";
 import type { GuildDetail, LogCategory, Settings } from "../api";
 import { guildBannerUrl } from "../cdn";
 import { GuildIcon } from "../components/Avatar";
+import { SyncButton } from "../components/SyncButton";
 import { type Key, useI18n } from "../i18n";
 import { useSession } from "../session";
 import { LOG_ICONS, type SectionProps } from "./sections";
@@ -37,6 +38,7 @@ function useRows(detail: GuildDetail, settings: Settings): { title: string; rows
   const { meta } = useSession();
   const { welcome, goodbye, autorole } = settings.modules;
   const channelName = (id: string | null) => {
+    if (id === null) return t("overview.no_channel");
     const channel = detail.channels.find((candidate) => candidate.id === id);
     return channel ? `#${channel.name}` : t("channel.gone");
   };
@@ -153,7 +155,7 @@ function useIssues(detail: GuildDetail, settings: Settings, rows: Row[]) {
   return issues;
 }
 
-export function OverviewSection({ detail, settings }: SectionProps) {
+export function OverviewSection({ detail, settings, sync }: SectionProps) {
   const { t, locale } = useI18n();
   const { guild } = detail;
   const groups = useRows(detail, settings);
@@ -173,6 +175,7 @@ export function OverviewSection({ detail, settings }: SectionProps) {
       >
         <GuildIcon guild={guild} />
         <h1>{guild.name}</h1>
+        <SyncButton onSync={sync} />
       </header>
 
       <dl className="stats">

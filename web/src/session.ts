@@ -1,11 +1,16 @@
 import { createContext, useContext } from "react";
 
-import type { Guild, Meta, Profile } from "./api";
+import type { Account, Meta } from "./api";
 
-export interface Session {
-  user: Profile;
+export type { Account };
+
+export interface Session extends Account {
   meta: Meta;
-  guilds: Guild[];
+  /** Show newer data, after a sync. */
+  updateAccount: (change: Partial<Account>) => void;
+  /** When the next sync is allowed (milliseconds, as in `Date.now()`). */
+  syncReadyAt: number;
+  setSyncReadyAt: (time: number) => void;
 }
 
 export const SessionContext = createContext<Session | null>(null);

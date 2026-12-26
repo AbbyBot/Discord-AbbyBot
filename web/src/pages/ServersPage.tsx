@@ -1,9 +1,10 @@
 import { Plus, Settings2 } from "lucide-react";
 import { Link } from "react-router";
 
-import type { Guild } from "../api";
+import { api, type Guild } from "../api";
 import { GuildIcon } from "../components/Avatar";
 import { Shell } from "../components/Shell";
+import { SyncButton } from "../components/SyncButton";
 import { guildBannerUrl } from "../cdn";
 import { useI18n } from "../i18n";
 import { useSession } from "../session";
@@ -53,7 +54,7 @@ function GuildCard({ guild }: { guild: Guild }) {
 
 export function ServersPage() {
   const { t } = useI18n();
-  const { guilds, meta } = useSession();
+  const { guilds, meta, updateAccount } = useSession();
   const groups = [
     { title: t("servers.with"), items: guilds.filter((guild) => guild.has_bot) },
     { title: t("servers.without"), items: guilds.filter((guild) => !guild.has_bot) },
@@ -64,10 +65,13 @@ export function ServersPage() {
       <header className="section-heading with-action">
         <h1>{t("servers.title")}</h1>
         <p className="muted">{t(guilds.length ? "servers.text" : "servers.empty")}</p>
-        <a className="button" href={meta.invite_url} target="_blank" rel="noreferrer">
-          <Plus size={18} />
-          {t("login.invite")}
-        </a>
+        <div className="actions">
+          <SyncButton onSync={async () => updateAccount(await api.sync())} />
+          <a className="button" href={meta.invite_url} target="_blank" rel="noreferrer">
+            <Plus size={18} />
+            {t("login.invite")}
+          </a>
+        </div>
       </header>
       {groups.map((group) => (
         <section key={group.title}>

@@ -18,9 +18,11 @@ import {
   type Settings,
   type SettingsPatch,
 } from "../api";
-import { ErrorNotice, Loading } from "../components/feedback";
+import { ErrorNotice } from "../components/feedback";
 import { Shell } from "../components/Shell";
+import { GuildSkeleton } from "../components/Skeleton";
 import { type Key, useI18n } from "../i18n";
+import { useSession } from "../session";
 import { useUnsaved } from "../unsaved";
 import { useLoad } from "../useLoad";
 import { OverviewSection } from "./Overview";
@@ -69,7 +71,7 @@ function activeSections({ modules }: Settings): Set<SectionName> {
   return active;
 }
 
-function GuildNav({ guildId, settings }: { guildId: string; settings?: Settings }) {
+export function GuildNav({ guildId, settings }: { guildId: string; settings?: Settings }) {
   const { t } = useI18n();
   const active = settings ? activeSections(settings) : new Set<SectionName>();
   return (
@@ -125,15 +127,21 @@ export function GuildPage() {
   if (!data) {
     return (
       <Shell nav={error ? undefined : <GuildNav guildId={guildId} />}>
-        {error ? <ErrorNotice code={error.code} onRetry={reload} /> : <Loading />}
+        {error ? (
+          <ErrorNotice code={error.code} onRetry={reload} />
+        ) : (
+          <GuildSkeleton overview={section === "overview"} />
+        )}
       </Shell>
     );
   }
-  return <GuildEditor key={data.guild.id} detail={data} section={section as SectionName} />;
+  return <GuildEditor key={data.guild.id} loaded={data} section={section as SectionName} />;
 }
 
-function GuildEditor({ detail, section }: { detail: GuildDetail; section: SectionName }) {
+function GuildEditor({ loaded, section }: { loaded: GuildDetail; section: SectionName }) {
   const { t, errorText } = useI18n();
+  const { guilds, updateAccount } = useSession();
+  const [detail, setDetail] = useState(loaded);
   const [saved, setSaved] = useState(detail.settings);
   const [draft, setDraft] = useState(detail.settings);
   const [status, setStatus] = useState<"idle" | "saving" | "done">("idle");
@@ -171,8 +179,18 @@ function GuildEditor({ detail, section }: { detail: GuildDetail; section: Sectio
     }
   }
 
+  /** Only what comes from Discord is replaced: settings being edited are left alone. */
+  async function sync() {
+    const fresh = await api.syncGuild(detail.guild.id);
+    setDetail(fresh);
+    updateAccount({
+      guilds: guilds.map((guild) => (guild.id === fresh.guild.id ? fresh.guild : guild)),
+    });
+  }
+
   const props: SectionProps = {
     detail,
+    sync,
     settings: draft,
     update: (change) => {
       setProblem(null);

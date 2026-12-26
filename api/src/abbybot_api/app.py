@@ -1,6 +1,7 @@
 """Application factory."""
 
 import logging
+import math
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,13 +15,16 @@ from redis.asyncio import Redis
 from abbybot_api import auth, guilds
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
+from abbybot_api.directory import Directory
 from abbybot_api.discord import (
     DiscordClient,
     DiscordError,
     DiscordNotFoundError,
+    DiscordRateLimitedError,
     DiscordUnauthorizedError,
 )
 from abbybot_api.sessions import RedisSessionStore
+from abbybot_api.snapshots import RedisSnapshotStore
 from abbybot_core.cache import NullCache
 from abbybot_core.db import Database
 from abbybot_core.errors import GuildNotRegisteredError
@@ -56,9 +60,11 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
                 httpx.AsyncClient(timeout=10) as http,
             ):
                 await redis.ping()  # fail fast: there are no sessions without Redis
+                discord = DiscordClient(settings, http)
                 app.state.context = Context(
                     settings=settings,
-                    discord=DiscordClient(settings, http),
+                    discord=discord,
+                    directory=Directory(discord, RedisSnapshotStore(redis)),
                     sessions=RedisSessionStore(redis),
                     guilds=GuildService(database, NullCache(), RedisGuildSignals(redis)),
                 )
@@ -99,7 +105,7 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
     async def expired(request: Request, _: Exception) -> JSONResponse:
         session_id = request.cookies.get(SESSION_COOKIE)
         if session_id:
-            await request.app.state.context.sessions.delete(session_id)
+            await request.app.state.context.end_session(session_id)
         return JSONResponse({"detail": "login_required"}, 401)
 
     @app.exception_handler(DiscordNotFoundError)
@@ -107,6 +113,12 @@ def create_app(settings: ApiSettings, context: Context | None = None) -> FastAPI
     async def not_there(_: Request, error: Exception) -> JSONResponse:
         log.info("Guild not reachable: %s", error)
         return JSONResponse({"detail": "bot_not_in_guild"}, 404)
+
+    @app.exception_handler(DiscordRateLimitedError)
+    async def rate_limited(_: Request, error: DiscordRateLimitedError) -> JSONResponse:
+        log.warning("Discord rate limit: %s", error)
+        retry_after = {"Retry-After": str(math.ceil(error.retry_after))}
+        return JSONResponse({"detail": "discord_rate_limited"}, 503, retry_after)
 
     @app.exception_handler(DiscordError)
     async def unavailable(_: Request, error: Exception) -> JSONResponse:

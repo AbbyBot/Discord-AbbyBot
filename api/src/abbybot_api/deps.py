@@ -6,8 +6,8 @@ from typing import Annotated, Any
 from fastapi import Cookie, Depends, HTTPException, Path, Request
 
 from abbybot_api.config import ApiSettings
+from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
-from abbybot_api.permissions import can_configure
 from abbybot_api.sessions import Session, SessionStore
 from abbybot_core.services import GuildService
 
@@ -20,8 +20,13 @@ class Context:
 
     settings: ApiSettings
     discord: DiscordClient
+    directory: Directory
     sessions: SessionStore
     guilds: GuildService
+
+    async def end_session(self, session_id: str) -> None:
+        await self.sessions.delete(session_id)
+        await self.directory.forget_session(session_id)
 
 
 def get_context(request: Request) -> Context:
@@ -51,36 +56,27 @@ async def require_login(
 LoginDep = Annotated[Login, Depends(require_login)]
 
 
-async def configurable_guilds(context: Context, login: Login) -> list[dict[str, Any]]:
-    """Guilds the user owns or administers, according to Discord (cached for a minute)."""
-    guilds = await context.sessions.get_guilds(login.id)
-    if guilds is None:
-        everything = await context.discord.user_guilds(login.session.access_token)
-        guilds = [
-            {
-                "id": g["id"],
-                "name": g["name"],
-                "icon": g.get("icon"),
-                "banner": g.get("banner"),
-                "members": g.get("approximate_member_count"),
-                "online": g.get("approximate_presence_count"),
-            }
-            for g in everything
-            if can_configure(g)
-        ]
-        await context.sessions.set_guilds(login.id, guilds)
-    return guilds
+async def configurable_guilds(
+    context: Context, login: Login, *, refresh: bool = False
+) -> list[dict[str, Any]]:
+    return await context.directory.user_guilds(
+        login.id, login.session.access_token, refresh=refresh
+    )
+
+
+def find_guild(guilds: list[dict[str, Any]], guild_id: int) -> dict[str, Any]:
+    for guild in guilds:
+        if int(guild["id"]) == guild_id:
+            return guild
+    # Same answer whether it does not exist or belongs to someone else.
+    raise HTTPException(404, "guild_not_found")
 
 
 async def require_guild(
     context: ContextDep, login: LoginDep, guild_id: Annotated[int, Path(gt=0, lt=2**63)]
 ) -> dict[str, Any]:
     """The guild in the URL, only if the user may configure it. Checked on every request."""
-    for guild in await configurable_guilds(context, login):
-        if int(guild["id"]) == guild_id:
-            return guild
-    # Same answer whether it does not exist or belongs to someone else.
-    raise HTTPException(404, "guild_not_found")
+    return find_guild(await configurable_guilds(context, login), guild_id)
 
 
 GuildDep = Annotated[dict[str, Any], Depends(require_guild)]

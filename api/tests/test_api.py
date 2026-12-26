@@ -1,5 +1,6 @@
 """The API with an in-memory session store, a fake guild service and a fake Discord."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from pathlib import Path
@@ -12,6 +13,7 @@ import pytest
 from abbybot_api.app import create_app
 from abbybot_api.config import ApiSettings
 from abbybot_api.deps import SESSION_COOKIE, Context
+from abbybot_api.directory import Directory
 from abbybot_api.discord import DiscordClient
 from abbybot_api.permissions import ALL, POST_EMBEDS, channel_permissions, guild_permissions
 from abbybot_api.profiles import profile_from_user
@@ -28,8 +30,6 @@ CHANNEL, LOCKED, ELSEWHERE = "11", "12", "99"
 class MemorySessions:
     def __init__(self) -> None:
         self.sessions: dict[str, Session] = {}
-        self.guilds: dict[str, list[dict[str, Any]]] = {}
-        self.profiles: dict[str, dict[str, Any]] = {}
 
     async def create(self, session: Session, ttl: int) -> str:
         self.sessions["new"] = session
@@ -41,17 +41,45 @@ class MemorySessions:
     async def delete(self, session_id: str) -> None:
         self.sessions.pop(session_id, None)
 
-    async def get_guilds(self, session_id: str) -> list[dict[str, Any]] | None:
-        return self.guilds.get(session_id)
 
-    async def set_guilds(self, session_id: str, guilds: list[dict[str, Any]]) -> None:
-        self.guilds[session_id] = guilds
+class MemoryStore:
+    """Copies never expire here; tests age them with ``age``."""
 
-    async def get_profile(self, session_id: str) -> dict[str, Any] | None:
-        return self.profiles.get(session_id)
+    def __init__(self) -> None:
+        self.values: dict[str, Any] = {}
 
-    async def set_profile(self, session_id: str, profile: dict[str, Any]) -> None:
-        self.profiles[session_id] = profile
+    async def get(self, key: str) -> Any | None:
+        return self.values.get(key)
+
+    async def set(self, key: str, value: Any, ttl: int) -> None:
+        self.values[key] = value
+
+    async def delete(self, *keys: str) -> None:
+        for key in keys:
+            self.values.pop(key, None)
+
+    async def claim(self, key: str, seconds: int) -> int:
+        if key in self.values:
+            return seconds
+        self.values[key] = 1
+        return 0
+
+    def age(self, seconds: int) -> None:
+        for value in self.values.values():
+            if isinstance(value, dict):
+                value["at"] -= seconds
+
+
+class Discord:
+    """Counts what reaches the fake Discord, and can make it answer 429."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.limited: httpx.Response | None = None
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.calls.append(request.url.path.removeprefix("/api/v10"))
+        return self.limited or fake_discord(request)
 
 
 class FakeGuilds:
@@ -142,12 +170,23 @@ def sessions() -> MemorySessions:
 
 
 @pytest.fixture
+def store() -> MemoryStore:
+    return MemoryStore()
+
+
+@pytest.fixture
+def discord() -> Discord:
+    return Discord()
+
+
+@pytest.fixture
 async def client(
-    settings: ApiSettings, sessions: MemorySessions
+    settings: ApiSettings, sessions: MemorySessions, store: MemoryStore, discord: Discord
 ) -> AsyncIterator[httpx.AsyncClient]:
-    async with httpx.AsyncClient(transport=httpx.MockTransport(fake_discord)) as http:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(discord)) as http:
         guilds: Any = FakeGuilds()
-        context = Context(settings, DiscordClient(settings, http), sessions, guilds)
+        api = DiscordClient(settings, http)
+        context = Context(settings, api, Directory(api, store), sessions, guilds)
         app = create_app(settings, context)
         app.state.context = context  # ASGITransport does not run the lifespan
         async with httpx.AsyncClient(
@@ -318,6 +357,111 @@ async def test_meta_is_public(client: httpx.AsyncClient) -> None:
     data = (await client.get("/api/meta")).json()
     assert "permissions=" in data["invite_url"]
     assert len(data["log_categories"]) == 5
+
+
+# --- caching, rate limits and manual sync --------------------------------------------------------
+
+LIMITED = httpx.Response(429, headers={"Retry-After": "60", "Via": "1.1 google"}, json={})
+
+
+async def test_discord_is_asked_once(logged_in: httpx.AsyncClient, discord: Discord) -> None:
+    paths = ["/api/me", "/api/guilds", f"/api/guilds/{ADMIN}"]
+    await asyncio.gather(*(logged_in.get(path) for path in paths * 5))
+    first = len(discord.calls)
+    assert sorted(set(discord.calls)) == sorted(
+        [
+            "/users/@me",
+            "/users/@me/guilds",
+            f"/guilds/{ADMIN}/channels",
+            f"/guilds/{ADMIN}/roles",
+            f"/guilds/{ADMIN}/members/1",
+        ]
+    )
+    assert first == 6  # /users/@me is asked as the user and as the bot
+    await logged_in.patch(f"/api/guilds/{ADMIN}/settings", json={"autorole": {"enabled": False}})
+    for path in paths:
+        await logged_in.get(path)
+    assert len(discord.calls) == first
+
+
+async def test_old_copies_are_used_while_discord_limits_us(
+    logged_in: httpx.AsyncClient, discord: Discord, store: MemoryStore
+) -> None:
+    url = f"/api/guilds/{ADMIN}"
+    before = (await logged_in.get(url)).json()
+    store.age(3600)
+    discord.limited = LIMITED
+    discord.calls.clear()
+    assert (await logged_in.get(url)).json() == before
+    asked = len(discord.calls)
+    assert asked == 4  # one attempt each...
+    await logged_in.get(url)
+    assert len(discord.calls) == asked  # ...and then silence until Retry-After passes
+
+
+async def test_rate_limit_without_a_copy(logged_in: httpx.AsyncClient, discord: Discord) -> None:
+    discord.limited = LIMITED
+    response = await logged_in.get("/api/guilds")
+    assert (response.status_code, response.json()["detail"]) == (503, "discord_rate_limited")
+    assert response.headers["retry-after"] == "60"
+
+
+async def test_limits_without_via_stop_everything(
+    logged_in: httpx.AsyncClient, discord: Discord
+) -> None:
+    discord.limited = httpx.Response(429, headers={"Retry-After": "60"})
+    await logged_in.get("/api/guilds")
+    await logged_in.get("/api/me")
+    assert discord.calls == ["/users/@me/guilds"]
+
+
+async def test_lost_access_is_not_covered_by_old_copies(
+    client: httpx.AsyncClient, sessions: MemorySessions, store: MemoryStore
+) -> None:
+    client.cookies.set(SESSION_COOKIE, "old")
+    store.values["guilds:old"] = {"at": 0, "data": [{"id": ADMIN, "name": "Mine"}]}
+    assert (await client.get("/api/guilds")).status_code == 401
+    assert "guilds:old" not in store.values and "old" not in sessions.sessions
+
+
+async def test_sync_asks_again_but_not_too_often(
+    logged_in: httpx.AsyncClient, discord: Discord, store: MemoryStore
+) -> None:
+    await logged_in.get("/api/guilds")
+    store.age(10)
+    discord.calls.clear()
+    account = (await logged_in.post("/api/sync")).json()
+    assert (account["user"]["username"], len(account["guilds"])) == ("marie", 2)
+    assert discord.calls == ["/users/@me", "/users/@me/guilds"]
+
+    # The wait is per user: syncing a server right after is refused too.
+    refused = await logged_in.post(f"/api/guilds/{ADMIN}/sync")
+    assert (refused.status_code, refused.json()["detail"]) == (429, "sync_cooldown")
+    assert int(refused.headers["retry-after"]) > 0
+    assert len(discord.calls) == 2
+
+
+async def test_guild_sync(
+    logged_in: httpx.AsyncClient, discord: Discord, store: MemoryStore
+) -> None:
+    await logged_in.get(f"/api/guilds/{ADMIN}")
+    store.age(10)
+    discord.calls.clear()
+    assert (await logged_in.post(f"/api/guilds/{PLAIN}/sync")).status_code == 404
+    assert discord.calls == []
+    detail = (await logged_in.post(f"/api/guilds/{ADMIN}/sync")).json()
+    assert len(detail["channels"]) == 3
+    assert len(discord.calls) == 4
+
+
+async def test_failed_sync_says_so(
+    logged_in: httpx.AsyncClient, discord: Discord, store: MemoryStore
+) -> None:
+    await logged_in.get("/api/guilds")
+    store.age(10)
+    discord.limited = LIMITED
+    assert (await logged_in.post("/api/sync")).json()["detail"] == "discord_rate_limited"
+    assert (await logged_in.get("/api/guilds")).status_code == 200  # the copy is still there
 
 
 # --- permissions and static files ----------------------------------------------------------------

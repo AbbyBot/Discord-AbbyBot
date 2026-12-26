@@ -3,6 +3,13 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import type { Locale } from "./api";
 
 const en = {
+  "sync.button": "Sync",
+  "sync.busy": "Syncing…",
+  "sync.wait": "Sync ({seconds} s)",
+  "sync.done": "Up to date with Discord.",
+  "sync.hint": "Bring the latest changes from Discord",
+  "error.sync_cooldown": "You just synced. Wait a moment before doing it again.",
+  "error.discord_rate_limited": "Discord asked us to slow down. Try again in a moment.",
   "nav.server": "Server",
   "nav.choose_server": "Choose a server…",
   "picker.search_servers": "Search servers",
@@ -16,6 +23,7 @@ const en = {
   "overview.off": "Off",
   "overview.events": "{count} of {total} events",
   "overview.no_roles": "No roles chosen",
+  "overview.no_channel": "No channel chosen",
   "overview.attention": "Needs attention",
   "overview.review": "Review",
   "overview.ok": "No channel or permission problems in what is turned on.",
@@ -52,7 +60,7 @@ const en = {
   "servers.configure": "Configure",
   "servers.add": "Add AbbyBot",
   "servers.empty": "You do not administer any server with this account.",
-  "servers.refresh": "Just added AbbyBot? Reload the page to see the server here.",
+  "servers.refresh": "Just added AbbyBot? Press Sync to see the server here.",
   "section.general": "General",
   "section.welcome": "Welcome",
   "section.goodbye": "Goodbye",
@@ -155,6 +163,13 @@ const en = {
 export type Key = keyof typeof en;
 
 const es: Record<Key, string> = {
+  "sync.button": "Sincronizar",
+  "sync.busy": "Sincronizando…",
+  "sync.wait": "Sincronizar ({seconds} s)",
+  "sync.done": "Al día con Discord.",
+  "sync.hint": "Trae los últimos cambios de Discord",
+  "error.sync_cooldown": "Acabas de sincronizar. Espera un momento antes de repetirlo.",
+  "error.discord_rate_limited": "Discord nos pidió ir más despacio. Inténtalo de nuevo en un momento.",
   "nav.server": "Servidor",
   "nav.choose_server": "Elige un servidor…",
   "picker.search_servers": "Buscar servidores",
@@ -168,6 +183,7 @@ const es: Record<Key, string> = {
   "overview.off": "Desactivado",
   "overview.events": "{count} de {total} eventos",
   "overview.no_roles": "Sin roles elegidos",
+  "overview.no_channel": "Sin canal elegido",
   "overview.attention": "Requiere atención",
   "overview.review": "Revisar",
   "overview.ok": "No hay problemas de canales ni permisos en lo que está activado.",
@@ -204,7 +220,7 @@ const es: Record<Key, string> = {
   "servers.configure": "Configurar",
   "servers.add": "Agregar AbbyBot",
   "servers.empty": "No administras ningún servidor con esta cuenta.",
-  "servers.refresh": "¿Acabas de agregar AbbyBot? Recarga la página para ver el servidor aquí.",
+  "servers.refresh": "¿Acabas de agregar AbbyBot? Pulsa Sincronizar para ver el servidor aquí.",
   "section.general": "General",
   "section.welcome": "Bienvenida",
   "section.goodbye": "Despedida",

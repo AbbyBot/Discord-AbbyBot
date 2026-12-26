@@ -101,7 +101,7 @@ async def callback(
 
 @router.post("/logout", status_code=204)
 async def logout(context: ContextDep, login: LoginDep) -> Response:
-    await context.sessions.delete(login.id)
+    await context.end_session(login.id)
     try:
         await context.discord.revoke_token(login.session.access_token)
     except DiscordError:

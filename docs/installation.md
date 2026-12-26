@@ -33,7 +33,7 @@ cp .env.example .env
 | `WEB_URL` | no | Address where users open the dashboard, without a trailing slash (default `http://localhost:5173`). The login redirect is built from it, and `/help` shows it. With Docker, use `DOCKER_WEB_URL` instead. |
 | `DATABASE_URL` | yes | PostgreSQL URL, must start with `postgresql+asyncpg://`. |
 | `TEST_DATABASE_URL` | no | Enables the database tests. Each test runs in a transaction that is rolled back. |
-| `REDIS_URL` | for `/image` and the dashboard | Redis used for the job queue, dashboard sessions and settings changes. |
+| `REDIS_URL` | for `/image` and the dashboard | Redis used for the job queue, dashboard sessions, cached Discord data and settings changes. |
 | `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | for `/image` | S3-compatible storage. Leave `S3_ENDPOINT_URL` empty to use AWS S3. |
 | `LOG_LEVEL` | no | `DEBUG`, `INFO` (default), `WARNING`... |
 

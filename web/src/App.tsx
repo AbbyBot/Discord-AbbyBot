@@ -1,29 +1,61 @@
-import { Navigate, Outlet, Route, Routes } from "react-router";
+import { useState } from "react";
+import { Navigate, Outlet, Route, Routes, useMatch } from "react-router";
 
 import { api, type Guild, type Meta, type Profile } from "./api";
-import { ErrorNotice, Loading } from "./components/feedback";
-import { GuildPage } from "./pages/GuildPage";
+import { ErrorNotice } from "./components/feedback";
+import { GuildSkeleton, PageSkeleton, ServersSkeleton } from "./components/Skeleton";
+import { GuildNav, GuildPage } from "./pages/GuildPage";
 import { LoginPage } from "./pages/LoginPage";
 import { ServersPage } from "./pages/ServersPage";
-import { SessionContext } from "./session";
+import { type Account, SessionContext } from "./session";
 import { useLoad } from "./useLoad";
 
 const loadSession = (): Promise<[Profile, Meta, Guild[]]> =>
   Promise.all([api.me(), api.meta(), api.guilds()]);
 
+function SessionSkeleton() {
+  const { guildId, section = "overview" } =
+    useMatch("/servers/:guildId/:section?")?.params ?? {};
+  if (!guildId) {
+    return (
+      <PageSkeleton>
+        <ServersSkeleton />
+      </PageSkeleton>
+    );
+  }
+  return (
+    <PageSkeleton nav={<GuildNav guildId={guildId} />}>
+      <GuildSkeleton overview={section === "overview"} />
+    </PageSkeleton>
+  );
+}
+
 function SignedIn() {
   const { data, error, reload } = useLoad(loadSession);
+  const [synced, setSynced] = useState<Partial<Account>>({});
+  const [syncReadyAt, setSyncReadyAt] = useState(0);
   if (error?.status === 401) return <Navigate to="/" replace />;
-  if (!data) {
+  if (error) {
     return (
       <div className="centered">
-        {error ? <ErrorNotice code={error.code} onRetry={reload} /> : <Loading />}
+        <ErrorNotice code={error.code} onRetry={reload} />
       </div>
     );
   }
+  if (!data) return <SessionSkeleton />;
   const [user, meta, guilds] = data;
   return (
-    <SessionContext value={{ user, meta, guilds }}>
+    <SessionContext
+      value={{
+        user,
+        guilds,
+        ...synced,
+        meta,
+        updateAccount: (change) => setSynced((current) => ({ ...current, ...change })),
+        syncReadyAt,
+        setSyncReadyAt,
+      }}
+    >
       <Outlet />
     </SessionContext>
   );

@@ -29,6 +29,8 @@ import { useSession } from "../session";
 
 export interface SectionProps {
   detail: GuildDetail;
+  /** Ask Discord again for `detail`. */
+  sync: () => Promise<void>;
   settings: Settings;
   update: (change: Partial<Omit<Settings, "modules">>) => void;
   updateModule: <K extends keyof Modules>(name: K, change: Partial<Modules[K]>) => void;

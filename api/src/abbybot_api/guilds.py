@@ -6,7 +6,16 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
-from abbybot_api.deps import Context, ContextDep, GuildDep, LoginDep, configurable_guilds
+from abbybot_api.deps import (
+    Context,
+    ContextDep,
+    GuildDep,
+    Login,
+    LoginDep,
+    configurable_guilds,
+    find_guild,
+)
+from abbybot_api.directory import SYNC_COOLDOWN
 from abbybot_api.permissions import (
     INVITE_PERMISSIONS,
     MANAGE_ROLES,
@@ -15,7 +24,7 @@ from abbybot_api.permissions import (
     channel_permissions,
     guild_permissions,
 )
-from abbybot_api.profiles import BotOut, ProfileOut, bot_from_member, profile_from_user
+from abbybot_api.profiles import BotOut, ProfileOut, bot_from_member
 from abbybot_core.guild_config import (
     MAX_AUTOROLES,
     MAX_MESSAGE_LENGTH,
@@ -104,6 +113,12 @@ class MetaOut(BaseModel):
     default_messages: dict[str, dict[str, str]]
     max_message_length: int
     max_autoroles: int
+    sync_cooldown: int  # seconds
+
+
+class AccountOut(BaseModel):
+    user: ProfileOut
+    guilds: list[GuildOut]
 
 
 class SettingsPatch(BaseModel):
@@ -149,25 +164,39 @@ async def meta(context: ContextDep) -> MetaOut:
         },
         max_message_length=MAX_MESSAGE_LENGTH,
         max_autoroles=MAX_AUTOROLES,
+        sync_cooldown=SYNC_COOLDOWN,
     )
 
 
 @router.get("/me")
 async def me(context: ContextDep, login: LoginDep) -> ProfileOut:
-    cached = await context.sessions.get_profile(login.id)
-    if cached is not None:
-        return ProfileOut(**cached)
-    profile = profile_from_user(await context.discord.current_user(login.session.access_token))
-    await context.sessions.set_profile(login.id, profile.model_dump())
-    return profile
+    return await context.directory.profile(login.id, login.session.access_token)
+
+
+async def _guilds_out(context: Context, guilds: list[dict[str, Any]]) -> list[GuildOut]:
+    active = await context.guilds.active_ids(int(g["id"]) for g in guilds)
+    result = [GuildOut(**g, has_bot=int(g["id"]) in active) for g in guilds]
+    return sorted(result, key=lambda g: (not g.has_bot, g.name.casefold()))
 
 
 @router.get("/guilds")
 async def list_guilds(context: ContextDep, login: LoginDep) -> list[GuildOut]:
-    guilds = await configurable_guilds(context, login)
-    active = await context.guilds.active_ids(int(g["id"]) for g in guilds)
-    result = [GuildOut(**g, has_bot=int(g["id"]) in active) for g in guilds]
-    return sorted(result, key=lambda g: (not g.has_bot, g.name.casefold()))
+    return await _guilds_out(context, await configurable_guilds(context, login))
+
+
+async def _claim_sync(context: Context, login: Login) -> None:
+    wait = await context.directory.claim_sync(login.session.user_id)
+    if wait:
+        raise HTTPException(429, "sync_cooldown", {"Retry-After": str(wait)})
+
+
+@router.post("/sync")
+async def sync_account(context: ContextDep, login: LoginDep) -> AccountOut:
+    """Ask Discord again for the user's profile and servers."""
+    await _claim_sync(context, login)
+    user = await context.directory.profile(login.id, login.session.access_token, refresh=True)
+    guilds = await configurable_guilds(context, login, refresh=True)
+    return AccountOut(user=user, guilds=await _guilds_out(context, guilds))
 
 
 async def _active_settings(context: Context, guild_id: int) -> GuildSettings:
@@ -184,12 +213,11 @@ def _role_colors(role: dict[str, Any]) -> list[int]:
 
 
 async def _discord_side(
-    context: Context, guild_id: int
+    context: Context, guild_id: int, *, refresh: bool = False
 ) -> tuple[list[ChannelOut], list[RoleOut], list[str], BotOut]:
     """Channels, roles, missing permissions and AbbyBot herself, seen as AbbyBot."""
-    channels = await context.discord.guild_channels(guild_id)
-    roles = await context.discord.guild_roles(guild_id)
-    bot = await context.discord.bot_member(guild_id)
+    guild = await context.directory.guild(guild_id, refresh=refresh)
+    channels, roles, bot = guild["channels"], guild["roles"], guild["bot"]
     bot_id, bot_roles = bot["user"]["id"], bot["roles"]
 
     base = guild_permissions(guild_id, bot_roles, roles)
@@ -230,10 +258,10 @@ async def _discord_side(
     return channels_out, roles_out, missing, bot_from_member(bot)
 
 
-@router.get("/guilds/{guild_id}")
-async def guild_detail(context: ContextDep, guild: GuildDep, guild_id: int) -> GuildDetail:
+async def _detail(context: Context, guild: dict[str, Any], *, refresh: bool = False) -> GuildDetail:
+    guild_id = int(guild["id"])
     settings = await _active_settings(context, guild_id)
-    channels, roles, missing, bot = await _discord_side(context, guild_id)
+    channels, roles, missing, bot = await _discord_side(context, guild_id, refresh=refresh)
     return GuildDetail(
         guild=GuildOut(**guild, has_bot=True),
         bot=bot,
@@ -242,6 +270,21 @@ async def guild_detail(context: ContextDep, guild: GuildDep, guild_id: int) -> G
         roles=roles,
         missing_permissions=missing,
     )
+
+
+@router.get("/guilds/{guild_id}")
+async def guild_detail(context: ContextDep, guild: GuildDep) -> GuildDetail:
+    return await _detail(context, guild)
+
+
+@router.post("/guilds/{guild_id}/sync")
+async def sync_guild(
+    context: ContextDep, login: LoginDep, guild: GuildDep, guild_id: int
+) -> GuildDetail:
+    """Ask Discord again for one server: member counts, channels, roles and permissions."""
+    await _claim_sync(context, login)
+    guilds = await configurable_guilds(context, login, refresh=True)
+    return await _detail(context, find_guild(guilds, guild_id), refresh=True)
 
 
 @router.patch("/guilds/{guild_id}/settings")

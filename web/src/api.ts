@@ -108,6 +108,12 @@ export interface Meta {
   default_messages: Record<Locale, { welcome: string; goodbye: string; dm: string }>;
   max_message_length: number;
   max_autoroles: number;
+  sync_cooldown: number;
+}
+
+export interface Account {
+  user: Profile;
+  guilds: Guild[];
 }
 
 export type SettingsPatch = Partial<Omit<Settings, "modules"> & Modules>;
@@ -115,11 +121,14 @@ export type SettingsPatch = Partial<Omit<Settings, "modules"> & Modules>;
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Seconds to wait before trying again, when the server says so. */
+  readonly retryAfter: number | null;
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: string, retryAfter: number | null = null) {
     super(code);
     this.status = status;
     this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -133,7 +142,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
     const detail = (body as { detail?: unknown } | null)?.detail;
-    throw new ApiError(response.status, typeof detail === "string" ? detail : "unexpected");
+    throw new ApiError(
+      response.status,
+      typeof detail === "string" ? detail : "unexpected",
+      Number(response.headers.get("Retry-After")) || null,
+    );
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
@@ -144,6 +157,8 @@ export const api = {
   me: () => request<Profile>("/me"),
   guilds: () => request<Guild[]>("/guilds"),
   guild: (id: string) => request<GuildDetail>(`/guilds/${id}`),
+  sync: () => request<Account>("/sync", { method: "POST" }),
+  syncGuild: (id: string) => request<GuildDetail>(`/guilds/${id}/sync`, { method: "POST" }),
   save: (id: string, patch: SettingsPatch) =>
     request<Settings>(`/guilds/${id}/settings`, {
       method: "PATCH",
