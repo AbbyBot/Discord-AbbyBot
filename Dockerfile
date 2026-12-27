@@ -68,6 +68,10 @@ CMD ["abbybot-api"]
 
 # The bot image also carries the migrations, so it can run `alembic upgrade head`.
 FROM runtime AS bot
+# For /radio.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build-bot /app/.venv /app/.venv
 COPY alembic.ini ./
 COPY database database

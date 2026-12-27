@@ -26,6 +26,7 @@ GROUPS = {
     "fun": "fun",
     "pictures": "fun",
     "images": "fun",
+    "radio": "fun",
     "birthdays": "everyday",
     "weather": "everyday",
     "general": "everyday",

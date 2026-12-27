@@ -16,6 +16,9 @@ class BotSettings(CoreSettings):
     # Custom emojis AbbyBot sprinkles into some replies, e.g. "<:a:123>,<:b:456>".
     emojis: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
+    # Servers that can listen to /radio at the same time. Each one uses about 100 kbit/s of upload.
+    radio_max_servers: int = Field(default=25, ge=0)
+
     @field_validator("discord_token")
     @classmethod
     def _require_token(cls, value: SecretStr) -> SecretStr:
