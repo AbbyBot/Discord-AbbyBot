@@ -1,6 +1,6 @@
 # <p align="center">Discord AbbyBot</p>
 
-<p style="text-align: center;"><strong>Entertainment, Administration, Multilingual, Storytelling, A charismatic survivor girl.</strong></p>
+<p style="text-align: center;"><strong>Entertainment, Administration, Multilingual, A charismatic girl with little patience.</strong></p>
 <div align="center">
 
 powered by

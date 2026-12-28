@@ -5,7 +5,8 @@ Run after migrations::
     uv run python -m abbybot_core.seed
 
 Running it again only inserts what is missing: nothing is duplicated, and rows added later by
-other means (e.g. a future dashboard) are left untouched.
+other means (e.g. a future dashboard) are left untouched. For the same reason, taking a message out
+of the JSON does not delete it from existing databases: that needs a migration.
 """
 
 import asyncio
