@@ -40,7 +40,11 @@
     "birthday": "Tu cumpleaños y los del servidor.",
     "birthday_set": "Dile a AbbyBot cuándo es tu cumpleaños.",
     "birthday_remove": "Haz que AbbyBot olvide tu cumpleaños.",
-    "birthday_upcoming": "Mira los próximos cumpleaños de este servidor."
+    "birthday_upcoming": "Mira los próximos cumpleaños de este servidor.",
+    "radio": "Escucha la radio en un canal de voz.",
+    "radio_play": "Pon una estación en tu canal de voz.",
+    "radio_stop": "Apaga la radio.",
+    "radio_now": "Mira qué está sonando."
   },
   "language": {
     "title": "Idioma",
@@ -219,7 +223,8 @@
     "amount": "Cuántos, hasta 100",
     "only_from": "Solo los mensajes de esta persona",
     "day": "Día",
-    "month": "Mes"
+    "month": "Mes",
+    "station": "Qué estación"
   },
   "animal": {
     "kind": {
@@ -373,6 +378,22 @@
       "showers": "chubascos",
       "storm": "tormenta eléctrica"
     }
+  },
+  "radio": {
+    "playing": "¡Radio encendida!",
+    "now": "Sonando ahora",
+    "genre": "Género",
+    "channel": "Canal",
+    "stopped": "Radio apagada. ¡Hasta la próxima!",
+    "join_first": "Entra primero a un canal de voz y voy contigo.",
+    "no_stages": "No puedo poner la radio en canales de escenario. Prueba en un canal de voz.",
+    "not_allowed": "No tengo permiso para sonar en {channel}. Necesito los permisos de ver el canal, conectar y hablar.",
+    "channel_full": "No quepo en {channel}.",
+    "in_use": "La radio está sonando para quienes están en {channel}. Entra ahí para cambiarla o apagarla.",
+    "nothing": "La radio está apagada. Enciéndela con `/radio play`.",
+    "busy": "Estoy sonando en demasiados servidores en este momento. Inténtalo más tarde.",
+    "unavailable": "La radio no está disponible en este momento.",
+    "cannot_connect": "No pude conectarme a {channel}. Inténtalo de nuevo en un momento."
   },
   "departure": {
     "title": "Adiós a todos",

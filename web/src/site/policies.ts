@@ -37,6 +37,7 @@ const en: Documents = {
         "Who else receives something",
         [
           "To answer some commands, AbbyBot asks other services: AniList (anime, manga and characters), Open-Meteo (weather), The Cat API and Dog CEO (animals) and nekos.best (GIFs). They receive what is being searched, not who searches it.",
+          "With /radio, AbbyBot plays LISTEN.moe. The station receives her connection, not who is listening. AbbyBot does not listen to or record what is said in the channel.",
           "We do not sell your data or use it for advertising.",
         ],
       ],
@@ -144,6 +145,7 @@ const es: Documents = {
         "Quién más recibe algo",
         [
           "Para responder algunos comandos, AbbyBot consulta otros servicios: AniList (anime, manga y personajes), Open-Meteo (clima), The Cat API y Dog CEO (animales) y nekos.best (GIF). Reciben lo que se busca, no quién lo busca.",
+          "Con /radio, AbbyBot transmite LISTEN.moe. La radio recibe la conexión de ella, no quién escucha. AbbyBot no escucha ni graba lo que se dice en el canal.",
           "No vendemos tus datos ni los usamos para publicidad.",
         ],
       ],

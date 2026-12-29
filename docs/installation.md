@@ -17,7 +17,7 @@ The first two read their settings from a `.env` file at the repository root; the
    - `http://localhost:5173/api/auth/callback` (development)
    - `http://localhost:8080/api/auth/callback` (Docker)
    - `https://<your domain>/api/auth/callback` (production)
-5. Invite the bot with the *Add AbbyBot to a server* button of the dashboard, which asks for every permission it uses. **View Audit Log** is needed for moderation and server logs, **Manage Roles** for automatic roles, and **Timeout Members**, **Kick Members**, **Ban Members** and **Manage Messages** for the moderation commands. If AbbyBot is already in your server, give these permissions to her role, and place that role above the ones she should hand out.
+5. Invite the bot with the *Add AbbyBot to a server* button of the dashboard, which asks for every permission it uses. **View Audit Log** is needed for moderation and server logs, **Manage Roles** for automatic roles, and **Timeout Members**, **Kick Members**, **Ban Members** and **Manage Messages** for the moderation commands, and **Connect** and **Speak** for the radio. If AbbyBot is already in your server, give these permissions to her role, and place that role above the ones she should hand out.
 
 ## 2. Configure the environment
 
@@ -37,6 +37,7 @@ cp .env.example .env
 | `TEST_DATABASE_URL` | no | Enables the database tests. Each test runs in a transaction that is rolled back. |
 | `REDIS_URL` | for `/image` and the dashboard | Redis used for the job queue, dashboard sessions, cached Discord data and settings changes. |
 | `S3_ENDPOINT_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION` | for `/image` | S3-compatible storage. To use AWS S3, leave `S3_ENDPOINT_URL` empty and set the region of the bucket (default `us-east-1`). |
+| `RADIO_MAX_SERVERS` | no | Servers that can listen to `/radio` at the same time (default 25, 0 turns it off). Each one uses about 100 kbit/s of upload; each station is downloaded and encoded only once. |
 | `LOG_LEVEL` | no | `DEBUG`, `INFO` (default), `WARNING`... |
 
 If Redis or the storage cannot be reached at startup, the bot still runs: `/image` is disabled, and without Redis dashboard changes take up to 5 minutes to apply.
@@ -49,6 +50,7 @@ If Redis or the storage cannot be reached at startup, the bot still runs: `/imag
 - PostgreSQL 16 or newer, installed locally or through Docker
 - Docker, for Redis and S3 storage (or a local Redis)
 - Node.js 22 or newer, for the dashboard interface
+- ffmpeg, for `/radio` (without it, the rest of the bot works)
 
 ### Steps
 
@@ -142,6 +144,10 @@ uv run python -m abbybot_bot.catalogue
 
 A test fails if you forget.
 
+### Adding radio stations
+
+The stations of `/radio` are in `STATIONS`, in `discord-abbybot/src/abbybot_bot/radio.py`. That a stream is public does not mean that it may be played by a bot: check the terms of the station, or ask, before adding it. Discord allows up to 25.
+
 ### Changing the models
 
 ```bash
@@ -198,6 +204,9 @@ Apache, Redis, git and curl, plus:
 # PostgreSQL 16 or newer (check with: apt policy postgresql). If your system has an older one,
 # use the packages of https://www.postgresql.org/download/linux/
 sudo apt install postgresql
+
+# For /radio
+sudo apt install ffmpeg
 
 # uv, for every user. It downloads the right Python by itself.
 curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh

@@ -40,7 +40,11 @@
     "birthday": "Your birthday, and those of the server.",
     "birthday_set": "Tell AbbyBot your birthday.",
     "birthday_remove": "Make AbbyBot forget your birthday.",
-    "birthday_upcoming": "See the next birthdays of this server."
+    "birthday_upcoming": "See the next birthdays of this server.",
+    "radio": "Listen to the radio in a voice channel.",
+    "radio_play": "Play a station in your voice channel.",
+    "radio_stop": "Turn the radio off.",
+    "radio_now": "See what is playing."
   },
   "language": {
     "title": "Language",
@@ -219,7 +223,8 @@
     "amount": "How many, up to 100",
     "only_from": "Only messages of this person",
     "day": "Day",
-    "month": "Month"
+    "month": "Month",
+    "station": "Which station"
   },
   "animal": {
     "kind": {
@@ -373,6 +378,22 @@
       "showers": "showers",
       "storm": "thunderstorm"
     }
+  },
+  "radio": {
+    "playing": "The radio is on!",
+    "now": "Playing now",
+    "genre": "Genre",
+    "channel": "Channel",
+    "stopped": "Radio off. See you next time!",
+    "join_first": "Join a voice channel first, and I will go with you.",
+    "no_stages": "I cannot play the radio in stage channels. Try a voice channel.",
+    "not_allowed": "I am not allowed to play in {channel}. I need the permissions to view the channel, connect and speak.",
+    "channel_full": "There is no room for me in {channel}.",
+    "in_use": "The radio is playing for the people in {channel}. Join them to change it or turn it off.",
+    "nothing": "The radio is off. Turn it on with `/radio play`.",
+    "busy": "I am playing in too many servers right now. Try again later.",
+    "unavailable": "The radio is not available right now.",
+    "cannot_connect": "I could not connect to {channel}. Try again in a moment."
   },
   "departure": {
     "title": "Goodbye, everyone",

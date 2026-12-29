@@ -276,6 +276,41 @@
     "permission": null
   },
   {
+    "name": "radio now",
+    "group": "fun",
+    "params": [],
+    "description": {
+      "en": "See what is playing.",
+      "es": "Mira qué está sonando."
+    },
+    "permission": null
+  },
+  {
+    "name": "radio play",
+    "group": "fun",
+    "params": [
+      {
+        "name": "station",
+        "required": true
+      }
+    ],
+    "description": {
+      "en": "Play a station in your voice channel.",
+      "es": "Pon una estación en tu canal de voz."
+    },
+    "permission": null
+  },
+  {
+    "name": "radio stop",
+    "group": "fun",
+    "params": [],
+    "description": {
+      "en": "Turn the radio off.",
+      "es": "Apaga la radio."
+    },
+    "permission": null
+  },
+  {
     "name": "react",
     "group": "fun",
     "params": [

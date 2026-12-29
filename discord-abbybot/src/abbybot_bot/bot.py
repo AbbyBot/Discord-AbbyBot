@@ -40,6 +40,7 @@ EXTENSIONS = (
     "abbybot_bot.cogs.anime",
     "abbybot_bot.cogs.pictures",
     "abbybot_bot.cogs.weather",
+    "abbybot_bot.cogs.radio",
     "abbybot_bot.cogs.privacy",
     "abbybot_bot.cogs.events",
     "abbybot_bot.cogs.direct_messages",
@@ -66,7 +67,7 @@ def build_intents() -> discord.Intents:
     intents.guild_messages = True  # mentions, deleted-message reactions, message logs
     intents.dm_messages = True  # to explain that AbbyBot only works in servers
     intents.moderation = True  # audit log entries: bans, kicks, server changes
-    intents.voice_states = True  # voice logs
+    intents.voice_states = True  # voice logs, radio
     return intents
 
 

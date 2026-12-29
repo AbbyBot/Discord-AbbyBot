@@ -23,16 +23,6 @@ ACTIVITIES: Mapping[ActivityType, Sequence[str]] = {
         "Cardcaptor Sakura",
         "Sailor Moon",
         "Puella Magi Madoka Magica",
-        # The end of the world, her speciality
-        "School-Live!",
-        "Girls' Last Tour",
-        "Highschool of the Dead",
-        "Zom 100",
-        "Zombie Land Saga",
-        "Dr. Stone",
-        "Attack on Titan",
-        "The Walking Dead",
-        "Shaun of the Dead",
         # Classics
         "Neon Genesis Evangelion",
         "Cowboy Bebop",
@@ -55,6 +45,8 @@ ACTIVITIES: Mapping[ActivityType, Sequence[str]] = {
         "Hunter x Hunter",
         "JoJo's Bizarre Adventure",
         # Newer ones
+        "Dr. Stone",
+        "Attack on Titan",
         "Frieren: Beyond Journey's End",
         "Spy x Family",
         "Chainsaw Man",
@@ -81,17 +73,7 @@ ACTIVITIES: Mapping[ActivityType, Sequence[str]] = {
         "Arcane",
     ),
     ActivityType.playing: (
-        # Practice for the end of the world
-        "Project Zomboid",
-        "The Last of Us",
-        "Left 4 Dead 2",
-        "Resident Evil 4",
-        "Silent Hill 2",
-        "Fallout: New Vegas",
-        "Don't Starve",
-        "Death Stranding",
-        "7 Days to Die",
-        # To relax afterwards
+        # To relax
         "Stardew Valley",
         "Animal Crossing",
         "Minecraft",
@@ -110,6 +92,9 @@ ACTIVITIES: Mapping[ActivityType, Sequence[str]] = {
         "Dark Souls",
         "Elden Ring",
         "Metal Gear Solid",
+        "Resident Evil 4",
+        "Silent Hill 2",
+        "Death Stranding",
         "Half-Life 2",
         "Portal 2",
         "Pokémon Emerald",
